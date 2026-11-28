@@ -24,8 +24,9 @@
 
 ```
 lib/
-  main.dart                            reads SCENARIO (dart-define), builds Dependencies, runs PushItApp
+  main.dart                            reads SCENARIO (dart-define), runs AppRoot
   app/                                 (A)
+    app_root.dart                      AppRoot: one scenario's Dependencies + AppAccessNotifier + router; DevTools (scenario switch)
     app.dart                           MaterialApp.router, themes, l10n delegates, MultiRepositoryProvider
     app_repositories.dart              repositoryProvidersOf(Dependencies): one provider per interface + Clock
     router/
@@ -85,7 +86,9 @@ tool/check.sh                          local gate
 - `main.dart` reads `const String.fromEnvironment('SCENARIO', defaultValue: 'populated')`.
 - It builds `Dependencies.fake(scenario: …, clock: const SystemClock())` (B's `lib/data/dependencies.dart`) and passes it to `PushItApp`.
 - `PushItApp` exposes each repository through `MultiRepositoryProvider`. Pages read them with `context.read<XRepository>()` when creating their cubit.
-- The debug-only Developer menu (`/settings/developer`) can switch the scenario at runtime by rebuilding `Dependencies` with a new key.
+- The debug-only Developer menu (`/settings/developer`) can switch the scenario at runtime.
+  - `AppRoot` builds each scenario's `Dependencies`, `AppAccessNotifier` and router together. It rebuilds `PushItApp` under a new key, signed in again if the user was.
+  - Features reach this through the `DevTools` interface in `lib/core/dev_tools.dart`. `PushItApp` provides it as `DevTools?` in debug builds, so features never import `lib/data`.
 - **Later:** `Dependencies.remote(...)` will implement the same interfaces. No cubit or widget changes.
 
 ## Navigation

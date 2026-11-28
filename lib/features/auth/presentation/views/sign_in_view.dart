@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,6 +82,15 @@ class SignInView extends StatelessWidget {
                 ),
               ),
             ],
+            if (kDebugMode)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextActionButton(
+                  label: l10n.devMenuEntry,
+                  size: AppButtonSize.small,
+                  onPressed: () => context.push(RoutePaths.developer),
+                ),
+              ),
           ],
           actions: [
             PrimaryButton(

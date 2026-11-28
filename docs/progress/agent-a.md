@@ -156,3 +156,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-11-28 · #46 · B3 Retry reconnects first when the sign-in ran out (issue #43, as F4 does) · Decisions:
 - `ActivityCubit` also follows `watchAccounts`, and keeps the whole failed `PostTarget`.
 - A target that failed with `signInExpired` opens C5 for its account (no risk: the post already failed). Reconnect calls `AccountsRepository.reconnect` and then `retry`. Other failures retry at once.
+2026-11-28 · #47 · Developer menu: `DevTools` (core interface), `AppRoot` (lib/app: one scenario's fakes, access and router, rebuilt on a switch), `DeveloperPage` and `DeveloperCubit`, and a debug-only "Developer menu" link on A5. Every screen is now built: no `PlaceholderPage` is left in any route · Decisions:
+- `main.dart` runs `AppRoot`. A scenario switch rebuilds `PushItApp` under a new key, signed in again if the user was. The old router and notifier are disposed after the frame.
+- Simulate an assisted reminder calls `FakePostsRepository.triggerAssistedReminder(behindTheDesk, instagram)` (B's hook), then pushes G2 as tapping G1 would. The real notification is still issue #31.
+- Skip to signed in stores the onboarding as done, signs in with the fake Google account, then goes home. It is reachable from A5's debug-only link, since a signed-out user can't reach Settings.
+- Scenario names show as their code names (`populated`, `firstUse`, …), since the menu is debug-only.

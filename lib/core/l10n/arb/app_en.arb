@@ -2078,6 +2078,42 @@
   "@devComponentsTopBars": {
     "description": "Debug gallery section: top bars and the bottom nav."
   },
+  "devMenuEntry": "Developer menu",
+  "@devMenuEntry": {
+    "description": "A5, debug builds only: opens the Developer menu."
+  },
+  "devMenuGallery": "Components gallery",
+  "@devMenuGallery": {
+    "description": "Developer menu: opens the design-system gallery."
+  },
+  "devMenuNote": "Debug builds only. Switching the fake data restarts the app on it.",
+  "@devMenuNote": {
+    "description": "Developer menu footer."
+  },
+  "devMenuScenario": "Fake data",
+  "@devMenuScenario": {
+    "description": "Developer menu: the scenario section."
+  },
+  "devMenuSimulate": "Simulate an assisted reminder",
+  "@devMenuSimulate": {
+    "description": "Developer menu: stands in for the G1 notification."
+  },
+  "devMenuSimulateBody": "Behind the desk on Instagram, as the notification would.",
+  "@devMenuSimulateBody": {
+    "description": "Developer menu: what the simulation does."
+  },
+  "devMenuSkipSignIn": "Skip to signed in",
+  "@devMenuSkipSignIn": {
+    "description": "Developer menu: finishes the onboarding and signs in."
+  },
+  "devMenuSkipSignInBody": "Marks the onboarding as done and signs in as the sample creator.",
+  "@devMenuSkipSignInBody": {
+    "description": "Developer menu: what skipping does."
+  },
+  "devMenuTitle": "Developer",
+  "@devMenuTitle": {
+    "description": "Developer menu title."
+  },
   "homeActivity": "Activity",
   "@homeActivity": {
     "description": "B1: tooltip of the bell, which opens the activity (B3)."
