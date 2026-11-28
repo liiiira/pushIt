@@ -91,3 +91,13 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - No exceptions, overflows or placeholders in any combination.
 - For A: snackbars cover pinned bottom actions for about 4 s (e.g. "Delete everywhere" after edit everywhere); suggested `SnackBarBehavior.floating` above the pinned buttons.
 - Still open: G1 notification (#31, needs A's dependency and Android setup).
+
+2026-11-28 · #44 · Review fixes across B screens (each confirmed by a failing test first) · Decisions:
+- D1, D2 and D4 × save a draft when there is a video and leave the composer (root navigator; home when nothing is below). Leaving mid-upload cancels the upload.
+- D8 asks When first (for the ready platforms, also for a time no longer in the future); dismissing it changes nothing.
+- Platform texts still equal to the main caption follow its edits; D5 fields follow outside changes (D11 "Use", Reset).
+- Resuming a draft replaces the composer screens (`go`), so no stale D4 stays underneath.
+- Default platforms apply until the creator chooses (toggle, check fix, resumed draft).
+- F5 shows Title only for posts on YouTube.
+- F4's retry icon reconnects first for an expired sign-in. The fake stays permissive until B3 does the same (#43).
+- G2/G3 leave to home when opened on their own.
