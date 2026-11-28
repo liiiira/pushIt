@@ -1,7 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
-import 'package:pushit/core/design_system/widgets/placeholder_page.dart';
 import 'package:pushit/features/settings/presentation/pages/appearance_page.dart';
+import 'package:pushit/features/settings/presentation/pages/feedback_page.dart';
+import 'package:pushit/features/settings/presentation/pages/invite_page.dart';
 import 'package:pushit/features/settings/presentation/pages/notification_settings_page.dart';
 import 'package:pushit/features/settings/presentation/pages/settings_page.dart';
 
@@ -19,11 +20,11 @@ List<RouteBase> settingsRoutes({List<RouteBase> children = const []}) => [
       ),
       GoRoute(
         path: RouteSegments.invite,
-        builder: (_, _) => const PlaceholderPage(screenId: 'H5'),
+        builder: (_, _) => const InvitePage(),
       ),
       GoRoute(
         path: RouteSegments.feedback,
-        builder: (_, _) => const PlaceholderPage(screenId: 'H6'),
+        builder: (_, _) => const FeedbackPage(),
       ),
       GoRoute(
         path: RouteSegments.appearance,
