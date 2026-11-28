@@ -677,6 +677,34 @@
   "@assistedReminded": {
     "description": "G2: after snoozing."
   },
+  "assistedReminderBody": "Tap to open {platform} with {title}. Your caption is copied.",
+  "@assistedReminderBody": {
+    "description": "G1 notification text: tapping copies the caption and opens the steps.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Instagram"
+      },
+      "title": {
+        "type": "String",
+        "example": "Behind the desk"
+      }
+    }
+  },
+  "assistedReminderChannel": "Assisted posting reminders",
+  "@assistedReminderChannel": {
+    "description": "Name of the Android notification channel for G1, shown in system settings."
+  },
+  "assistedReminderTitle": "Ready to post on {platform}",
+  "@assistedReminderTitle": {
+    "description": "G1 notification title.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Instagram"
+      }
+    }
+  },
   "assistedTitle": "Assisted posting",
   "@assistedTitle": {
     "description": "G2 top bar."
