@@ -2854,6 +2854,10 @@
   "@settingsAppearance": {
     "description": "H1: opens the theme choice (a deviation: not on the PDF)."
   },
+  "settingsAppearanceNote": "Light (Fog) is the default. System follows your phone.",
+  "@settingsAppearanceNote": {
+    "description": "Appearance: under the three choices."
+  },
   "settingsDeleteAccount": "Delete account",
   "@settingsDeleteAccount": {
     "description": "H1: opens H7; H7's main action."
@@ -2894,6 +2898,46 @@
   "@settingsNotifications": {
     "description": "H1: opens H4."
   },
+  "settingsNotifyAssisted": "Assisted posting",
+  "@settingsNotifyAssisted": {
+    "description": "H4 switch."
+  },
+  "settingsNotifyAssistedBody": "Needed to post on assisted accounts.",
+  "@settingsNotifyAssistedBody": {
+    "description": "H4 switch detail."
+  },
+  "settingsNotifyFailed": "Failed",
+  "@settingsNotifyFailed": {
+    "description": "H4 switch."
+  },
+  "settingsNotifyFailedBody": "With the reason and a retry button.",
+  "@settingsNotifyFailedBody": {
+    "description": "H4 switch detail."
+  },
+  "settingsNotifyPublished": "Published",
+  "@settingsNotifyPublished": {
+    "description": "H4 switch."
+  },
+  "settingsNotifyPublishedBody": "With the links to each platform.",
+  "@settingsNotifyPublishedBody": {
+    "description": "H4 switch detail."
+  },
+  "settingsNotifyReconnect": "Reconnect reminders",
+  "@settingsNotifyReconnect": {
+    "description": "H4 switch."
+  },
+  "settingsNotifyReconnectBody": "A few days before a sign-in expires.",
+  "@settingsNotifyReconnectBody": {
+    "description": "H4 switch detail."
+  },
+  "settingsNotifyWeekly": "Weekly plan",
+  "@settingsNotifyWeekly": {
+    "description": "H4 switch."
+  },
+  "settingsNotifyWeeklyBody": "Sunday summary of the week ahead.",
+  "@settingsNotifyWeeklyBody": {
+    "description": "H4 switch detail."
+  },
   "settingsPlanName": "{plan} plan",
   "@settingsPlanName": {
     "description": "H1: the current plan, e.g. 'Free plan'.",
@@ -2903,6 +2947,10 @@
         "example": "Free"
       }
     }
+  },
+  "settingsSaveFailed": "Could not save. Please try again.",
+  "@settingsSaveFailed": {
+    "description": "H4: saving a switch failed."
   },
   "settingsSeePlans": "See plans",
   "@settingsSeePlans": {
