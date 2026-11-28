@@ -114,3 +114,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Waiting for A to wire the listener in `MaterialApp.router`'s builder (#31).
 
 2026-11-28 · #54 · G1 flow test pumps the real `PushItApp` (A wired the listener in #53, #31 closed). All B screens D1–D13, E1–E4, F1–F7 and G1–G3 are done.
+
+2026-11-28 · #56 · From A's device run (#55; 7/8 pass) · Decisions:
+- Deviation: F3 gives a platform waiting for the creator a trailing "Post on {platform}" icon button to G2 (like link and retry, and F7's button to G3). Without it, a dismissed G1 or H4's assisted switch off left no way to post. SCREENS.md does not specify it.
+- G1 cold start: the listener waits for the first posts, so the caption is copied.
+- Step 7 (G2 lost behind sign-in after a cold start) is A's router fix, option (a).
