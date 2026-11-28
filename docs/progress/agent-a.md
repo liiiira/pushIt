@@ -169,3 +169,10 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - No receivers: G1 is shown at once, not scheduled.
 - `flutter build apk --debug` builds.
 - As B offered on #31, B writes the listener and notification code in `features/assisted`.
+
+2026-11-28 · #50 · test(qa): sweep every Agent A screen and run the A1 → B1 flow (Phase 3) · Decisions:
+- `test/app/qa_sweep_test.dart` drives A1–A8, B1–B3, C1–C6 and H1–H7 through the real router, shell and fakes: 6 scenarios × 360/412 dp × light/dark × text scale 1.0/1.3 (48 cells). Each step checks the landing path, no exception or overflow, and no placeholder.
+- I1 on the four tabs offline; I2 on the seven pages that wait for data, with the real 2 s latency; I3 only on the list-load pages (B1, B3, C1, C4), because `error` fails list loads only (ARCHITECTURE §Scenarios). H2, H4 and H5's error views stay covered by their view tests.
+- C3, C5 and C6 open from their real taps, H7 from its H1 row. H3 opens directly in the sweep; its trigger is B's composer.
+- `test/app/prototype_flow_test.dart` runs A1 → A2–A4 → A5 → A8 → A6 → A7 → A5 → B1 on `AppRoot`. The fake cannot verify an email, so A7 leaves by its back arrow.
+- No defects found.
