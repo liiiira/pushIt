@@ -1,5 +1,49 @@
 {
   "@@locale": "en",
+  "accountsAdd": "Add account",
+  "@accountsAdd": {
+    "description": "C1: opens add account (C2)."
+  },
+  "accountsConnected": "Connected",
+  "@accountsConnected": {
+    "description": "C1: label of the check on a healthy account."
+  },
+  "accountsCount": "{count} of {limit}",
+  "@accountsCount": {
+    "description": "C1: accounts connected against the plan limit, e.g. '4 of 10'.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "accountsEmptyMessage": "Connect YouTube, Instagram, TikTok and more to schedule your first video.",
+  "@accountsEmptyMessage": {
+    "description": "C1: empty state text."
+  },
+  "accountsEmptyTitle": "No accounts yet",
+  "@accountsEmptyTitle": {
+    "description": "C1: empty state title."
+  },
+  "accountsExpiresSoon": "Expires soon",
+  "@accountsExpiresSoon": {
+    "description": "C1: the sign-in is about to run out."
+  },
+  "accountsModeAssisted": "Assisted",
+  "@accountsModeAssisted": {
+    "description": "C1, C4: pushIt reminds the user, who posts."
+  },
+  "accountsModeAutomatic": "Automatic",
+  "@accountsModeAutomatic": {
+    "description": "C1, C4: pushIt posts by itself."
+  },
+  "accountsModesExplained": "Automatic: pushIt posts for you. Assisted: pushIt reminds you and opens the app with the video ready.",
+  "@accountsModesExplained": {
+    "description": "C1: footer explaining the two modes."
+  },
   "accountsReconnectAtRisk": "{reason} {count, plural, =1{One scheduled post} other{{count} scheduled posts}} will fail unless you reconnect before {when}.",
   "@accountsReconnectAtRisk": {
     "description": "C5 message when posts are at risk: the reason sentence, then how many posts fail and the first one's time, e.g. 'TikTok signed this account out. One scheduled post will fail unless you reconnect before today, 19:00.'",
@@ -41,6 +85,10 @@
       }
     }
   },
+  "accountsReconnectFailed": "Could not reconnect. Please try again.",
+  "@accountsReconnectFailed": {
+    "description": "C1, C4: the reconnect failed."
+  },
   "accountsReconnectLater": "Later",
   "@accountsReconnectLater": {
     "description": "C5: closes the reconnect prompt without reconnecting."
@@ -68,6 +116,28 @@
         "example": "TikTok"
       }
     }
+  },
+  "accountsRowSubtitle": "{name} · {status}",
+  "@accountsRowSubtitle": {
+    "description": "C1: an account's name or handle, then its mode or health.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "@lyes.makes"
+      },
+      "status": {
+        "type": "String",
+        "example": "Assisted"
+      }
+    }
+  },
+  "accountsSessionExpired": "Session expired",
+  "@accountsSessionExpired": {
+    "description": "C1: the sign-in ran out."
+  },
+  "accountsTitle": "Accounts",
+  "@accountsTitle": {
+    "description": "C1 title."
   },
   "activityAssistedConfirmed": "Assisted · confirmed {time}",
   "@activityAssistedConfirmed": {

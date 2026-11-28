@@ -111,3 +111,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Rows are not tappable (the PDF has no chevrons); only Retry acts.
 - `activityRetention` (30 days) lives in `features/activity/domain` for the footer.
 - Deviation: row titles use `AppListRow`'s regular weight; the PDF looks semibold.
+2026-11-28 · #36 · C1 accounts: `AccountsCubit` (accounts, posts for the reconnect risk, and the plan limit), `AccountsView`, `AccountRow`, and the pure `accountDisplayName` / `canReconnect`, plus empty, loading and error states · Decisions:
+- Channels and Pages go by their name ("Lyes makes"), other accounts by their handle ("@lyes.makes"), as on the PDF.
+- Reconnect shows when the sign-in has run out ("Session expired") or is about to ("Expires soon"). It opens C5 with the account's risk, then reconnects.
+- A failure loading posts or the plan only leaves the risk or the "4 of 10" out; only an accounts failure shows I3.
+- Rows push C4; "Add account" pushes C2. An empty state (not designed) offers "Add account".
