@@ -2977,6 +2977,74 @@
   "@settingsFeedback": {
     "description": "H1: opens H6."
   },
+  "settingsFeedbackDeviceDetails": "Include device details",
+  "@settingsFeedbackDeviceDetails": {
+    "description": "H6 switch."
+  },
+  "settingsFeedbackDeviceDetailsBody": "Phone model and app version.",
+  "@settingsFeedbackDeviceDetailsBody": {
+    "description": "H6 switch detail."
+  },
+  "settingsFeedbackEmpty": "Write a few words first.",
+  "@settingsFeedbackEmpty": {
+    "description": "H6: the message is empty."
+  },
+  "settingsFeedbackFailed": "Could not send. Please try again.",
+  "@settingsFeedbackFailed": {
+    "description": "H6: sending failed."
+  },
+  "settingsFeedbackHintIdea": "Tell us what would make pushIt better for you.",
+  "@settingsFeedbackHintIdea": {
+    "description": "H6 hint for an idea."
+  },
+  "settingsFeedbackHintOther": "Write anything you would like us to know.",
+  "@settingsFeedbackHintOther": {
+    "description": "H6 hint for anything else."
+  },
+  "settingsFeedbackHintProblem": "Tell us what you did and what you expected.",
+  "@settingsFeedbackHintProblem": {
+    "description": "H6 hint for a problem."
+  },
+  "settingsFeedbackIdea": "Idea",
+  "@settingsFeedbackIdea": {
+    "description": "H6 kind."
+  },
+  "settingsFeedbackLabelIdea": "Your idea",
+  "@settingsFeedbackLabelIdea": {
+    "description": "H6 field label for an idea."
+  },
+  "settingsFeedbackLabelOther": "Your message",
+  "@settingsFeedbackLabelOther": {
+    "description": "H6 field label for anything else."
+  },
+  "settingsFeedbackLabelProblem": "What happened",
+  "@settingsFeedbackLabelProblem": {
+    "description": "H6 field label for a problem."
+  },
+  "settingsFeedbackNote": "We reply in the app and tell you when a problem you reported is fixed.",
+  "@settingsFeedbackNote": {
+    "description": "H6 footer."
+  },
+  "settingsFeedbackOther": "Other",
+  "@settingsFeedbackOther": {
+    "description": "H6 kind."
+  },
+  "settingsFeedbackProblem": "Problem",
+  "@settingsFeedbackProblem": {
+    "description": "H6 kind."
+  },
+  "settingsFeedbackSend": "Send",
+  "@settingsFeedbackSend": {
+    "description": "H6: sends the feedback."
+  },
+  "settingsFeedbackSent": "Thanks. We read every message.",
+  "@settingsFeedbackSent": {
+    "description": "H6: the feedback was sent."
+  },
+  "settingsFeedbackTitle": "Feedback",
+  "@settingsFeedbackTitle": {
+    "description": "H6 title."
+  },
   "settingsHelp": "Help",
   "@settingsHelp": {
     "description": "H1: help."
@@ -2988,6 +3056,56 @@
   "settingsInvite": "Invite a creator",
   "@settingsInvite": {
     "description": "H1: opens H5."
+  },
+  "settingsInviteBody": "Share your code. When another creator signs up with it, you each get one month of Pro.",
+  "@settingsInviteBody": {
+    "description": "H5 text."
+  },
+  "settingsInviteCode": "Your code",
+  "@settingsInviteCode": {
+    "description": "H5: label over the invite code."
+  },
+  "settingsInviteCodeCopied": "Code copied.",
+  "@settingsInviteCodeCopied": {
+    "description": "H5: the code is on the clipboard."
+  },
+  "settingsInviteCopied": "Invite copied. Paste it in a message.",
+  "@settingsInviteCopied": {
+    "description": "H5: the invite text is on the clipboard."
+  },
+  "settingsInviteCopy": "Copy code",
+  "@settingsInviteCopy": {
+    "description": "H5: copies the code."
+  },
+  "settingsInviteMessage": "Join me on pushIt with my code {code}, and we both get a free month of Pro.",
+  "@settingsInviteMessage": {
+    "description": "H5: the invite text Share invite copies.",
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "LYES-4F2K"
+      }
+    }
+  },
+  "settingsInviteShare": "Share invite",
+  "@settingsInviteShare": {
+    "description": "H5: shares the invite."
+  },
+  "settingsInviteStats": "{joined, plural, =1{1 creator joined} other{{joined} creators joined}} · {months, plural, =1{1 month earned} other{{months} months earned}}",
+  "@settingsInviteStats": {
+    "description": "H5: what the code earned.",
+    "placeholders": {
+      "joined": {
+        "type": "int"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsInviteTitle": "A free month of Pro, for both of you",
+  "@settingsInviteTitle": {
+    "description": "H5 headline."
   },
   "settingsNotifications": "Notifications",
   "@settingsNotifications": {

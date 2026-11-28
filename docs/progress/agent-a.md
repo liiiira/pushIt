@@ -149,3 +149,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Each card lists Free's limits, then what each paid plan adds over the one below it (Studio: "Up to 30 accounts", "Several brands"). The "Several brands" line comes from the tier, since `Plan` has no field for it.
 - The current plan reads "Your current plan". The next plan up gets a primary "Choose …" and higher ones a secondary one. Plans below the current one get no button: the footer says to cancel in Google Play.
 - A purchase calls `SubscriptionRepository.purchase(tier, period)` and confirms with "You are on Pro now." The card then becomes current through the subscription stream.
+2026-11-28 · #45 · H5 invite and H6 feedback: `InviteCubit` (the referral code and what it earned), `InvitePage`, `FeedbackCubit` (kind, message, device details, send) and `FeedbackPage`. H1–H7 are done · Decisions and deviations:
+- Deviation: Share invite copies an invite message ("Join me on pushIt with my code …") to the clipboard, and Copy code copies the code. The system share sheet would need a new dependency (`share_plus`) and its own `build(deps)` PR. Each copy replaces the previous snack bar.
+- H6 starts on Problem with device details on. The field's label and hint follow the kind ("What happened", "Your idea", "Your message").
+- An empty message asks for "a few words" after a try. Once sent, H6 thanks the user and closes.
