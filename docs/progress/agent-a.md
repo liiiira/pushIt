@@ -144,3 +144,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-11-28 · #41 · H4 notification settings and the Appearance page: `NotificationSettingsCubit` (load, optimistic save per switch, reload), `NotificationSetting` (the five switches over `NotificationPreferences`), `NotificationSettingsView`, and `AppearancePage` on the app's `ThemeModeCubit` · Decisions:
 - A switch shows its change at once and goes back if saving fails (with a snack bar). The whole row toggles it, and the switch keeps its own semantics.
 - Appearance (the planned deviation) offers System, Light and Dark as radios, with "Light (Fog) is the default. System follows your phone." It needs no cubit of its own; the choice persists through `AppPreferences`.
+2026-11-28 · #42 · H2 plans: `PlansCubit` (plans, period, current plan, fake purchase), `PlansView`, `PlanOptionCard`, and the pure `planHighlights` · Decisions:
+- Yearly is selected first, as on the PDF.
+- Each card lists Free's limits, then what each paid plan adds over the one below it (Studio: "Up to 30 accounts", "Several brands"). The "Several brands" line comes from the tier, since `Plan` has no field for it.
+- The current plan reads "Your current plan". The next plan up gets a primary "Choose …" and higher ones a secondary one. Plans below the current one get no button: the footer says to cancel in Google Play.
+- A purchase calls `SubscriptionRepository.purchase(tier, period)` and confirms with "You are on Pro now." The card then becomes current through the subscription stream.
