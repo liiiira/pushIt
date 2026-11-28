@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app_repositories.dart';
 import 'package:pushit/core/design_system/theme/app_theme.dart';
+import 'package:pushit/core/dev_tools.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/core/preferences/app_preferences.dart';
 import 'package:pushit/core/theme_mode/theme_mode_cubit.dart';
@@ -18,6 +19,7 @@ class PushItApp extends StatelessWidget {
     required this.dependencies,
     required this.preferences,
     required this.router,
+    this.devTools,
     super.key,
   });
 
@@ -25,12 +27,16 @@ class PushItApp extends StatelessWidget {
   final AppPreferences preferences;
   final GoRouter router;
 
+  /// The Developer menu's controls; debug builds only.
+  final DevTools? devTools;
+
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
         ...repositoryProvidersOf(dependencies),
         RepositoryProvider<AppPreferences>.value(value: preferences),
+        RepositoryProvider<DevTools?>.value(value: devTools),
       ],
       child: BlocProvider(
         create: (_) => ThemeModeCubit(preferences),

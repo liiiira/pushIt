@@ -1,10 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pushit/app/app.dart';
-import 'package:pushit/app/router/app_access_notifier.dart';
-import 'package:pushit/app/router/app_router.dart';
+import 'package:pushit/app/app_root.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/preferences/app_preferences.dart';
-import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/scenario.dart';
 
 /// The fake-data scenario: `--dart-define=SCENARIO=<name>`, one of
@@ -17,21 +14,11 @@ const scenarioName = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final preferences = await SharedAppPreferences.load();
-  final dependencies = Dependencies.fake(
-    scenario: Scenario.fromName(scenarioName),
-    clock: const SystemClock(),
-  );
-  // Unknown until the auth state arrives (the splash shows meanwhile).
-  final access = AppAccessNotifier(
-    preferences: preferences,
-    auth: dependencies.auth,
-  );
   runApp(
-    PushItApp(
-      dependencies: dependencies,
-      preferences: preferences,
-      router: buildAppRouter(access: access),
+    AppRoot(
+      preferences: await SharedAppPreferences.load(),
+      clock: const SystemClock(),
+      initialScenario: Scenario.fromName(scenarioName),
     ),
   );
 }
