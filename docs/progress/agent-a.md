@@ -176,3 +176,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - C3, C5 and C6 open from their real taps, H7 from its H1 row. H3 opens directly in the sweep; its trigger is B's composer.
 - `test/app/prototype_flow_test.dart` runs A1 → A2–A4 → A5 → A8 → A6 → A7 → A5 → B1 on `AppRoot`. The fake cannot verify an email, so A7 leaves by its back arrow.
 - No defects found.
+
+2026-11-28 · #PR · docs(readme): setup, scenarios, developer menu, checks and the release build (Phase 3) · Decisions:
+- `flutter build apk --release` builds with no Android changes: one APK for all ABIs, 57.4 MB, signed with the debug key as in Flutter's template.
+- The README lists only commands that were run on this machine.

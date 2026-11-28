@@ -3,3 +3,102 @@
 Schedule one short vertical video to YouTube, Instagram, TikTok, Facebook and more, then edit or delete it everywhere from one place.
 
 Android app built with Flutter.
+
+## Status
+
+This is the **MVP**. All 54 designed screens run in light mode (Fog, the default) and dark mode on **fake in-memory data**. There is no backend yet: nothing is posted, and no data leaves the phone.
+
+## Requirements
+
+- Flutter 3.50.0, stable channel (the version CI uses), with Dart 3.14 or later.
+- The Android SDK, and a device or emulator running Android.
+
+## Getting started
+
+```sh
+git config core.hooksPath .githooks   # once per clone: commit-message checks
+flutter pub get
+flutter gen-l10n
+flutter run
+```
+
+## Fake-data scenarios
+
+The app starts on a scenario chosen at build time:
+
+```sh
+flutter run --dart-define=SCENARIO=firstUse
+```
+
+| Scenario | What you see |
+|---|---|
+| `populated` (default) | Pro plan, 4 of 10 accounts, and the posts and drafts from the designs |
+| `firstUse` | No accounts and no posts: the first-use checklist on home |
+| `freeLimit` | Free plan, 3 of 3 accounts, and 10 of 10 videos this month |
+| `offline` | No connection, with the populated data cached |
+| `error` | Every list load fails, so the pages show their error state |
+| `slow` | Two seconds of latency, so the pages show their loading skeletons |
+
+An unknown name falls back to `populated`. Every scenario starts signed out. Sign in with Google, or with any well-formed email and any password. New accounts need a password of at least 8 characters.
+
+## Developer menu
+
+Debug builds add **Settings → Developer menu**. It can:
+
+- switch the fake data to another scenario, which restarts the app on it;
+- skip onboarding and sign in as the sample creator;
+- simulate an assisted reminder notification;
+- open the components gallery.
+
+Release builds leave it out.
+
+## Checks
+
+```sh
+tool/check.sh
+```
+
+It runs `flutter gen-l10n`, the format check, `flutter analyze --fatal-infos` and `flutter test`. CI runs the same checks on every pull request and rejects AI-attribution lines in commits.
+
+## Build
+
+```sh
+flutter build apk --release
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`.
+
+## Project layout
+
+```
+lib/
+  app/        shell, router, app root
+  core/       design system, theme, l10n, shared widgets
+  domain/     entities, enums, repository interfaces, rules
+  data/       fake repositories, fixtures, scenarios
+  features/   one folder per screen group
+test/         mirrors lib/
+docs/         plan, architecture, conventions, domain, tokens, screens, design PDF
+tool/         check.sh
+```
+
+## Documentation
+
+| Doc | Content |
+|---|---|
+| [`docs/PLAN.md`](docs/PLAN.md) | Phases, ownership, sync points |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, folders, dependency injection, router, scenarios |
+| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Code style, naming, l10n, tests, git |
+| [`docs/DOMAIN.md`](docs/DOMAIN.md) | Entities, enums, repository interfaces, business rules |
+| [`docs/DESIGN_TOKENS.md`](docs/DESIGN_TOKENS.md) | Colours, type, radii, spacing, sizes |
+| [`docs/SCREENS.md`](docs/SCREENS.md) | Every screen: route, owner, states, design pages |
+| [`docs/design/pushIt_UI_Light_and_Dark.pdf`](docs/design/pushIt_UI_Light_and_Dark.pdf) | The design, light and dark |
+
+## Contributing
+
+- Branch from `main` and open a pull request.
+- Run `tool/check.sh` before pushing.
+- Merge with a squash once every check passes.
+- Commit subjects follow Conventional Commits; the commit-msg hook checks them.
+
+See [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) for the details.
