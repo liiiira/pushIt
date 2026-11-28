@@ -103,3 +103,12 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - G2/G3 leave to home when opened on their own.
 
 2026-11-28 · #49 · The fake `retry` refuses a platform whose account is signed out, now that B3 (#46) and F4 (#44) reconnect first (closes the loop on #43).
+
+2026-11-28 · #51 · G1 assisted notification (`AssistedReminderListener`, `LocalReminderNotifications`) · Decisions:
+- G1 only when H4's assisted switch is on; if the preferences can't be read it still shows (the creator's only cue).
+- The permission is asked just before the first reminder, not at start.
+- Both actions open the app (in-memory fakes, no background isolate).
+- A tap pushes G2 with the caption step ticked (`AssistedEntry` as `extra`); "Open" pushes G2 first, then opens the platform.
+- The notification is cancelled once the target no longer waits.
+- A cold-start tap opens G2 through the launch details.
+- Waiting for A to wire the listener in `MaterialApp.router`'s builder (#31).
