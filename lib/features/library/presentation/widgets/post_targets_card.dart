@@ -9,8 +9,9 @@ import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/library/presentation/widgets/post_labels.dart';
 
-/// Every platform of a post with its status, a link once published and a
-/// retry once failed (F3, F4).
+/// Every platform of a post with its status, a link once published, a
+/// retry once failed (F3, F4), and the posting steps (G2) while a platform
+/// waits for the creator.
 class PostTargetsCard extends StatelessWidget {
   const new({
     required this.post,
@@ -19,6 +20,7 @@ class PostTargetsCard extends StatelessWidget {
     required this.busyPlatform,
     required this.onOpen,
     required this.onRetry,
+    required this.onPostAssisted,
     super.key,
   });
 
@@ -28,6 +30,9 @@ class PostTargetsCard extends StatelessWidget {
   final PlatformId? busyPlatform;
   final ValueChanged<Uri> onOpen;
   final ValueChanged<PlatformId> onRetry;
+
+  /// Opens G2 for a platform waiting for the creator.
+  final ValueChanged<PlatformId> onPostAssisted;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +75,14 @@ class PostTargetsCard extends StatelessWidget {
                     ),
                     onPressed: () => onOpen(url),
                   ),
+                PostTarget(status: TargetStatus.awaitingUser) => IconButton(
+                  icon: const Icon(LucideIcons.send),
+                  color: colors.text,
+                  tooltip: l10n.libraryDetailPostOn(
+                    l10n.platformName(target.platform),
+                  ),
+                  onPressed: () => onPostAssisted(target.platform),
+                ),
                 _ => null,
               },
             ),

@@ -2482,6 +2482,16 @@
       }
     }
   },
+  "libraryDetailPostOn": "Post on {platform}",
+  "@libraryDetailPostOn": {
+    "description": "F3: tooltip of the button on a platform waiting for the creator (assisted); opens the posting steps.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Instagram"
+      }
+    }
+  },
   "libraryDetailReconnectAndRetry": "Reconnect and retry",
   "@libraryDetailReconnectAndRetry": {
     "description": "F4: reconnects the account, then posts again."

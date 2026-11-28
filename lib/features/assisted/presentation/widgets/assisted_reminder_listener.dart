@@ -54,6 +54,10 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
   /// baseline.
   List<Post>? _posts;
 
+  /// Completes with the first posts, or none if they fail to load: a tap
+  /// that started the app comes before them.
+  final Completer<List<Post>> _firstPosts = Completer();
+
   /// Asked once, just before the first reminder.
   Future<void>? _permission;
 
@@ -65,7 +69,9 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
     unawaited(_start());
     _subscription = _repository.watchPosts().listen(
       _onPosts,
-      onError: (Object _) {},
+      onError: (Object _) {
+        if (!_firstPosts.isCompleted) _firstPosts.complete(const []);
+      },
     );
   }
 
@@ -85,6 +91,7 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
   void _onPosts(List<Post> posts) {
     final before = _posts;
     _posts = posts;
+    if (!_firstPosts.isCompleted) _firstPosts.complete(posts);
     if (before == null) return;
     for (final ended in endedReminders(before, posts)) {
       unawaited(widget.notifications.cancel(ended));
@@ -134,7 +141,9 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
           .catchError((Object _) {});
       return;
     }
-    final post = _posts?.where((p) => p.id == postId).firstOrNull;
+    final posts = _posts ?? await _firstPosts.future;
+    if (!mounted) return;
+    final post = posts.where((p) => p.id == postId).firstOrNull;
     if (post != null) {
       await Clipboard.setData(ClipboardData(text: post.captionFor(platform)));
       if (!mounted) return;

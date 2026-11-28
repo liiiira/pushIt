@@ -214,7 +214,9 @@ void main() {
     expect(notifications.cancelled, [shown.notificationId]);
   });
 
-  testWidgets('a tap that started the app opens G2', (tester) async {
+  testWidgets('a tap that started the app copies the caption, opens G2', (
+    tester,
+  ) async {
     notifications.launch = (
       postId: FixtureIds.behindTheDesk,
       platform: PlatformId.instagram,
@@ -222,10 +224,13 @@ void main() {
     );
     await pump(tester);
 
+    expect(copied, [
+      'Behind the desk\nWhere every edit happens.',
+    ], reason: 'it waits for the posts, which load after a cold start');
     verify(
       () => router.push<Object?>(
         RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'),
-        extra: any(named: 'extra'),
+        extra: const AssistedEntry(isCaptionCopied: true),
       ),
     ).called(1);
   });
