@@ -119,3 +119,5 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Deviation: F3 gives a platform waiting for the creator a trailing "Post on {platform}" icon button to G2 (like link and retry, and F7's button to G3). Without it, a dismissed G1 or H4's assisted switch off left no way to post. SCREENS.md does not specify it.
 - G1 cold start: the listener waits for the first posts, so the caption is copied.
 - Step 7 (G2 lost behind sign-in after a cold start) is A's router fix, option (a).
+
+2026-11-29 · #58 · G1 checked on a device by A (#55): all 8 steps pass on an Android 15 emulator, the cold start included (B's #56 + A's #57). Agent B's scope (domain, fakes, D1–D13, E1–E4, F1–F7, G1–G3, QA) is complete. Note: A's `test/app/cold_start_reminder_test.dart` imports `test/features/assisted/helpers/fake_reminder_notifications.dart`; keep that helper's API stable.
