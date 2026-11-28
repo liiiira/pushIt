@@ -106,4 +106,25 @@ void main() {
     expect(router.state.uri.toString(), before);
     expect(before, isNot(startsWith(RoutePaths.assistedFor('', ''))));
   });
+
+  testWidgets('F3 → G2: a waiting platform is reachable without G1', (
+    tester,
+  ) async {
+    final deps = testDependencies();
+    final router = await _pumpApp(tester, deps, FakeReminderNotifications());
+    await (deps.posts as FakePostsRepository).triggerAssistedReminder(
+      FixtureIds.behindTheDesk,
+      PlatformId.instagram,
+    );
+    router.go(RoutePaths.libraryPostFor(FixtureIds.behindTheDesk));
+    await tester.pumpAndSettle();
+
+    final postOn = find.byTooltip('Post on Instagram');
+    await tester.ensureVisible(postOn);
+    await tester.tap(postOn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Assisted posting'), findsOneWidget);
+    expect(find.text('Post Behind the desk on Instagram'), findsOneWidget);
+  });
 }

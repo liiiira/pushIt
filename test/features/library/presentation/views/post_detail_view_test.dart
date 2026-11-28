@@ -226,6 +226,38 @@ void main() {
       ).called(1);
     });
 
+    testWidgets('a platform waiting for the creator opens G2', (tester) async {
+      final router = MockGoRouter();
+      when(() => router.push<Object?>(any())).thenAnswer((_) async => null);
+      final post = _fixture(FixtureIds.behindTheDesk);
+      await pump(
+        tester,
+        layout,
+        PostDetailState(
+          status: ViewStatus.ready,
+          post: post.copyWith(
+            targets: [
+              for (final target in post.targets)
+                if (target.platform == PlatformId.instagram)
+                  target.copyWith(status: TargetStatus.awaitingUser)
+                else
+                  target,
+            ],
+          ),
+        ),
+        router: router,
+      );
+
+      final postOn = find.byTooltip('Post on Instagram');
+      await tester.ensureVisible(postOn);
+      await tester.tap(postOn);
+      verify(
+        () => router.push<Object?>(
+          RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'),
+        ),
+      ).called(1);
+    });
+
     testWidgets('a failed action shows a message once', (tester) async {
       whenListen(
         cubit,

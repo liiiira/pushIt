@@ -192,6 +192,11 @@ class _Content extends StatelessWidget {
                   now: now,
                   busyPlatform: busyPlatform,
                   onOpen: (url) => unawaited(launchUrl(url)),
+                  onPostAssisted: (platform) => unawaited(
+                    context.push(
+                      RoutePaths.assistedFor(post.id, platform.name),
+                    ),
+                  ),
                   onRetry: (platform) {
                     final target = post.targetFor(platform);
                     if (target?.failureReason ==
