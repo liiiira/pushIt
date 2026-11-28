@@ -161,3 +161,11 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Simulate an assisted reminder calls `FakePostsRepository.triggerAssistedReminder(behindTheDesk, instagram)` (B's hook), then pushes G2 as tapping G1 would. The real notification is still issue #31.
 - Skip to signed in stores the onboarding as done, signs in with the fake Google account, then goes home. It is reachable from A5's debug-only link, since a signed-out user can't reach Settings.
 - Scenario names show as their code names (`populated`, `firstUse`, …), since the menu is debug-only.
+2026-11-28 · #48 · build(deps): `flutter_local_notifications` ^23.0.4 for G1 (issue #31) · Decisions:
+- Android setup:
+  - `POST_NOTIFICATIONS` permission (Android 13+).
+  - Core library desugaring (`desugar_jdk_libs` 2.1.4).
+  - `compileSdk = 37`, which the plugin needs (Flutter's default is 36).
+- No receivers: G1 is shown at once, not scheduled.
+- `flutter build apk --debug` builds.
+- As B offered on #31, B writes the listener and notification code in `features/assisted`.
