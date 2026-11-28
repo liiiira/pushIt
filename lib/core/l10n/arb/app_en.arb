@@ -2795,6 +2795,67 @@
   "@onboardingSplashTagline": {
     "description": "A1: the promise under the wordmark."
   },
+  "plansChoose": "Choose {plan}",
+  "@plansChoose": {
+    "description": "H2: buys a plan.",
+    "placeholders": {
+      "plan": {
+        "type": "String",
+        "example": "Pro"
+      }
+    }
+  },
+  "plansCurrent": "Your current plan",
+  "@plansCurrent": {
+    "description": "H2: on the card of the plan the user is on."
+  },
+  "plansFooter": "Paid through Google Play. Cancel any time in Google Play.",
+  "@plansFooter": {
+    "description": "H2: footer."
+  },
+  "plansHighlightBrands": "Several brands",
+  "@plansHighlightBrands": {
+    "description": "H2: Studio feature."
+  },
+  "plansHighlightConnectedAccounts": "{count, plural, =1{1 connected account} other{{count} connected accounts}}",
+  "@plansHighlightConnectedAccounts": {
+    "description": "H2: Free's account limit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plansHighlightMonthlyVideos": "{count, plural, =1{1 scheduled video a month} other{{count} scheduled videos a month}}",
+  "@plansHighlightMonthlyVideos": {
+    "description": "H2: Free's monthly video limit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plansHighlightStatistics": "Post statistics",
+  "@plansHighlightStatistics": {
+    "description": "H2: Pro feature."
+  },
+  "plansHighlightUnlimited": "Unlimited scheduled posts",
+  "@plansHighlightUnlimited": {
+    "description": "H2: Pro feature."
+  },
+  "plansHighlightUpToAccounts": "Up to {count} accounts",
+  "@plansHighlightUpToAccounts": {
+    "description": "H2: a paid plan's account limit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plansHighlightX": "Publishing to X",
+  "@plansHighlightX": {
+    "description": "H2: Pro feature."
+  },
   "plansLimitReachedBody": "The {plan} plan schedules {limit, plural, =1{1 video} other{{limit} videos}} a month. It resets on {date}. {upgrade} removes the limit.",
   "@plansLimitReachedBody": {
     "description": "H3: the current plan's limit, when it resets, and the plan without a limit.",
@@ -2845,6 +2906,40 @@
         "type": "int"
       }
     }
+  },
+  "plansMonthly": "Monthly",
+  "@plansMonthly": {
+    "description": "H2: shows monthly prices."
+  },
+  "plansPerMonth": "a month",
+  "@plansPerMonth": {
+    "description": "H2: after a monthly price."
+  },
+  "plansPerYear": "a year",
+  "@plansPerYear": {
+    "description": "H2: after a yearly price."
+  },
+  "plansPurchaseFailed": "Could not complete the purchase. Please try again.",
+  "@plansPurchaseFailed": {
+    "description": "H2: the purchase failed."
+  },
+  "plansPurchased": "You are on {plan} now.",
+  "@plansPurchased": {
+    "description": "H2: the purchase went through.",
+    "placeholders": {
+      "plan": {
+        "type": "String",
+        "example": "Pro"
+      }
+    }
+  },
+  "plansTitle": "Plans",
+  "@plansTitle": {
+    "description": "H2 title."
+  },
+  "plansYearly": "Yearly",
+  "@plansYearly": {
+    "description": "H2: shows yearly prices."
   },
   "settingsActionFailed": "Something went wrong. Please try again.",
   "@settingsActionFailed": {
