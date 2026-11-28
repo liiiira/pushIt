@@ -180,3 +180,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-11-28 · #52 · docs(readme): setup, scenarios, developer menu, checks and the release build (Phase 3) · Decisions:
 - `flutter build apk --release` builds with no Android changes: one APK for all ABIs, 57.4 MB, signed with the debug key as in Flutter's template.
 - The README lists only commands that were run on this machine.
+
+2026-11-28 · #53 · feat(app): show assisted reminders as G1 notifications (B's hook from #31) · Decisions:
+- `MaterialApp.router`'s `builder:` wraps the app in B's `AssistedReminderListener`.
+- `PushItApp.notifications` is optional and injectable for tests. When it is null, the device's notifications are used.
+- The Developer menu still opens G2 after firing the reminder. G2 then stays reachable when notifications are denied or turned off in H4, and G1 still shows in the shade.
