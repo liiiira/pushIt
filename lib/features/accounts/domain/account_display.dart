@@ -12,3 +12,14 @@ String accountDisplayName(ConnectedAccount account) =>
 /// to.
 bool canReconnect(ConnectedAccount account) =>
     account.health != AccountHealth.connected;
+
+/// Whole days until [account]'s sign-in runs out, rounded up (C4: "in 52
+/// days"); 0 once it has; `null` when unknown.
+int? signInDaysLeft(ConnectedAccount account, {required DateTime now}) {
+  final expiresAt = account.signInExpiresAt;
+  if (expiresAt == null) return null;
+  final left = expiresAt.difference(now);
+  if (left <= Duration.zero) return 0;
+  return (left.inMinutes + Duration.minutesPerDay - 1) ~/
+      Duration.minutesPerDay;
+}

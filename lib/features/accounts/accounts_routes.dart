@@ -1,7 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/router/route_paths.dart';
-import 'package:pushit/core/design_system/widgets/placeholder_page.dart';
+import 'package:pushit/features/accounts/presentation/pages/account_detail_page.dart';
 import 'package:pushit/features/accounts/presentation/pages/accounts_page.dart';
 import 'package:pushit/features/accounts/presentation/pages/add_account_page.dart';
 
@@ -22,7 +22,9 @@ List<RouteBase> accountsRoutes({
       GoRoute(
         path: RouteSegments.accountDetail,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (_, _) => const PlaceholderPage(screenId: 'C4'),
+        builder: (_, state) => AccountDetailPage(
+          accountId: state.pathParameters[RouteSegments.accountId]!,
+        ),
       ),
     ],
   ),
