@@ -16,12 +16,14 @@ class ActivityCubit extends Cubit<ActivityState> {
   new({
     required this._activity,
     required this._posts,
+    required this._accounts,
     required this._clock,
     this._group = const GroupActivityByDay(),
   }) : super(const ActivityState());
 
   final ActivityRepository _activity;
   final PostsRepository _posts;
+  final AccountsRepository _accounts;
   final Clock _clock;
   final GroupActivityByDay _group;
 
@@ -35,13 +37,21 @@ class ActivityCubit extends Cubit<ActivityState> {
   void reloadTapped() => _listen();
 
   /// Posts a failed platform again; the posts stream then hides Retry.
-  Future<void> retryTapped(ActivityItem item) async {
+  Future<void> retryTapped(ActivityItem item) => _retry(item);
+
+  /// For a platform whose sign-in ran out: reconnects its account (after
+  /// the reconnect prompt), then posts again.
+  Future<void> reconnectAndRetryTapped(ActivityItem item) =>
+      _retry(item, reconnect: state.accountToReconnect(item));
+
+  Future<void> _retry(ActivityItem item, {ConnectedAccount? reconnect}) async {
     final postId = item.postId;
     final platform = item.platform;
     if (postId == null || platform == null || state.isRetrying(item)) return;
     emit(state.copyWith(retryingIds: {...state.retryingIds, item.id}));
     AppFailure? failure;
     try {
+      if (reconnect != null) await _accounts.reconnect(reconnect.id);
       await _posts.retry(postId, platform);
     } on AppFailure catch (error) {
       failure = error;
@@ -70,6 +80,15 @@ class ActivityCubit extends Cubit<ActivityState> {
         _latestPosts = posts;
         _publish();
       }, onError: _failed),
+      // Accounts only tell which account to reconnect before a retry.
+      _accounts.watchAccounts().listen(
+        (accounts) => emit(
+          state.copyWith(
+            accounts: {for (final account in accounts) account.id: account},
+          ),
+        ),
+        onError: (Object _) {},
+      ),
     ]);
   }
 
@@ -85,7 +104,7 @@ class ActivityCubit extends Cubit<ActivityState> {
           for (final post in posts)
             for (final target in post.targets)
               if (target.status == TargetStatus.failed)
-                (post.id, target.platform): target.failureReason,
+                (post.id, target.platform): target,
         },
       ),
     );

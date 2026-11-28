@@ -10,6 +10,8 @@ import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/core/view_status.dart';
+import 'package:pushit/domain/domain.dart';
+import 'package:pushit/features/accounts/accounts.dart';
 import 'package:pushit/features/activity/domain/group_activity_by_day.dart';
 import 'package:pushit/features/activity/presentation/cubit/activity_cubit.dart';
 import 'package:pushit/features/activity/presentation/widgets/activity_row.dart';
@@ -55,12 +57,27 @@ class _ActivityList extends StatelessWidget {
 
   final ActivityState state;
 
+  /// Retries; a platform whose sign-in ran out asks to reconnect first
+  /// (C5), as F4 does.
+  Future<void> _retry(BuildContext context, ActivityItem item) async {
+    final cubit = context.read<ActivityCubit>();
+    final account = state.accountToReconnect(item);
+    if (account == null) {
+      await cubit.retryTapped(item);
+      return;
+    }
+    final shouldReconnect = await showReconnectDialog(
+      context: context,
+      account: account,
+    );
+    if (shouldReconnect) await cubit.reconnectAndRetryTapped(item);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final styles = context.textStyles;
-    final cubit = context.read<ActivityCubit>();
     final now = context.read<Clock>().now();
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
@@ -89,7 +106,7 @@ class _ActivityList extends StatelessWidget {
               showsDate: group.day == ActivityDay.earlier,
               failureReason: state.failureReasonOf(item),
               onRetry: state.canRetry(item) && !state.isRetrying(item)
-                  ? () => cubit.retryTapped(item)
+                  ? () => _retry(context, item)
                   : null,
             ),
         ],

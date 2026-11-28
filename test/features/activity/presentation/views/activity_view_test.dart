@@ -7,6 +7,7 @@ import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_database.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/activity/presentation/pages/activity_page.dart';
 
 import '../../../../helpers/helpers.dart';
@@ -53,14 +54,29 @@ void main() {
     }
   });
 
-  testWidgets('Retry posts again and goes away', (tester) async {
-    await _pump(tester, testDependencies());
+  testWidgets('Retry on an expired session reconnects first, then posts', (
+    tester,
+  ) async {
+    final dependencies = testDependencies();
+    await _pump(tester, dependencies);
 
     await tester.tap(find.text('Retry'));
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Reconnect TikTok'), findsOneWidget);
+    expect(find.text('TikTok signed this account out.'), findsOneWidget);
+    await tester.tap(find.text('Reconnect'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Retry'), findsNothing);
+    final accounts = await tester.runAsync(
+      () => dependencies.accounts.watchAccounts().first,
+    );
+    expect(
+      accounts!
+          .firstWhere((account) => account.platform == PlatformId.tiktok)
+          .health,
+      AccountHealth.connected,
+    );
     expect(find.text('Mic test failed on TikTok'), findsOneWidget);
   });
 

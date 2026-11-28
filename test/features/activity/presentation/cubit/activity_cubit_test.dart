@@ -15,6 +15,18 @@ class _MockActivity extends Mock implements ActivityRepository;
 
 class _MockPosts extends Mock implements PostsRepository;
 
+class _MockAccounts extends Mock implements AccountsRepository;
+
+const _tiktok = ConnectedAccount(
+  id: 'tt',
+  platform: PlatformId.tiktok,
+  handle: '@me',
+  label: 'Me',
+  accountType: 'creator',
+  mode: AccountMode.assisted,
+  health: AccountHealth.expired,
+);
+
 final _failedItem = ActivityItem(
   id: 'a1',
   kind: ActivityKind.failed,
@@ -55,6 +67,7 @@ void main() {
   late _MockPosts posts; // fresh for each test
   late StreamController<List<ActivityItem>> activityStream; // ditto
   late StreamController<List<Post>> postsStream; // ditto
+  late _MockAccounts accounts; // fresh for each test
 
   setUp(() {
     activity = _MockActivity();
@@ -65,6 +78,9 @@ void main() {
     when(posts.watchPosts).thenAnswer((_) => postsStream.stream);
     when(() => posts.retry(any(), any()))
         .thenAnswer((_) async => _mic(tiktok: TargetStatus.published));
+    accounts = _MockAccounts();
+    when(accounts.watchAccounts).thenAnswer((_) => Stream.value([_tiktok]));
+    when(() => accounts.reconnect(any())).thenAnswer((_) async {});
   });
 
   setUpAll(() => registerFallbackValue(PlatformId.tiktok));
@@ -72,6 +88,7 @@ void main() {
   ActivityCubit build() => ActivityCubit(
     activity: activity,
     posts: posts,
+    accounts: accounts,
     clock: FixedClock(testNow),
   );
 
@@ -157,5 +174,22 @@ void main() {
     expect(cubit.state.status, ViewStatus.loading);
     verify(activity.watchActivity).called(2);
     verify(posts.watchPosts).called(2);
+  });
+
+  test('a signed-out platform names its account, to reconnect first', () async {
+    final cubit = build()..started();
+    addTearDown(cubit.close);
+    activityStream.add([_failedItem]);
+    postsStream.add([_mic(tiktok: TargetStatus.failed)]);
+    await pumpEventQueue();
+
+    expect(cubit.state.accountToReconnect(_failedItem), _tiktok);
+
+    await cubit.reconnectAndRetryTapped(_failedItem);
+
+    verifyInOrder([
+      () => accounts.reconnect('tt'),
+      () => posts.retry('mic', PlatformId.tiktok),
+    ]);
   });
 }
