@@ -101,3 +101,5 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - F5 shows Title only for posts on YouTube.
 - F4's retry icon reconnects first for an expired sign-in. The fake stays permissive until B3 does the same (#43).
 - G2/G3 leave to home when opened on their own.
+
+2026-11-28 · #49 · The fake `retry` refuses a platform whose account is signed out, now that B3 (#46) and F4 (#44) reconnect first (closes the loop on #43).
