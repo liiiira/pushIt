@@ -5,6 +5,7 @@ import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/assisted/presentation/cubit/assisted_cubit.dart';
+import 'package:pushit/features/assisted/presentation/pages/assisted_entry.dart';
 
 class _MockPosts extends Mock implements PostsRepository;
 
@@ -125,4 +126,16 @@ void main() {
       ready.copyWith(actionFailure: () => const ValidationFailure()),
     ],
   );
+
+  test('opened from the notification, the done steps start ticked', () {
+    final cubit = AssistedCubit(
+      postId: 'p1',
+      platform: PlatformId.instagram,
+      mode: AssistedMode.post,
+      posts: posts,
+      entry: const AssistedEntry(isCaptionCopied: true, isAppOpened: true),
+    );
+    addTearDown(cubit.close);
+    expect(cubit.state.ticked, {0, 1});
+  });
 }

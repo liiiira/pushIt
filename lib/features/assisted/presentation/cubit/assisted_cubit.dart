@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
+import 'package:pushit/features/assisted/presentation/pages/assisted_entry.dart';
 
 part 'assisted_state.dart';
 
@@ -15,7 +16,16 @@ class AssistedCubit extends Cubit<AssistedState> {
     required this._platform,
     required this._mode,
     required this._posts,
-  }) : super(const AssistedState());
+    AssistedEntry entry = const AssistedEntry(),
+  }) : super(
+         AssistedState(
+           ticked: {
+             if (entry.isCaptionCopied && _mode == AssistedMode.post) 0,
+             if (entry.isAppOpened)
+               if (_mode == AssistedMode.post) 1 else 0,
+           },
+         ),
+       );
 
   /// How long "Remind me" waits.
   static const Duration snooze = Duration(minutes: 30);
