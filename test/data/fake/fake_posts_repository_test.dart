@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/core/failures.dart';
+import 'package:pushit/data/fake/fake_accounts_repository.dart';
 import 'package:pushit/data/fake/fake_activity_repository.dart';
 import 'package:pushit/data/fake/fake_posts_repository.dart';
 import 'package:pushit/data/fake/fake_subscription_repository.dart';
@@ -253,17 +254,28 @@ void main() {
         });
       });
 
-      test('retry publishes a failed platform', () async {
-        final post = await repository.retry(
-          FixtureIds.micTest,
-          PlatformId.tiktok,
+      test('retry needs a signed-in account, then publishes', () async {
+        final database = fakeDatabase(scenario);
+        final posts = FakePostsRepository(database);
+        final hasTikTokAccount = database.accounts.value.any(
+          (a) => a.platform == PlatformId.tiktok,
         );
+        if (hasTikTokAccount) {
+          // TikTok's session expired in the fixtures.
+          await expectLater(
+            posts.retry(FixtureIds.micTest, PlatformId.tiktok),
+            throwsA(isA<ValidationFailure>()),
+          );
+          await FakeAccountsRepository(database)
+              .reconnect(FixtureIds.tiktokAccount);
+        }
+        final post = await posts.retry(FixtureIds.micTest, PlatformId.tiktok);
         final tiktok = post.targetFor(PlatformId.tiktok)!;
         expect(tiktok.status, TargetStatus.published);
         expect(tiktok.failureReason, isNull);
         expect(tiktok.url, isNotNull);
         await expectLater(
-          repository.retry(FixtureIds.morningBroll, PlatformId.youtube),
+          posts.retry(FixtureIds.morningBroll, PlatformId.youtube),
           throwsA(isA<ValidationFailure>()),
         );
       });

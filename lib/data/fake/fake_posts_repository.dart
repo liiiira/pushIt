@@ -151,6 +151,13 @@ final class FakePostsRepository implements PostsRepository {
     final post = _find(postId);
     final target = post.targetFor(platform) ?? (throw const NotFoundFailure());
     if (target.status != TargetStatus.failed) throw const ValidationFailure();
+    // A signed-out account fails again until it is reconnected.
+    final account = _database.accounts.value
+        .where((a) => a.id == target.accountId)
+        .firstOrNull;
+    if (account?.health == AccountHealth.expired) {
+      throw const ValidationFailure();
+    }
     final retried = _withTarget(
       post,
       target.copyWith(
