@@ -2845,5 +2845,127 @@
         "type": "int"
       }
     }
+  },
+  "settingsActionFailed": "Something went wrong. Please try again.",
+  "@settingsActionFailed": {
+    "description": "H1: signing out or deleting the account failed."
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "H1: opens the theme choice (a deviation: not on the PDF)."
+  },
+  "settingsDeleteAccount": "Delete account",
+  "@settingsDeleteAccount": {
+    "description": "H1: opens H7; H7's main action."
+  },
+  "settingsDeleteKeep": "Keep account",
+  "@settingsDeleteKeep": {
+    "description": "H7: closes the dialog."
+  },
+  "settingsDeleteMessage": "This deletes your pushIt account, schedule and library. Videos already published stay on the platforms unless you delete them first.",
+  "@settingsDeleteMessage": {
+    "description": "H7 text."
+  },
+  "settingsDeleteTitle": "Delete your account?",
+  "@settingsDeleteTitle": {
+    "description": "H7 title."
+  },
+  "settingsDeveloper": "Developer",
+  "@settingsDeveloper": {
+    "description": "H1, debug builds only: opens the Developer menu."
+  },
+  "settingsFeedback": "Send feedback",
+  "@settingsFeedback": {
+    "description": "H1: opens H6."
+  },
+  "settingsHelp": "Help",
+  "@settingsHelp": {
+    "description": "H1: help."
+  },
+  "settingsHelpSoon": "Help is coming soon.",
+  "@settingsHelpSoon": {
+    "description": "H1: there is no help centre in the MVP yet."
+  },
+  "settingsInvite": "Invite a creator",
+  "@settingsInvite": {
+    "description": "H1: opens H5."
+  },
+  "settingsNotifications": "Notifications",
+  "@settingsNotifications": {
+    "description": "H1: opens H4."
+  },
+  "settingsPlanName": "{plan} plan",
+  "@settingsPlanName": {
+    "description": "H1: the current plan, e.g. 'Free plan'.",
+    "placeholders": {
+      "plan": {
+        "type": "String",
+        "example": "Free"
+      }
+    }
+  },
+  "settingsSeePlans": "See plans",
+  "@settingsSeePlans": {
+    "description": "H1: opens H2."
+  },
+  "settingsSignOut": "Sign out",
+  "@settingsSignOut": {
+    "description": "H1: signs out."
+  },
+  "settingsThemeDark": "Dark",
+  "@settingsThemeDark": {
+    "description": "Appearance: the dark theme."
+  },
+  "settingsThemeLight": "Light",
+  "@settingsThemeLight": {
+    "description": "Appearance: the light (Fog) theme."
+  },
+  "settingsThemeSystem": "System",
+  "@settingsThemeSystem": {
+    "description": "Appearance: follow the phone."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "H1 title."
+  },
+  "settingsUsageLimited": "{used} of {limit} videos this month · {accounts} of {accountLimit} accounts",
+  "@settingsUsageLimited": {
+    "description": "H1: usage on a plan with a monthly video limit.",
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "accounts": {
+        "type": "int"
+      },
+      "accountLimit": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsUsageUnlimited": "Unlimited videos · {accounts} of {accountLimit} accounts",
+  "@settingsUsageUnlimited": {
+    "description": "H1: usage on a plan without a monthly video limit.",
+    "placeholders": {
+      "accounts": {
+        "type": "int"
+      },
+      "accountLimit": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsVersion": "pushIt {version}",
+  "@settingsVersion": {
+    "description": "H1: the app version.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.0.0"
+      }
+    }
   }
 }
