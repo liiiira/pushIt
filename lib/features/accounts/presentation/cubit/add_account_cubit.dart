@@ -1,0 +1,45 @@
+import 'dart:async';
+
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pushit/core/failures.dart';
+import 'package:pushit/domain/domain.dart';
+
+part 'add_account_state.dart';
+
+/// C2: connects an account on a platform, in the mode chosen on C3. X is
+/// locked on plans without it (C6).
+class AddAccountCubit extends Cubit<AddAccountState> {
+  new({required this._accounts, required this._subscription})
+    : super(const AddAccountState());
+
+  final AccountsRepository _accounts;
+  final SubscriptionRepository _subscription;
+  StreamSubscription<Subscription>? _plan;
+
+  void started() {
+    _plan = _subscription.watchSubscription().listen(
+      (subscription) => emit(state.copyWith(plan: () => subscription.plan)),
+      onError: (Object _) {},
+    );
+  }
+
+  Future<void> connectTapped(PlatformId platform, AccountMode mode) async {
+    if (state.connecting != null) return;
+    emit(state.copyWith(connecting: () => platform, failure: () => null));
+    try {
+      await _accounts.connect(platform, mode);
+      if (isClosed) return;
+      emit(state.copyWith(connecting: () => null, isDone: true));
+    } on AppFailure catch (failure) {
+      if (isClosed) return;
+      emit(state.copyWith(connecting: () => null, failure: () => failure));
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _plan?.cancel();
+    await super.close();
+  }
+}
