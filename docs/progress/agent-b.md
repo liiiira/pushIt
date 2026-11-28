@@ -112,3 +112,5 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - The notification is cancelled once the target no longer waits.
 - A cold-start tap opens G2 through the launch details.
 - Waiting for A to wire the listener in `MaterialApp.router`'s builder (#31).
+
+2026-11-28 · #54 · G1 flow test pumps the real `PushItApp` (A wired the listener in #53, #31 closed). All B screens D1–D13, E1–E4, F1–F7 and G1–G3 are done.

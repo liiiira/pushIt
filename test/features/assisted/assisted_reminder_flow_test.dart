@@ -1,15 +1,12 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pushit/app/app_repositories.dart';
+import 'package:pushit/app/app.dart';
 import 'package:pushit/app/router/app_redirect.dart';
 import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
-import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/widgets/app_checkbox.dart';
-import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_posts_repository.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
@@ -19,8 +16,7 @@ import 'package:pushit/features/assisted/assisted.dart';
 import '../../helpers/helpers.dart';
 import 'helpers/fake_reminder_notifications.dart';
 
-/// The app as `PushItApp` builds it, with G1's listener wrapping the
-/// router's child: the hook asked of A in #31.
+/// The real app, with G1 shown on [notifications].
 Future<GoRouter> _pumpApp(
   WidgetTester tester,
   Dependencies deps,
@@ -42,19 +38,11 @@ Future<GoRouter> _pumpApp(
     ),
   );
   await tester.pumpWidget(
-    MultiRepositoryProvider(
-      providers: repositoryProvidersOf(deps),
-      child: MaterialApp.router(
-        routerConfig: router,
-        theme: AppTheme.light(),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => AssistedReminderListener(
-          router: router,
-          notifications: notifications,
-          child: child!,
-        ),
-      ),
+    PushItApp(
+      dependencies: deps,
+      preferences: InMemoryAppPreferences(),
+      router: router,
+      notifications: notifications,
     ),
   );
   await tester.pumpAndSettle();
