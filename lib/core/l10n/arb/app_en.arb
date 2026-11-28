@@ -4,6 +4,66 @@
   "@accountsAdd": {
     "description": "C1: opens add account (C2)."
   },
+  "accountsAddFooter": "You sign in on the platform's own page. pushIt never sees your password.",
+  "@accountsAddFooter": {
+    "description": "C2: footer."
+  },
+  "accountsConnectAssisted": "Add without signing in",
+  "@accountsConnectAssisted": {
+    "description": "C3: the assisted mode."
+  },
+  "accountsConnectAssistedBody": "For any account. pushIt reminds you and opens {platform} with the video ready.",
+  "@accountsConnectAssistedBody": {
+    "description": "C3: what the assisted mode does.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Instagram"
+      }
+    }
+  },
+  "accountsConnectContinue": "Continue",
+  "@accountsConnectContinue": {
+    "description": "C3: connects in the chosen mode."
+  },
+  "accountsConnectFailed": "Could not connect. Please try again.",
+  "@accountsConnectFailed": {
+    "description": "C2: the connection failed."
+  },
+  "accountsConnectSignIn": "Sign in with {platform}",
+  "@accountsConnectSignIn": {
+    "description": "C3: the automatic mode.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Instagram"
+      }
+    }
+  },
+  "accountsConnectSignInNow": "pushIt posts for you at the time you choose.",
+  "@accountsConnectSignInNow": {
+    "description": "C3: the automatic mode, where the platform allows it."
+  },
+  "accountsConnectSignInPending": "pushIt posts for you once {platform} has approved the app.",
+  "@accountsConnectSignInPending": {
+    "description": "C3: the automatic mode, before the platform approves pushIt.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Instagram"
+      }
+    }
+  },
+  "accountsConnectTitle": "Connect {platform}",
+  "@accountsConnectTitle": {
+    "description": "C3 title.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Instagram"
+      }
+    }
+  },
   "accountsConnected": "Connected",
   "@accountsConnected": {
     "description": "C1: label of the check on a healthy account."
@@ -32,6 +92,55 @@
   "@accountsExpiresSoon": {
     "description": "C1: the sign-in is about to run out."
   },
+  "accountsKindBluesky": "Account",
+  "@accountsKindBluesky": {
+    "description": "C2: what is connected on Bluesky."
+  },
+  "accountsKindFacebook": "Page",
+  "@accountsKindFacebook": {
+    "description": "C2: what is connected on Facebook."
+  },
+  "accountsKindInstagram": "Professional or personal account",
+  "@accountsKindInstagram": {
+    "description": "C2: what is connected on Instagram."
+  },
+  "accountsKindLinkedIn": "Personal profile",
+  "@accountsKindLinkedIn": {
+    "description": "C2: what is connected on LinkedIn."
+  },
+  "accountsKindThreads": "Profile",
+  "@accountsKindThreads": {
+    "description": "C2: what is connected on Threads."
+  },
+  "accountsKindTikTok": "Account",
+  "@accountsKindTikTok": {
+    "description": "C2: what is connected on TikTok."
+  },
+  "accountsKindX": "Account",
+  "@accountsKindX": {
+    "description": "C2: what is connected on X."
+  },
+  "accountsKindYouTube": "Channel",
+  "@accountsKindYouTube": {
+    "description": "C2: what is connected on YouTube."
+  },
+  "accountsLimitReached": "Your {plan} plan connects up to {limit, plural, =1{1 account} other{{limit} accounts}}.",
+  "@accountsLimitReached": {
+    "description": "C2: the plan's account limit is reached.",
+    "placeholders": {
+      "plan": {
+        "type": "String",
+        "example": "Free"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "accountsLocked": "Needs a paid plan",
+  "@accountsLocked": {
+    "description": "C2: label of the lock on X."
+  },
   "accountsModeAssisted": "Assisted",
   "@accountsModeAssisted": {
     "description": "C1, C4: pushIt reminds the user, who posts."
@@ -43,6 +152,10 @@
   "accountsModesExplained": "Automatic: pushIt posts for you. Assisted: pushIt reminds you and opens the app with the video ready.",
   "@accountsModesExplained": {
     "description": "C1: footer explaining the two modes."
+  },
+  "accountsPaidPlans": "Pro and Studio plans",
+  "@accountsPaidPlans": {
+    "description": "C2: X's line on plans without it."
   },
   "accountsReconnectAtRisk": "{reason} {count, plural, =1{One scheduled post} other{{count} scheduled posts}} will fail unless you reconnect before {when}.",
   "@accountsReconnectAtRisk": {
@@ -131,6 +244,10 @@
       }
     }
   },
+  "accountsSeePlans": "See plans",
+  "@accountsSeePlans": {
+    "description": "C2, C6: opens the plans (H2)."
+  },
   "accountsSessionExpired": "Session expired",
   "@accountsSessionExpired": {
     "description": "C1: the sign-in ran out."
@@ -138,6 +255,18 @@
   "accountsTitle": "Accounts",
   "@accountsTitle": {
     "description": "C1 title."
+  },
+  "accountsXBody": "X charges for every post made through its API, so publishing to X is part of Pro and Studio.",
+  "@accountsXBody": {
+    "description": "C6 text."
+  },
+  "accountsXNotNow": "Not now",
+  "@accountsXNotNow": {
+    "description": "C6: closes the sheet."
+  },
+  "accountsXTitle": "X is on paid plans",
+  "@accountsXTitle": {
+    "description": "C6 title."
   },
   "activityAssistedConfirmed": "Assisted · confirmed {time}",
   "@activityAssistedConfirmed": {

@@ -116,3 +116,9 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Reconnect shows when the sign-in has run out ("Session expired") or is about to ("Expires soon"). It opens C5 with the account's risk, then reconnects.
 - A failure loading posts or the plan only leaves the risk or the "4 of 10" out; only an accounts failure shows I3.
 - Rows push C4; "Add account" pushes C2. An empty state (not designed) offers "Add account".
+2026-11-28 · #37 · C2 add account, C3 connect (choose mode) and C6 X on paid plans: `AddAccountCubit`, `AddAccountView`, `showConnectModeSheet` (C3) and `showXPaidSheet` (C6) · Decisions:
+- The platforms follow C2's order (YouTube, Instagram, Facebook, TikTok, Threads, LinkedIn, Bluesky, X), not the enum's.
+- X is locked (lock icon, "Pro and Studio plans") when the plan lacks it (`capabilityOf(x).requiresPaidPlan && !plan.hasX`). Tapping it opens C6; See plans pushes H2.
+- C3 starts on "Sign in". Its text follows the capability: "posts for you at the time you choose" where publishing is automatic, "once {platform} has approved the app" where it is assisted for now. The sheet holds the radio choice itself (no cubit for one pair).
+- Once connected, C2 pops back to C1.
+- At the plan's account limit (`LimitReachedFailure`), a snack bar says "Your Free plan connects up to 3 accounts." with See plans. This state is not designed.
