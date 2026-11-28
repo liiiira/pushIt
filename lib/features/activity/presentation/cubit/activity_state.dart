@@ -5,6 +5,7 @@ final class ActivityState extends Equatable {
     this.status = ViewStatus.initial,
     this.groups = const [],
     this.failedTargets = const {},
+    this.accounts = const {},
     this.retryingIds = const {},
     this.failure,
     this.actionFailure,
@@ -13,8 +14,11 @@ final class ActivityState extends Equatable {
   final ViewStatus status;
   final List<ActivityGroup> groups;
 
-  /// Platforms still failed, by post id and platform, with their reason.
-  final Map<(String, PlatformId), TargetFailureReason?> failedTargets;
+  /// Targets still failed, by post id and platform.
+  final Map<(String, PlatformId), PostTarget> failedTargets;
+
+  /// The connected accounts, by id.
+  final Map<String, ConnectedAccount> accounts;
 
   /// Activity items whose retry is running.
   final Set<String> retryingIds;
@@ -34,7 +38,19 @@ final class ActivityState extends Equatable {
 
   /// Why [item]'s platform failed, while it still is.
   TargetFailureReason? failureReasonOf(ActivityItem item) =>
-      failedTargets[_keyOf(item)];
+      failedTargets[_keyOf(item)]?.failureReason;
+
+  /// The account to reconnect before retrying [item]: its platform failed
+  /// because the sign-in ran out. `null` for any other failure.
+  ConnectedAccount? accountToReconnect(ActivityItem item) {
+    final target = failedTargets[_keyOf(item)];
+    final accountId = target?.accountId;
+    if (target?.failureReason != TargetFailureReason.signInExpired ||
+        accountId == null) {
+      return null;
+    }
+    return accounts[accountId];
+  }
 
   (String, PlatformId)? _keyOf(ActivityItem item) {
     final postId = item.postId;
@@ -45,7 +61,8 @@ final class ActivityState extends Equatable {
   ActivityState copyWith({
     ViewStatus? status,
     List<ActivityGroup>? groups,
-    Map<(String, PlatformId), TargetFailureReason?>? failedTargets,
+    Map<(String, PlatformId), PostTarget>? failedTargets,
+    Map<String, ConnectedAccount>? accounts,
     Set<String>? retryingIds,
     AppFailure? Function()? failure,
     AppFailure? Function()? actionFailure,
@@ -55,6 +72,7 @@ final class ActivityState extends Equatable {
     failedTargets: failedTargets == null
         ? this.failedTargets
         : Map.unmodifiable(failedTargets),
+    accounts: accounts == null ? this.accounts : Map.unmodifiable(accounts),
     retryingIds: retryingIds == null
         ? this.retryingIds
         : Set.unmodifiable(retryingIds),
@@ -67,6 +85,7 @@ final class ActivityState extends Equatable {
     status,
     groups,
     failedTargets,
+    accounts,
     retryingIds,
     failure,
     actionFailure,

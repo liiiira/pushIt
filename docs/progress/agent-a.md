@@ -153,3 +153,6 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Deviation: Share invite copies an invite message ("Join me on pushIt with my code …") to the clipboard, and Copy code copies the code. The system share sheet would need a new dependency (`share_plus`) and its own `build(deps)` PR. Each copy replaces the previous snack bar.
 - H6 starts on Problem with device details on. The field's label and hint follow the kind ("What happened", "Your idea", "Your message").
 - An empty message asks for "a few words" after a try. Once sent, H6 thanks the user and closes.
+2026-11-28 · #46 · B3 Retry reconnects first when the sign-in ran out (issue #43, as F4 does) · Decisions:
+- `ActivityCubit` also follows `watchAccounts`, and keeps the whole failed `PostTarget`.
+- A target that failed with `signInExpired` opens C5 for its account (no risk: the post already failed). Reconnect calls `AccountsRepository.reconnect` and then `retry`. Other failures retry at once.

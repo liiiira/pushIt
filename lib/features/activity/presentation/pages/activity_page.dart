@@ -14,6 +14,7 @@ class ActivityPage extends StatelessWidget {
     create: (context) => ActivityCubit(
       activity: context.read<ActivityRepository>(),
       posts: context.read<PostsRepository>(),
+      accounts: context.read<AccountsRepository>(),
       clock: context.read<Clock>(),
     )..started(),
     child: const ActivityView(),
