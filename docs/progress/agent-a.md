@@ -134,3 +134,10 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Reconnect opens C5 first only when the sign-in has run out or is about to; otherwise it refreshes the sign-in at once.
 - Disconnect asks first ("Disconnect YouTube?", "Disconnect" or "Keep"), then pops back to C1.
 - An unknown or disconnected account shows "This account is no longer connected." (not designed).
+2026-11-28 · #39 · H1 settings and H7 delete account: `SettingsCubit` (user, plan, usage; sign out and delete), `SettingsView`, `PlanCard`, the `UsageSummary` use case (exported from the plans barrel), and `appVersion` in core (a test checks it against pubspec) · Decisions and deviations:
+- Usage reads "7 of 10 videos this month · 3 of 3 accounts", or "Unlimited videos · 4 of 10 accounts" on plans without a monthly limit. In that case the bar follows the accounts.
+- The Appearance row (a planned deviation) shows the current mode. Its page is still a placeholder until the next PR.
+- In debug builds only, a Developer row opens the Developer menu.
+- Help has no screen in the MVP: it shows "Help is coming soon." (not designed).
+- Signing out and deleting rely on the redirect to reach sign-in. H7 confirms with "Delete account" or "Keep account".
+- The footer shows the real version ("pushIt 0.1.0"), not the PDF's 1.0.0.
