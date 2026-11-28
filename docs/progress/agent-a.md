@@ -141,3 +141,6 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Help has no screen in the MVP: it shows "Help is coming soon." (not designed).
 - Signing out and deleting rely on the redirect to reach sign-in. H7 confirms with "Delete account" or "Keep account".
 - The footer shows the real version ("pushIt 0.1.0"), not the PDF's 1.0.0.
+2026-11-28 · #41 · H4 notification settings and the Appearance page: `NotificationSettingsCubit` (load, optimistic save per switch, reload), `NotificationSetting` (the five switches over `NotificationPreferences`), `NotificationSettingsView`, and `AppearancePage` on the app's `ThemeModeCubit` · Decisions:
+- A switch shows its change at once and goes back if saving fails (with a snack bar). The whole row toggles it, and the switch keeps its own semantics.
+- Appearance (the planned deviation) offers System, Light and Dark as radios, with "Light (Fog) is the default. System follows your phone." It needs no cubit of its own; the choice persists through `AppPreferences`.

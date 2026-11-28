@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/design_system/widgets/placeholder_page.dart';
+import 'package:pushit/features/settings/presentation/pages/appearance_page.dart';
+import 'package:pushit/features/settings/presentation/pages/notification_settings_page.dart';
 import 'package:pushit/features/settings/presentation/pages/settings_page.dart';
 
 /// H1 settings, H4 notifications, H5 invite, H6 feedback and the Appearance
@@ -13,7 +15,7 @@ List<RouteBase> settingsRoutes({List<RouteBase> children = const []}) => [
     routes: [
       GoRoute(
         path: RouteSegments.notifications,
-        builder: (_, _) => const PlaceholderPage(screenId: 'H4'),
+        builder: (_, _) => const NotificationSettingsPage(),
       ),
       GoRoute(
         path: RouteSegments.invite,
@@ -25,7 +27,7 @@ List<RouteBase> settingsRoutes({List<RouteBase> children = const []}) => [
       ),
       GoRoute(
         path: RouteSegments.appearance,
-        builder: (_, _) => const PlaceholderPage(screenId: 'appearance'),
+        builder: (_, _) => const AppearancePage(),
       ),
       ...children,
     ],
