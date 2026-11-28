@@ -101,6 +101,16 @@ void main() {
     expect(_ready.readyPlatforms, {PlatformId.youtube});
   });
 
+  test('a schedule is needed when missing or no longer in the future', () {
+    final now = DateTime(2026, 11, 12, 15, 48);
+    expect(_ready.needsScheduleAt(now), isTrue);
+    final at = _ready.copyWith(
+      draft: _ready.draft.copyWith(schedule: () => SameTime(_at)),
+    );
+    expect(at.needsScheduleAt(now), isFalse);
+    expect(at.needsScheduleAt(DateTime(2026, 11, 12, 20)), isTrue);
+  });
+
   blocTest<ComposerCubit, ComposerState>(
     'keepReadyPlatforms drops the platforms with a problem',
     build: build,

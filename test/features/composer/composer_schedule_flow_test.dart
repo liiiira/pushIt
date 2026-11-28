@@ -96,4 +96,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Save as draft'), findsOneWidget);
   });
+
+  testWidgets('dismissing When keeps every platform selected', (tester) async {
+    await _toCheck(tester);
+    await tester.tap(find.text('Continue with 2 platforms'));
+    await tester.pumpAndSettle();
+    expect(find.text('When'), findsOneWidget);
+
+    // Dismiss the sheet by tapping the scrim above it.
+    await tester.tapAt(const Offset(200, 40));
+    await tester.pumpAndSettle();
+    expect(find.text('When'), findsNothing);
+    expect(find.text('2 problems to fix before scheduling.'), findsOneWidget);
+    expect(find.text('Sign in again to post'), findsOneWidget);
+  });
 }

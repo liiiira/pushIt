@@ -38,7 +38,8 @@ class ComposerCubit extends Cubit<ComposerState> {
       )
       ..add(
         _subscription.watchSubscription().listen(
-          (subscription) => emit(state.copyWith(plan: subscription.plan)),
+          (subscription) =>
+              _emitWithDefaults(state.copyWith(plan: subscription.plan)),
           onError: (Object _) {},
         ),
       )
@@ -116,8 +117,25 @@ class ComposerCubit extends Cubit<ComposerState> {
     );
   }
 
-  void captionChanged(String caption) =>
-      emit(state.copyWith(draft: state.draft.copyWith(caption: caption)));
+  /// The main caption. Platform texts still equal to the old caption (a
+  /// YouTube copy that only changed the title) follow it.
+  void captionChanged(String caption) {
+    final draft = state.draft;
+    emit(
+      state.copyWith(
+        draft: draft.copyWith(
+          caption: caption,
+          copies: [
+            for (final copy in draft.copies)
+              if (copy.text == draft.caption)
+                copy.copyWith(text: caption)
+              else
+                copy,
+          ],
+        ),
+      ),
+    );
+  }
 
   void platformToggled(PlatformId platform) {
     final platforms = {...state.draft.platforms};
@@ -241,8 +259,9 @@ class ComposerCubit extends Cubit<ComposerState> {
     }
   }
 
-  /// Applies the default platforms once the video and the accounts are
-  /// known, unless they were already chosen.
+  /// Applies the default platforms for the current video, accounts and
+  /// plan, as long as the creator has not chosen (by toggling a platform,
+  /// fixing the check, or resuming a draft).
   void _emitWithDefaults(ComposerState next) {
     final video = next.draft.video;
     if (next.hasPlatformChoice || video == null || next.accounts.isEmpty) {
@@ -254,13 +273,16 @@ class ComposerCubit extends Cubit<ComposerState> {
         draft: next.draft.copyWith(
           platforms: defaultPlatforms(next.accounts, video, next.plan),
         ),
-        hasPlatformChoice: true,
       ),
     );
   }
 
   @override
   Future<void> close() async {
+    // Leaving the composer mid-upload stops the upload too.
+    if (state.upload case Uploading() || Paused()) {
+      unawaited(_media.cancel());
+    }
     await _upload?.cancel();
     for (final watch in _watches) {
       await watch.cancel();

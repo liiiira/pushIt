@@ -53,4 +53,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Failed on TikTok'), findsOneWidget);
   });
+
+  testWidgets('F4: the retry icon of a signed-out platform asks to reconnect', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      const PostDetailPage(postId: FixtureIds.micTest),
+      repositories: repositoryProvidersOf(testDependencies()),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip('Retry on TikTok'));
+    await tester.tap(find.byTooltip('Retry on TikTok'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reconnect TikTok'), findsOneWidget);
+  });
 }

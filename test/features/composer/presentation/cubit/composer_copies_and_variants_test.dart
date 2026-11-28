@@ -60,6 +60,24 @@ void main() {
     );
 
     blocTest<ComposerCubit, ComposerState>(
+      'texts that follow the main caption keep following it',
+      build: build,
+      seed: () => _base,
+      act: (cubit) => cubit
+        ..copyChanged(PlatformId.youtube, title: 'Studio tour')
+        ..copyChanged(PlatformId.tiktok, text: 'Own TikTok text')
+        ..captionChanged('New main caption'),
+      verify: (cubit) => expect(cubit.state.draft.copies, const [
+        PlatformCopy(
+          platform: PlatformId.youtube,
+          title: 'Studio tour',
+          text: 'New main caption',
+        ),
+        PlatformCopy(platform: PlatformId.tiktok, text: 'Own TikTok text'),
+      ]),
+    );
+
+    blocTest<ComposerCubit, ComposerState>(
       'copyReset goes back to the main caption',
       build: build,
       seed: () => _base,

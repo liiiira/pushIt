@@ -294,6 +294,17 @@ void main() {
         expect(post.updatedAt, testNow);
       });
 
+      test('a title edit never invents a YouTube copy', () async {
+        await repository.editEverywhere(
+          FixtureIds.behindTheDesk,
+          title: 'Desk',
+          caption: 'New caption',
+        );
+        final post = await _post(repository, FixtureIds.behindTheDesk);
+        expect(post.copyFor(PlatformId.youtube), isNull);
+        expect(post.caption, 'New caption');
+      });
+
       group('deleteEverywhere', () {
         test(
           'automatic platforms go, assisted ones wait for the creator',

@@ -32,15 +32,6 @@ import 'package:pushit/features/composer/presentation/widgets/schedule_sheet.dar
 class ComposerView extends StatelessWidget {
   const new({super.key});
 
-  Future<void> _close(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final message = context.l10n.composerSavedDraft;
-    final saved = await context.read<ComposerCubit>().closeTapped();
-    if (!context.mounted) return;
-    closeComposer(context);
-    if (saved) messenger.showSnackBar(SnackBar(content: Text(message)));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -52,7 +43,7 @@ class ComposerView extends StatelessWidget {
       appBar: AppTopBar(
         title: l10n.composerNewPost,
         leading: AppTopBarLeading.close,
-        onLeadingPressed: () => unawaited(_close(context)),
+        onLeadingPressed: () => unawaited(closeComposerSaving(context)),
         trailing: TextActionButton(
           label: l10n.composerDraftsButton,
           size: AppButtonSize.small,

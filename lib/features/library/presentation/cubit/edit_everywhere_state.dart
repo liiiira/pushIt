@@ -30,9 +30,17 @@ final class EditEverywhereState extends Equatable {
     return post == null ? const [] : editPlanFor(post);
   }
 
+  /// Only YouTube has titles: the field shows when the post is on it.
+  bool get hasTitle => post?.targetFor(PlatformId.youtube) != null;
+
+  bool get isTitleEdited {
+    final post = this.post;
+    return hasTitle && post != null && title != post.title;
+  }
+
   bool get hasChanges {
     final post = this.post;
-    return post != null && (title != post.title || caption != post.caption);
+    return post != null && (isTitleEdited || caption != post.caption);
   }
 
   bool get canApply => hasChanges && caption.trim().isNotEmpty && !isSubmitting;
