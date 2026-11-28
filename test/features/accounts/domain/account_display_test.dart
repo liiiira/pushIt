@@ -32,4 +32,25 @@ void main() {
       isTrue,
     );
   });
+
+  test('counts the whole days left on the sign-in, rounding up', () {
+    final now = DateTime(2026, 11, 12, 15, 48);
+    ConnectedAccount expiring(DateTime? at) =>
+        _account('creator').copyWith(signInExpiresAt: () => at);
+
+    expect(signInDaysLeft(expiring(null), now: now), isNull);
+    expect(
+      signInDaysLeft(expiring(now.add(const Duration(days: 52))), now: now),
+      52,
+    );
+    expect(
+      signInDaysLeft(expiring(now.add(const Duration(hours: 1))), now: now),
+      1,
+    );
+    expect(signInDaysLeft(expiring(now), now: now), 0);
+    expect(
+      signInDaysLeft(expiring(now.subtract(const Duration(days: 1))), now: now),
+      0,
+    );
+  });
 }

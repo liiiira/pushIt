@@ -80,6 +80,93 @@
       }
     }
   },
+  "accountsDetailDaysLeft": "{count, plural, =1{in 1 day} other{in {count} days}}",
+  "@accountsDetailDaysLeft": {
+    "description": "C4: when the sign-in runs out.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountsDetailDelete": "Delete from pushIt",
+  "@accountsDetailDelete": {
+    "description": "C4: how deleting a post works on this platform."
+  },
+  "accountsDetailExpired": "Expired",
+  "@accountsDetailExpired": {
+    "description": "C4: the sign-in has run out."
+  },
+  "accountsDetailExpires": "Sign-in expires",
+  "@accountsDetailExpires": {
+    "description": "C4: row label."
+  },
+  "accountsDetailGone": "This account is no longer connected.",
+  "@accountsDetailGone": {
+    "description": "C4: the account was disconnected or does not exist."
+  },
+  "accountsDetailHealth": "Health",
+  "@accountsDetailHealth": {
+    "description": "C4: row label."
+  },
+  "accountsDetailMode": "Mode",
+  "@accountsDetailMode": {
+    "description": "C4: row label."
+  },
+  "accountsDetailNoSignIn": "No sign-in",
+  "@accountsDetailNoSignIn": {
+    "description": "C4: an account added without signing in."
+  },
+  "accountsDetailPending": "Assisted until {platform} approves pushIt. It then switches to Automatic by itself.",
+  "@accountsDetailPending": {
+    "description": "C4: the platform has not approved automatic publishing yet.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Instagram"
+      }
+    }
+  },
+  "accountsDetailStatistics": "Statistics",
+  "@accountsDetailStatistics": {
+    "description": "C4: row label."
+  },
+  "accountsDetailUnknown": "Not known",
+  "@accountsDetailUnknown": {
+    "description": "C4: the sign-in expiry is unknown."
+  },
+  "accountsDisconnect": "Disconnect",
+  "@accountsDisconnect": {
+    "description": "C4: disconnects the account, after asking."
+  },
+  "accountsDisconnectFailed": "Could not disconnect. Please try again.",
+  "@accountsDisconnectFailed": {
+    "description": "C4: the disconnect failed."
+  },
+  "accountsDisconnectKeep": "Keep",
+  "@accountsDisconnectKeep": {
+    "description": "C4 dialog: keeps the account."
+  },
+  "accountsDisconnectMessage": "pushIt stops posting to {name}. Posts scheduled there will not go out.",
+  "@accountsDisconnectMessage": {
+    "description": "C4 dialog text.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "@lyes.makes"
+      }
+    }
+  },
+  "accountsDisconnectTitle": "Disconnect {platform}?",
+  "@accountsDisconnectTitle": {
+    "description": "C4 dialog title.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "YouTube"
+      }
+    }
+  },
   "accountsEmptyMessage": "Connect YouTube, Instagram, TikTok and more to schedule your first video.",
   "@accountsEmptyMessage": {
     "description": "C1: empty state text."
@@ -252,9 +339,41 @@
   "@accountsSessionExpired": {
     "description": "C1: the sign-in ran out."
   },
+  "accountsStatsAvailable": "Available",
+  "@accountsStatsAvailable": {
+    "description": "C4: statistics come from the platform."
+  },
+  "accountsStatsNotYet": "Not available yet",
+  "@accountsStatsNotYet": {
+    "description": "C4: no statistics in assisted mode."
+  },
   "accountsTitle": "Accounts",
   "@accountsTitle": {
     "description": "C1 title."
+  },
+  "accountsTypeBusiness": "Business account",
+  "@accountsTypeBusiness": {
+    "description": "C4: the platform's account type."
+  },
+  "accountsTypeChannel": "Channel",
+  "@accountsTypeChannel": {
+    "description": "C4: the platform's account type."
+  },
+  "accountsTypeCreator": "Creator account",
+  "@accountsTypeCreator": {
+    "description": "C4: the platform's account type."
+  },
+  "accountsTypeOther": "Account",
+  "@accountsTypeOther": {
+    "description": "C4: an account type pushIt does not name."
+  },
+  "accountsTypePage": "Page",
+  "@accountsTypePage": {
+    "description": "C4: the platform's account type."
+  },
+  "accountsTypePersonal": "Personal account",
+  "@accountsTypePersonal": {
+    "description": "C4: the platform's account type."
   },
   "accountsXBody": "X charges for every post made through its API, so publishing to X is part of Pro and Studio.",
   "@accountsXBody": {

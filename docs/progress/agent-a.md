@@ -122,3 +122,15 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - C3 starts on "Sign in". Its text follows the capability: "posts for you at the time you choose" where publishing is automatic, "once {platform} has approved the app" where it is assisted for now. The sheet holds the radio choice itself (no cubit for one pair).
 - Once connected, C2 pops back to C1.
 - At the plan's account limit (`LimitReachedFailure`), a snack bar says "Your Free plan connects up to 3 accounts." with See plans. This state is not designed.
+2026-11-28 · #38 · C4 account detail: `AccountDetailCubit` (the account from `watchAccounts`, its reconnect risk, reconnect, disconnect, reload), `AccountDetailView`, and the pure `signInDaysLeft`. C1–C6 are done · Decisions and deviations:
+- Rows:
+  - Mode.
+  - Health.
+  - Sign-in expires: "in N days" rounded up, "Expired", "No sign-in" for assisted accounts without a date, or "Not known".
+  - Delete from pushIt: the platform's delete method.
+  - Statistics: "Available" in automatic mode, otherwise "Not available yet".
+- Data wins over the PDF: Instagram's fixture account has no sign-in, so it reads "No sign-in", not "in 52 days".
+- The "Assisted until {platform} approves pushIt" note shows only where the platform's publishing is still assisted (Instagram, TikTok).
+- Reconnect opens C5 first only when the sign-in has run out or is about to; otherwise it refreshes the sign-in at once.
+- Disconnect asks first ("Disconnect YouTube?", "Disconnect" or "Keep"), then pops back to C1.
+- An unknown or disconnected account shows "This account is no longer connected." (not designed).
