@@ -13,11 +13,37 @@ import 'package:pushit/core/preferences/app_preferences.dart';
 import 'package:pushit/core/theme_mode/theme_mode_cubit.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_database.dart';
+import 'package:pushit/data/fake/fake_posts_repository.dart';
+import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
+import 'package:pushit/features/assisted/assisted.dart';
+import 'package:pushit/features/assisted/domain/assisted_reminders.dart';
 import 'package:pushit/features/onboarding/presentation/pages/splash_page.dart';
 
 import '../helpers/helpers.dart';
+
+/// Records the G1 notifications the app shows.
+final class _RecordingNotifications implements ReminderNotifications {
+  final List<ReminderNotice> shown = [];
+
+  @override
+  Future<void> initialize({
+    required ValueChanged<ReminderResponse> onResponse,
+  }) async {}
+
+  @override
+  Future<void> requestPermission() async {}
+
+  @override
+  Future<void> show(ReminderNotice notice) async => shown.add(notice);
+
+  @override
+  Future<void> cancel(AssistedReminder reminder) async {}
+
+  @override
+  Future<ReminderResponse?> launchResponse() async => null;
+}
 
 void main() {
   testWidgets('runs the router and names the app', (tester) async {
@@ -307,5 +333,39 @@ void main() {
 
     expect(modeOfApp(), ThemeMode.system);
     expect(context.read<AppPreferences>(), same(preferences));
+  });
+
+  testWidgets('shows a due assisted reminder as a notification (G1)', (
+    tester,
+  ) async {
+    final dependencies = testDependencies();
+    final notifications = _RecordingNotifications();
+    final router = buildAppRouter(
+      access: ValueNotifier(
+        const AppAccess(isOnboarded: true, isSignedIn: true),
+      ),
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      PushItApp(
+        dependencies: dependencies,
+        preferences: InMemoryAppPreferences(),
+        router: router,
+        notifications: notifications,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(notifications.shown, isEmpty);
+
+    final posts = dependencies.posts as FakePostsRepository;
+    await posts.triggerAssistedReminder(
+      FixtureIds.behindTheDesk,
+      PlatformId.instagram,
+    );
+    await tester.pumpAndSettle();
+
+    expect(notifications.shown.map((notice) => notice.reminder.postId), [
+      FixtureIds.behindTheDesk,
+    ]);
   });
 }
