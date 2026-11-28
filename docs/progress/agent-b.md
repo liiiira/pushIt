@@ -86,3 +86,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - The checklist can be ticked by hand; "Open <platform>" ticks the steps it does (caption copied, app opened).
 - G2 opens the platform's home (`platformHomeUri`); G3 opens the post's own link when known.
 - G1 needs flutter_local_notifications and Android setup (A's area); the fakes' `triggerAssistedReminder` already drives the flow.
+
+2026-11-28 · #40 · Phase 3 QA: sweep of every B screen (6 scenarios × 360/412 dp × light/dark × text 1.0/1.3, through the real app) and one end-to-end flow (compose → schedule → calendar → library → edit → delete → assisted delete) · Findings:
+- No exceptions, overflows or placeholders in any combination.
+- For A: snackbars cover pinned bottom actions for about 4 s (e.g. "Delete everywhere" after edit everywhere); suggested `SnackBarBehavior.floating` above the pinned buttons.
+- Still open: G1 notification (#31, needs A's dependency and Android setup).
