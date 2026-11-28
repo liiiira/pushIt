@@ -32,8 +32,8 @@ final class ComposerState extends Equatable {
   final List<ConnectedAccount> accounts;
   final Plan plan;
 
-  /// Whether the platforms were chosen (by default or by the creator),
-  /// so later account changes leave them alone.
+  /// Whether the creator chose the platforms (or resumed a draft that
+  /// has them): defaults no longer apply.
   final bool hasPlatformChoice;
 
   /// This month's usage, for the limit-reached sheet (H3).
@@ -62,6 +62,14 @@ final class ComposerState extends Equatable {
         },
     };
     return Set.unmodifiable(draft.platforms.difference(blocked));
+  }
+
+  /// Whether D8 must ask When first: no time yet, or a time that is no
+  /// longer in the future for the ready platforms.
+  bool needsScheduleAt(DateTime now) {
+    final schedule = draft.schedule;
+    return schedule == null ||
+        validateSchedule(schedule, platforms: readyPlatforms, now: now) != null;
   }
 
   ComposerState copyWith({

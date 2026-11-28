@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
@@ -21,6 +22,11 @@ import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/assisted/presentation/cubit/assisted_cubit.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+/// Back to where G2/G3 was opened from, or home when it was opened on its
+/// own (from the G1 notification).
+void _leave(BuildContext context) =>
+    context.canPop() ? context.pop() : context.go(RoutePaths.home);
 
 /// G2 (assisted posting) and G3 (assisted delete).
 class AssistedView extends StatelessWidget {
@@ -51,7 +57,7 @@ class AssistedView extends StatelessWidget {
             if (message == null) return;
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(message)));
-            context.pop();
+            _leave(context);
           },
         ),
         BlocListener<AssistedCubit, AssistedState>(
@@ -73,6 +79,7 @@ class AssistedView extends StatelessWidget {
               ? l10n.assistedTitle
               : l10n.assistedDeleteTitle(name),
           leading: AppTopBarLeading.close,
+          onLeadingPressed: () => _leave(context),
         ),
         body: switch (state.status) {
           ViewStatus.ready when post != null && platform != null => _Content(
@@ -202,7 +209,7 @@ class _Content extends StatelessWidget {
                   label: isPost ? l10n.assistedRemind : l10n.assistedKeep(name),
                   onPressed: isPost
                       ? () => unawaited(cubit.remindTapped())
-                      : () => context.pop(),
+                      : () => _leave(context),
                 ),
               ],
             ),

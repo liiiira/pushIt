@@ -61,7 +61,7 @@ class EditEverywhereCubit extends Cubit<EditEverywhereState> {
     try {
       final results = await _posts.editEverywhere(
         _postId,
-        title: state.title != post.title ? state.title.trim() : null,
+        title: state.isTitleEdited ? state.title.trim() : null,
         caption: state.caption != post.caption ? state.caption.trim() : null,
       );
       emit(state.copyWith(isSubmitting: false, results: () => results));

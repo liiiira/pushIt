@@ -31,17 +31,22 @@ import 'package:pushit/features/plans/plans.dart';
 class CheckView extends StatelessWidget {
   const new({super.key});
 
+  /// "Continue with N platforms": asks When first if needed (for the
+  /// ready platforms), then drops the others and schedules. Dismissing
+  /// When changes nothing.
   Future<void> _continue(BuildContext context) async {
-    final cubit = context.read<ComposerCubit>()..keepReadyPlatforms();
-    final draft = cubit.state.draft;
-    if (draft.schedule == null) {
+    final cubit = context.read<ComposerCubit>();
+    final state = cubit.state;
+    if (state.needsScheduleAt(context.read<Clock>().now())) {
       final choice = await showScheduleSheet(
         context,
-        platforms: draft.platforms,
+        platforms: state.readyPlatforms,
+        initial: state.draft.schedule,
       );
       if (choice == null || !context.mounted) return;
       cubit.scheduleChosen(choice);
     }
+    cubit.keepReadyPlatforms();
     await cubit.scheduleTapped();
   }
 

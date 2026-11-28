@@ -73,7 +73,9 @@ class _DraftRow extends StatelessWidget {
 
   void _resume(BuildContext context) {
     context.read<ComposerCubit>().draftResumed(draft);
-    unawaited(context.push(RoutePaths.composePost));
+    // Replace the composer screens (D1 → D4): a D4 left underneath would
+    // still show the previous post's fields.
+    context.go(RoutePaths.composePost);
   }
 
   @override

@@ -205,11 +205,12 @@ void main() {
 
     testWidgets('tapping a draft resumes it in the composer', (tester) async {
       final router = MockGoRouter();
-      when(() => router.push<Object?>(any())).thenAnswer((_) async => null);
+      when(() => router.go(any())).thenReturn(null);
       await pump(tester, const DraftsView(), router: router);
       await tester.tap(find.text('Unboxing the lav mic'));
       verify(() => composer.draftResumed(_drafts.first)).called(1);
-      verify(() => router.push<Object?>(RoutePaths.composePost)).called(1);
+      // Replaces the composer screens, so no stale D4 stays underneath.
+      verify(() => router.go(RoutePaths.composePost)).called(1);
     });
 
     testWidgets('the menu discards a draft', (tester) async {

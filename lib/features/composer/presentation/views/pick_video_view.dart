@@ -22,6 +22,7 @@ import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
 import 'package:pushit/features/composer/presentation/cubit/drafts_cubit.dart';
 import 'package:pushit/features/composer/presentation/cubit/pick_video_cubit.dart';
+import 'package:pushit/features/composer/presentation/widgets/close_composer.dart';
 import 'package:pushit/features/composer/presentation/widgets/composer_labels.dart';
 import 'package:pushit/features/composer/presentation/widgets/drafts_list.dart';
 
@@ -42,6 +43,7 @@ class PickVideoView extends StatelessWidget {
       appBar: AppTopBar(
         title: l10n.composerNewPost,
         leading: AppTopBarLeading.close,
+        onLeadingPressed: () => unawaited(closeComposerSaving(context)),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

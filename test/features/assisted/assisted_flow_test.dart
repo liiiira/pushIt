@@ -64,4 +64,21 @@ void main() {
     expect(find.text('Open TikTok'), findsNothing);
     expect(find.text('Open Instagram'), findsOneWidget);
   });
+
+  testWidgets('G2 opened on its own (from the notification) leaves to home', (
+    tester,
+  ) async {
+    final router = await _pumpApp(tester);
+    router.go(RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Remind me in 30 min'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Assisted posting'), findsNothing);
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      RoutePaths.home,
+    );
+  });
 }

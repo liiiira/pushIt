@@ -192,7 +192,15 @@ class _Content extends StatelessWidget {
                   now: now,
                   busyPlatform: busyPlatform,
                   onOpen: (url) => unawaited(launchUrl(url)),
-                  onRetry: cubit.retryTapped,
+                  onRetry: (platform) {
+                    final target = post.targetFor(platform);
+                    if (target?.failureReason ==
+                        TargetFailureReason.signInExpired) {
+                      unawaited(_reconnectAndRetry(context, target!));
+                    } else {
+                      unawaited(cubit.retryTapped(platform));
+                    }
+                  },
                 ),
                 if (showsTotals) ...[
                   const SizedBox(height: AppSpacing.md),

@@ -19,6 +19,7 @@ import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
+import 'package:pushit/features/composer/presentation/widgets/close_composer.dart';
 import 'package:pushit/features/composer/presentation/widgets/composer_labels.dart';
 
 /// D2 (Uploading) and D3 (Upload paused).
@@ -36,6 +37,7 @@ class UploadView extends StatelessWidget {
       appBar: AppTopBar(
         title: l10n.composerNewPost,
         leading: AppTopBarLeading.close,
+        onLeadingPressed: () => unawaited(closeComposerSaving(context)),
       ),
       body: item == null || upload == null
           ? EmptyStateView(

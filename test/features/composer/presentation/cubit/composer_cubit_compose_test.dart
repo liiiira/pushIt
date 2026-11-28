@@ -102,6 +102,73 @@ void main() {
   );
 
   blocTest<ComposerCubit, ComposerState>(
+    'a new video gets new defaults until the creator chooses',
+    setUp: () {
+      when(() => media.cancel()).thenAnswer((_) async {});
+      when(() => media.upload('g2')).thenAnswer(
+        (_) => Stream.value(
+          const Uploaded(
+            VideoAsset(
+              id: 'video-g2',
+              fileName: 'short.mp4',
+              duration: Duration(seconds: 38),
+              sizeBytes: 74,
+              width: 1080,
+              height: 1920,
+            ),
+          ),
+        ),
+      );
+    },
+    build: build,
+    act: (cubit) async {
+      cubit
+        ..started()
+        ..uploadStarted(_item);
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.draft.platforms, {PlatformId.youtube});
+
+      await cubit.cancelUploadTapped();
+      cubit.uploadStarted(
+        _item.copyWith(id: 'g2', duration: const Duration(seconds: 38)),
+      );
+      await Future<void>.delayed(Duration.zero);
+    },
+    verify: (cubit) => expect(cubit.state.draft.platforms, {
+      PlatformId.youtube,
+      PlatformId.facebook,
+    }),
+  );
+
+  blocTest<ComposerCubit, ComposerState>(
+    "the creator's choice survives account updates",
+    setUp: () {
+      final accountsStream = StreamController<List<ConnectedAccount>>();
+      when(() => accounts.watchAccounts())
+          .thenAnswer((_) => accountsStream.stream);
+      addTearDown(accountsStream.close);
+      accountsStream.add(_accounts);
+      Future<void>.delayed(
+        const Duration(milliseconds: 10),
+        () => accountsStream.add([..._accounts]),
+      ).ignore();
+    },
+    build: build,
+    act: (cubit) async {
+      cubit
+        ..started()
+        ..uploadStarted(_item);
+      await Future<void>.delayed(Duration.zero);
+      cubit.platformToggled(PlatformId.facebook);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    },
+    verify: (cubit) => expect(cubit.state.draft.platforms, {
+      PlatformId.youtube,
+      PlatformId.facebook,
+    }),
+  );
+
+  blocTest<ComposerCubit, ComposerState>(
     'edits update the draft',
     build: build,
     seed: () => const ComposerState(

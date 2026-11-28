@@ -108,13 +108,15 @@ class _Form extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppTextField(
-                  label: l10n.libraryEditTitleField,
-                  initialValue: state.title,
-                  onChanged: cubit.titleChanged,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: AppSpacing.md),
+                if (state.hasTitle) ...[
+                  AppTextField(
+                    label: l10n.libraryEditTitleField,
+                    initialValue: state.title,
+                    onChanged: cubit.titleChanged,
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 AppTextField(
                   label: l10n.libraryEditCaptionField,
                   initialValue: state.caption,

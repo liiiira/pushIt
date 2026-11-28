@@ -69,6 +69,26 @@ void main() {
     expect(applyButton(tester).onPressed, isNull, reason: 'nothing changed');
   });
 
+  testAcrossLayouts('F5: no title for a post that is not on YouTube', (
+    tester,
+    layout,
+  ) async {
+    final desk = fixturePosts(testNow)
+        .firstWhere((p) => p.id == FixtureIds.behindTheDesk);
+    await pump(
+      tester,
+      EditEverywhereState(
+        status: ViewStatus.ready,
+        post: desk,
+        title: desk.title,
+        caption: desk.caption,
+      ),
+      layout: layout,
+    );
+    expect(find.text('Title'), findsNothing);
+    expect(find.text('Caption'), findsOneWidget);
+  });
+
   testWidgets('typing tells the cubit; a change enables apply', (tester) async {
     await pump(tester, _ready.copyWith(title: 'Morning light'));
     expect(applyButton(tester).onPressed, isNotNull);

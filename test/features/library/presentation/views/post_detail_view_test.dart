@@ -149,7 +149,9 @@ void main() {
   group('interactions', () {
     final layout = testLayouts.first;
 
-    testWidgets('retry and reconnect-and-retry call the cubit', (tester) async {
+    testWidgets('a signed-out platform reconnects before retrying', (
+      tester,
+    ) async {
       await pump(
         tester,
         layout,
@@ -158,13 +160,44 @@ void main() {
           post: _fixture(FixtureIds.micTest),
         ),
       );
+      // No account in this state, so no prompt: reconnect-and-retry.
+      await tester.ensureVisible(find.byTooltip('Retry on TikTok'));
+      await tester.tap(find.byTooltip('Retry on TikTok'));
+      await tester.pumpAndSettle();
+      verify(() => cubit.reconnectAndRetryTapped(PlatformId.tiktok)).called(1);
+
+      await tester.ensureVisible(find.text('Reconnect and retry'));
+      await tester.tap(find.text('Reconnect and retry'));
+      await tester.pumpAndSettle();
+      verify(() => cubit.reconnectAndRetryTapped(PlatformId.tiktok)).called(1);
+      verifyNever(() => cubit.retryTapped(any()));
+    });
+
+    testWidgets('other failures retry directly', (tester) async {
+      final micTest = _fixture(FixtureIds.micTest);
+      final rejected = micTest.copyWith(
+        targets: [
+          for (final target in micTest.targets)
+            if (target.platform == PlatformId.tiktok)
+              target.copyWith(
+                failureReason: () => TargetFailureReason.rejectedByPlatform,
+              )
+            else
+              target,
+        ],
+      );
+      await pump(
+        tester,
+        layout,
+        PostDetailState(status: ViewStatus.ready, post: rejected),
+      );
       await tester.ensureVisible(find.byTooltip('Retry on TikTok'));
       await tester.tap(find.byTooltip('Retry on TikTok'));
       verify(() => cubit.retryTapped(PlatformId.tiktok)).called(1);
 
-      await tester.ensureVisible(find.text('Reconnect and retry'));
-      await tester.tap(find.text('Reconnect and retry'));
-      verify(() => cubit.reconnectAndRetryTapped(PlatformId.tiktok)).called(1);
+      await tester.ensureVisible(find.text('Retry'));
+      await tester.tap(find.text('Retry'));
+      verify(() => cubit.retryTapped(PlatformId.tiktok)).called(1);
     });
 
     testWidgets('edit and delete open their screens', (tester) async {

@@ -372,7 +372,9 @@ final class FakePostsRepository implements PostsRepository {
     required String? caption,
   }) {
     final youtube = post.copyFor(PlatformId.youtube);
-    if (youtube == null && title == null) return post.copies;
+    // Titles are YouTube's: a post that is not on YouTube keeps no title.
+    final isOnYouTube = post.targetFor(PlatformId.youtube) != null;
+    if (youtube == null && (title == null || !isOnYouTube)) return post.copies;
     final edited =
         (youtube ??
                 PlatformCopy(
