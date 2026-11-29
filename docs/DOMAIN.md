@@ -14,6 +14,7 @@ enum AccountHealth { connected, expiringSoon, expired }
 enum PlanTier { free, pro, studio }
 enum BillingPeriod { monthly, yearly }
 enum TargetStatus { scheduled, uploading, processing, published, failed, awaitingUser, removed }
+enum TargetFailureReason { signInExpired, rejectedByPlatform, network, unknown } // why a target failed
 enum PostStatus { draft, scheduled, publishing, published, partiallyFailed, failed } // derived from targets
 enum TikTokPrivacy { everyone, friends, onlyMe } // nullable field: null = not chosen yet
 enum ActivityKind { published, failed, reconnectNeeded, assistedReminder, assistedConfirmed }
@@ -26,13 +27,13 @@ enum EditOutcome { applied, notSupported, failed }
 **Entities:**
 ```
 User(id, name, email, isEmailVerified)
-ConnectedAccount(id, platform, handle, label, accountType, mode, health, signInExpiresAt)
+ConnectedAccount(id, platform, handle, label, accountType, mode, health, signInExpiresAt?)
 GalleryItem(id, fileName, duration, sizeBytes, width, height)
 VideoAsset(id, fileName, duration, sizeBytes, width, height)
 TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false)
 PlatformCopy(platform, title?, text)                 // per-platform caption override
 PostStats(views, likes, comments, refreshedAt)
-PostTarget(platform, accountId, scheduledAt, status, url?, stats?, failureReason?)
+PostTarget(platform, accountId?, scheduledAt?, status, url?, stats?, failureReason?)
 Post(id, video, caption, copies, coverAt, tiktok?, targets, isDraft, createdAt, updatedAt)
      derived: status, nextScheduledAt, totals (PostStats summed over targets)
 PostDraft(video?, caption, platforms, copies, coverAt, tiktok, schedule?)
