@@ -96,8 +96,9 @@ void main() {
     verify: (cubit) => expect(cubit.state.actionFailure, isNull),
   );
 
-  test('unawaited close does not throw', () async {
+  test('closing while it listens completes', () async {
     final cubit = build()..started();
-    unawaited(cubit.close());
+    await expectLater(cubit.close(), completes);
+    expect(cubit.isClosed, isTrue);
   });
 }

@@ -17,6 +17,7 @@ import 'package:pushit/core/design_system/widgets/text_action_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/accounts/accounts.dart';
+import 'package:pushit/features/library/domain/post_detail_facts.dart';
 import 'package:pushit/features/library/presentation/cubit/post_detail_cubit.dart';
 import 'package:pushit/features/library/presentation/widgets/post_detail_header.dart';
 import 'package:pushit/features/library/presentation/widgets/post_failure_card.dart';
@@ -141,14 +142,8 @@ class _Content extends StatelessWidget {
     final l10n = context.l10n;
     final cubit = context.read<PostDetailCubit>();
     final now = context.read<Clock>().now();
-    final failed = post.targets
-        .where((t) => t.status == TargetStatus.failed)
-        .firstOrNull;
-    final totals = post.totals;
-    final showsTotals =
-        showsStatistics &&
-        totals != null &&
-        post.status == PostStatus.published;
+    final failed = firstFailedTarget(post);
+    final totals = totalsToShow(post, showsStatistics: showsStatistics);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,7 +171,7 @@ class _Content extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                if (showsTotals) ...[
+                if (totals != null) ...[
                   PostStatsRow(totals: totals),
                   const SizedBox(height: AppSpacing.xl),
                 ],
@@ -193,15 +188,14 @@ class _Content extends StatelessWidget {
                   ),
                   onRetry: (platform) {
                     final target = post.targetFor(platform);
-                    if (target?.failureReason ==
-                        TargetFailureReason.signInExpired) {
-                      unawaited(_reconnectAndRetry(context, target!));
+                    if (target != null && needsReconnect(target)) {
+                      unawaited(_reconnectAndRetry(context, target));
                     } else {
                       unawaited(cubit.retryTapped(platform));
                     }
                   },
                 ),
-                if (showsTotals) ...[
+                if (totals != null) ...[
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     context.refreshedLabel(totals.refreshedAt, now: now),

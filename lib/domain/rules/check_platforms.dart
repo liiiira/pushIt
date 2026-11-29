@@ -50,3 +50,13 @@ final class CheckPlatforms {
     ]);
   }
 }
+
+/// The platform [issue] blocks, or `null` for one that blocks them all
+/// ([FileTooLarge]).
+PlatformId? platformOfIssue(PlatformCheckIssue issue) => switch (issue) {
+  DurationTooLong(:final platform) ||
+  NotConnected(:final platform) ||
+  PaidPlanRequired(:final platform) => platform,
+  PrivacyNotChosen() => PlatformId.tiktok,
+  FileTooLarge() => null,
+};

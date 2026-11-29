@@ -45,6 +45,10 @@ final class EditEverywhereState extends Equatable {
 
   bool get canApply => hasChanges && caption.trim().isNotEmpty && !isSubmitting;
 
+  /// How many platforms took the edit, once [results] are in.
+  int get appliedCount =>
+      results?.where((r) => r.outcome == EditOutcome.applied).length ?? 0;
+
   EditEverywhereState copyWith({
     ViewStatus? status,
     Post? Function()? post,
