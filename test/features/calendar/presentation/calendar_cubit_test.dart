@@ -100,4 +100,14 @@ void main() {
     final cubit = build()..started();
     unawaited(cubit.close());
   });
+
+  test('a failure after leaving is dropped', () async {
+    final done = Completer<void>();
+    when(() => posts.cancel('p1')).thenAnswer((_) => done.future);
+    final cubit = build();
+    final cancelling = cubit.cancelTapped('p1');
+    await cubit.close();
+    done.completeError(const NetworkFailure());
+    await expectLater(cancelling, completes);
+  });
 }

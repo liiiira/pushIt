@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -115,6 +117,16 @@ void main() {
       caption: 'Hi',
       platforms: platforms,
     );
+
+    test('closing the sheet while it loads emits nothing more', () async {
+      final done = Completer<List<CaptionSuggestion>>();
+      when(() => suggestions.suggest('Hi', platforms))
+          .thenAnswer((_) => done.future);
+      final cubit = build()..started();
+      await cubit.close();
+      done.complete(result);
+      await pumpEventQueue();
+    });
 
     blocTest<CaptionVariantsCubit, CaptionVariantsState>(
       'loads the suggestions',

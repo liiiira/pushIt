@@ -58,6 +58,7 @@ class CalendarCubit extends Cubit<CalendarState>
     try {
       await action();
     } on Object catch (error) {
+      if (isClosed) return;
       emit(state.copyWith(actionFailure: () => AppFailure.from(error)));
     }
   }

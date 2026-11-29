@@ -26,6 +26,7 @@ class CaptionVariantsCubit extends Cubit<CaptionVariantsState> {
     emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
     try {
       final suggestions = await _suggestions.suggest(_caption, _platforms);
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: suggestions.isEmpty ? ViewStatus.empty : ViewStatus.ready,
@@ -33,6 +34,7 @@ class CaptionVariantsCubit extends Cubit<CaptionVariantsState> {
         ),
       );
     } on Object catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ViewStatus.failure,

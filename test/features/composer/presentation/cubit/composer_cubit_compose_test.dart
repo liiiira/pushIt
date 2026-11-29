@@ -213,6 +213,30 @@ void main() {
   );
 
   blocTest<ComposerCubit, ComposerState>(
+    'leaving while the draft saves emits nothing more',
+    build: build,
+    seed: () => const ComposerState(draft: PostDraft(video: _video)),
+    act: (cubit) async {
+      final done = Completer<Post>();
+      when(() => posts.saveDraft(any(), draftId: any(named: 'draftId')))
+          .thenAnswer((_) => done.future);
+      final closing = cubit.closeTapped();
+      await cubit.close();
+      done.complete(
+        Post(
+          id: 'draft-9',
+          video: _video,
+          caption: '',
+          isDraft: true,
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      );
+      await expectLater(closing, completion(isTrue));
+    },
+  );
+
+  blocTest<ComposerCubit, ComposerState>(
     'closeTapped without a video saves nothing',
     build: build,
     act: (cubit) async => expect(await cubit.closeTapped(), isFalse),

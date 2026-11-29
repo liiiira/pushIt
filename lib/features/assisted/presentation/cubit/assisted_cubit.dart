@@ -114,8 +114,10 @@ class AssistedCubit extends Cubit<AssistedState>
   ) async {
     try {
       await action();
+      if (isClosed) return;
       emit(state.copyWith(outcome: outcome));
     } on Object catch (error) {
+      if (isClosed) return;
       emit(state.copyWith(actionFailure: () => AppFailure.from(error)));
     }
   }

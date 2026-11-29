@@ -20,6 +20,7 @@ class PickVideoCubit extends Cubit<PickVideoState> {
     emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
     try {
       final gallery = await _media.gallery();
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: gallery.isEmpty ? ViewStatus.empty : ViewStatus.ready,
@@ -28,6 +29,7 @@ class PickVideoCubit extends Cubit<PickVideoState> {
         ),
       );
     } on Object catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ViewStatus.failure,

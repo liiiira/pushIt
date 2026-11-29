@@ -65,8 +65,10 @@ class EditEverywhereCubit extends Cubit<EditEverywhereState>
         title: state.isTitleEdited ? state.title.trim() : null,
         caption: state.caption != post.caption ? state.caption.trim() : null,
       );
+      if (isClosed) return;
       emit(state.copyWith(isSubmitting: false, results: () => results));
     } on Object catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           isSubmitting: false,
