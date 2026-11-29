@@ -9,6 +9,7 @@ import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_text_field.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
@@ -141,21 +142,12 @@ class _Form extends StatelessWidget {
             ),
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.xs,
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-            ),
-            child: PrimaryButton(
-              label: l10n.libraryEditApply(applicableCount(plan)),
-              onPressed: state.canApply && applicableCount(plan) > 0
-                  ? cubit.applyTapped
-                  : null,
-            ),
+        BottomActionBar(
+          child: PrimaryButton(
+            label: l10n.libraryEditApply(applicableCount(plan)),
+            onPressed: state.canApply && applicableCount(plan) > 0
+                ? cubit.applyTapped
+                : null,
           ),
         ),
       ],

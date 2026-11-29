@@ -10,6 +10,7 @@ import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_segmented_control.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
@@ -77,24 +78,15 @@ class PickVideoView extends StatelessWidget {
             },
           ),
           if (pick.tab == PickVideoTab.gallery)
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screenMargin,
-                  AppSpacing.xs,
-                  AppSpacing.screenMargin,
-                  AppSpacing.md,
-                ),
-                child: PrimaryButton(
-                  label: l10n.composerUseVideo,
-                  onPressed: selected == null
-                      ? null
-                      : () {
-                          context.read<ComposerCubit>().uploadStarted(selected);
-                          unawaited(context.push(RoutePaths.composeUpload));
-                        },
-                ),
+            BottomActionBar(
+              child: PrimaryButton(
+                label: l10n.composerUseVideo,
+                onPressed: selected == null
+                    ? null
+                    : () {
+                        context.read<ComposerCubit>().uploadStarted(selected);
+                        unawaited(context.push(RoutePaths.composeUpload));
+                      },
               ),
             ),
         ],

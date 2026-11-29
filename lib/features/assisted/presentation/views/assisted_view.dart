@@ -11,6 +11,7 @@ import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_checkbox.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
@@ -183,36 +184,27 @@ class _Content extends StatelessWidget {
             ),
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.xs,
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PrimaryButton(
-                  label: l10n.assistedOpen(name),
-                  onPressed: () => unawaited(_open(context)),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                SecondaryButton(
-                  label: isPost ? l10n.assistedPosted : l10n.assistedDeleted,
-                  onPressed: () => unawaited(cubit.confirmTapped()),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                TextActionButton(
-                  label: isPost ? l10n.assistedRemind : l10n.assistedKeep(name),
-                  onPressed: isPost
-                      ? () => unawaited(cubit.remindTapped())
-                      : () => _leave(context),
-                ),
-              ],
-            ),
+        BottomActionBar(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PrimaryButton(
+                label: l10n.assistedOpen(name),
+                onPressed: () => unawaited(_open(context)),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              SecondaryButton(
+                label: isPost ? l10n.assistedPosted : l10n.assistedDeleted,
+                onPressed: () => unawaited(cubit.confirmTapped()),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextActionButton(
+                label: isPost ? l10n.assistedRemind : l10n.assistedKeep(name),
+                onPressed: isPost
+                    ? () => unawaited(cubit.remindTapped())
+                    : () => _leave(context),
+              ),
+            ],
           ),
         ),
       ],

@@ -9,6 +9,7 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
@@ -112,31 +113,22 @@ class _Content extends StatelessWidget {
             ),
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.xs,
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PrimaryButton(
-                  label: l10n.libraryDeleteConfirm(plan.length),
-                  onPressed: () => context.pushReplacement(
-                    RoutePaths.libraryPostDeleteResultFor(post.id),
-                  ),
+        BottomActionBar(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PrimaryButton(
+                label: l10n.libraryDeleteConfirm(plan.length),
+                onPressed: () => context.pushReplacement(
+                  RoutePaths.libraryPostDeleteResultFor(post.id),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                TextActionButton(
-                  label: l10n.libraryDeleteCancel,
-                  onPressed: () => Navigator.maybePop(context),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextActionButton(
+                label: l10n.libraryDeleteCancel,
+                onPressed: () => Navigator.maybePop(context),
+              ),
+            ],
           ),
         ),
       ],

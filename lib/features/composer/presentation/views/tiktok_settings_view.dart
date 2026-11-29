@@ -7,6 +7,7 @@ import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_radio.dart';
 import 'package:pushit/core/design_system/widgets/app_switch.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
@@ -100,19 +101,10 @@ class TikTokSettingsView extends StatelessWidget {
               ],
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenMargin,
-                AppSpacing.xs,
-                AppSpacing.screenMargin,
-                AppSpacing.md,
-              ),
-              child: PrimaryButton(
-                label: l10n.composerDone,
-                onPressed: () => context.pop(),
-              ),
+          BottomActionBar(
+            child: PrimaryButton(
+              label: l10n.composerDone,
+              onPressed: () => context.pop(),
             ),
           ),
         ],

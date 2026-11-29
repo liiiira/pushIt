@@ -13,6 +13,7 @@ import 'package:pushit/core/design_system/widgets/app_button_size.dart';
 import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
@@ -179,33 +180,24 @@ class CheckView extends StatelessWidget {
                 ],
               ),
             ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screenMargin,
-                  AppSpacing.xs,
-                  AppSpacing.screenMargin,
-                  AppSpacing.md,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PrimaryButton(
-                      label: l10n.composerCheckContinue(ready.length),
-                      onPressed:
-                          ready.isEmpty ||
-                              state.submission == Submission.submitting
-                          ? null
-                          : () => unawaited(_continue(context)),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    TextActionButton(
-                      label: l10n.composerCheckBack,
-                      onPressed: () => context.pop(),
-                    ),
-                  ],
-                ),
+            BottomActionBar(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PrimaryButton(
+                    label: l10n.composerCheckContinue(ready.length),
+                    onPressed:
+                        ready.isEmpty ||
+                            state.submission == Submission.submitting
+                        ? null
+                        : () => unawaited(_continue(context)),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  TextActionButton(
+                    label: l10n.composerCheckBack,
+                    onPressed: () => context.pop(),
+                  ),
+                ],
               ),
             ),
           ],
