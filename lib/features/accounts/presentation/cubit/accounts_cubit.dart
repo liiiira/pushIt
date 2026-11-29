@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
@@ -13,7 +14,8 @@ part 'accounts_state.dart';
 
 /// C1: the connected accounts against the plan limit, and what each one
 /// that needs reconnecting puts at risk.
-class AccountsCubit extends Cubit<AccountsState> {
+class AccountsCubit extends Cubit<AccountsState>
+    with CubitSubscriptions<AccountsState> {
   new({
     required this._accounts,
     required this._posts,
@@ -26,7 +28,6 @@ class AccountsCubit extends Cubit<AccountsState> {
   final SubscriptionRepository _subscription;
   final Clock _clock;
 
-  final List<StreamSubscription<Object?>> _subscriptions = [];
   List<ConnectedAccount>? _latestAccounts;
   List<Post> _latestPosts = const [];
 
@@ -47,10 +48,10 @@ class AccountsCubit extends Cubit<AccountsState> {
   }
 
   void _listen() {
-    _cancel();
+    cancelSubscriptions();
     _latestAccounts = null;
     emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
-    _subscriptions.addAll([
+    addSubscriptions([
       _accounts.watchAccounts().listen((accounts) {
         _latestAccounts = accounts;
         _publish();
@@ -86,26 +87,12 @@ class AccountsCubit extends Cubit<AccountsState> {
   }
 
   void _failed(Object error) {
-    _cancel();
+    cancelSubscriptions();
     emit(
       state.copyWith(
         status: ViewStatus.failure,
         failure: () => AppFailure.from(error),
       ),
     );
-  }
-
-  void _cancel() {
-    final active = [..._subscriptions];
-    _subscriptions.clear();
-    for (final subscription in active) {
-      unawaited(subscription.cancel());
-    }
-  }
-
-  @override
-  Future<void> close() async {
-    _cancel();
-    await super.close();
   }
 }

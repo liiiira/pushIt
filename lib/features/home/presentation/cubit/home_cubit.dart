@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
@@ -12,7 +13,7 @@ part 'home_state.dart';
 
 /// B1, B2: the dashboard from the posts, accounts and plan, kept up to date
 /// as they change and as time passes.
-class HomeCubit extends Cubit<HomeState> {
+class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
   /// [ticks] fires once a minute, to count down (tests pass their own).
   new({
     required this._posts,
@@ -36,7 +37,6 @@ class HomeCubit extends Cubit<HomeState> {
   final Stream<void> Function() _ticks;
   final BuildDashboard _build;
 
-  final List<StreamSubscription<Object?>> _subscriptions = [];
   StreamSubscription<User?>? _user;
   List<Post>? _latestPosts;
   List<ConnectedAccount>? _latestAccounts;
@@ -64,12 +64,12 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   void _listen() {
-    _cancel();
+    cancelSubscriptions();
     _latestPosts = null;
     _latestAccounts = null;
     _plan = null;
     emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
-    _subscriptions.addAll([
+    addSubscriptions([
       _posts.watchPosts().listen((posts) {
         _latestPosts = posts;
         _publish();
@@ -105,7 +105,7 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   void _failed(Object error) {
-    _cancel();
+    cancelSubscriptions();
     emit(
       state.copyWith(
         status: ViewStatus.failure,
@@ -114,17 +114,8 @@ class HomeCubit extends Cubit<HomeState> {
     );
   }
 
-  void _cancel() {
-    final active = [..._subscriptions];
-    _subscriptions.clear();
-    for (final subscription in active) {
-      unawaited(subscription.cancel());
-    }
-  }
-
   @override
   Future<void> close() async {
-    _cancel();
     await _user?.cancel();
     await super.close();
   }
