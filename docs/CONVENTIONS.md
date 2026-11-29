@@ -35,7 +35,7 @@ One style for the whole codebase. If a rule here conflicts with a habit, the rul
 ## 2. Separation of concerns
 
 - **Widgets** render state and forward intent (`context.read<XCubit>().onScheduleTapped()`). No business rules, no repository calls, no date maths, no string building beyond l10n.
-- **Cubits** hold presentation state. They call repositories and pure rules or use cases, catch `AppFailure` and map it to state. No `BuildContext`, no widgets, no navigation (emit a state; the view's `BlocListener` navigates).
+- **Cubits** hold presentation state. They call repositories and pure rules or use cases, catch `AppFailure` and map it to state (any other error goes through `AppFailure.from(error)`, which wraps it in `UnknownFailure`). No `BuildContext`, no widgets, no navigation (emit a state; the view's `BlocListener` navigates).
 - **Business rules** live in `lib/domain/rules` (shared, Agent B) or in `features/<x>/domain` (feature use cases), as pure Dart functions or classes, fully unit-tested.
 - **Repositories** are interfaces in `lib/domain/repositories`; implementations live in `lib/data`.
 

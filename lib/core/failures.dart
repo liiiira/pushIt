@@ -5,6 +5,12 @@ import 'package:equatable/equatable.dart';
 sealed class AppFailure extends Equatable implements Exception {
   const new();
 
+  /// [error] itself when it is already an [AppFailure], otherwise an
+  /// [UnknownFailure] that keeps it as the cause. Cubits use it in `onError`
+  /// and `catch` blocks.
+  static AppFailure from(Object error) =>
+      error is AppFailure ? error : UnknownFailure(error);
+
   @override
   List<Object?> get props => const [];
 }

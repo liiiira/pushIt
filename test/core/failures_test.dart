@@ -30,6 +30,23 @@ void main() {
     expect(failure, isNot(const UnknownFailure('other')));
   });
 
+  group('AppFailure.from', () {
+    test('passes an AppFailure through as the same instance', () {
+      const failure = NetworkFailure();
+
+      expect(AppFailure.from(failure), same(failure));
+    });
+
+    test('wraps anything else in UnknownFailure, keeping it as the cause', () {
+      final error = StateError('boom');
+
+      final failure = AppFailure.from(error);
+
+      expect(failure, isA<UnknownFailure>());
+      expect((failure as UnknownFailure).cause, same(error));
+    });
+  });
+
   test('the hierarchy is sealed, so switches over it are exhaustive', () {
     String kindOf(AppFailure failure) => switch (failure) {
       NetworkFailure() => 'network',
