@@ -41,8 +41,7 @@ class DeleteResultCubit extends Cubit<DeleteResultState> {
           onError: (Object error) => emit(
             state.copyWith(
               status: ViewStatus.failure,
-              failure: () =>
-                  error is AppFailure ? error : UnknownFailure(error),
+              failure: () => AppFailure.from(error),
             ),
           ),
         );

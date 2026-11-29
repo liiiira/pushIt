@@ -55,7 +55,7 @@ class PostDetailCubit extends Cubit<PostDetailState> {
               onError: (Object error) => emit(
                 state.copyWith(
                   status: ViewStatus.failure,
-                  failure: () => _asFailure(error),
+                  failure: () => AppFailure.from(error),
                 ),
               ),
             ),
@@ -85,14 +85,11 @@ class PostDetailCubit extends Cubit<PostDetailState> {
       emit(
         state.copyWith(
           busyPlatform: () => null,
-          actionFailure: () => _asFailure(error),
+          actionFailure: () => AppFailure.from(error),
         ),
       );
     }
   }
-
-  AppFailure _asFailure(Object error) =>
-      error is AppFailure ? error : UnknownFailure(error);
 
   Future<void> _cancelSubscriptions() async {
     final active = [..._subscriptions];

@@ -32,8 +32,7 @@ class DeleteConfirmCubit extends Cubit<DeleteConfirmState> {
             emit(
               state.copyWith(
                 status: ViewStatus.failure,
-                failure: () =>
-                    error is AppFailure ? error : UnknownFailure(error),
+                failure: () => AppFailure.from(error),
               ),
             );
           },
