@@ -215,3 +215,6 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - A5, A6 and A8 each built their email field, and A5 and A6 their password field, from the same `AppTextField` settings. `EmailField` and `PasswordField` in `auth/presentation/widgets/auth_fields.dart` now hold those settings: label, keyboard, autofill, error wording, and `isNew` for A6's hint and new-password autofill.
 - The widgets that `primary_button`, `secondary_button` and `text_action_button` share are already factored into `appButtonStyle` and `AppButtonLabel`. The remaining likeness is field declarations, so they stay as they are.
 - The gallery's copy of the shell's 4 nav items also stays. It is a standalone sample, and sharing the list would tie the dev page to `lib/app`.
+2026-11-29 · #69 · refactor(design): AppSpacing.pageBody (#60) · Decisions:
+- 16 scrolling page bodies (6 of A's, 10 of B's) spelled out `EdgeInsets.fromLTRB(screenMargin, md, screenMargin, xl)`. `AppSpacing.pageBody` names it. A's 6 use it, and #60 lists B's 10.
+- `DESIGN_TOKENS.md` describes it and `BottomActionBar`. The other padding combinations appear too rarely to name.

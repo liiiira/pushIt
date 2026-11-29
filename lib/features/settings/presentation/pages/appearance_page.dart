@@ -22,12 +22,7 @@ class AppearancePage extends StatelessWidget {
       backgroundColor: context.colors.bg,
       appBar: AppTopBar(title: l10n.settingsAppearance),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenMargin,
-          AppSpacing.md,
-          AppSpacing.screenMargin,
-          AppSpacing.xl,
-        ),
+        padding: AppSpacing.pageBody,
         children: [
           AppCard(
             padding: const EdgeInsets.symmetric(

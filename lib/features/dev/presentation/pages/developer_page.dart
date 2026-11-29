@@ -54,12 +54,7 @@ class _DeveloperView extends StatelessWidget {
         backgroundColor: colors.bg,
         appBar: AppTopBar(title: l10n.devMenuTitle),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenMargin,
-            AppSpacing.md,
-            AppSpacing.screenMargin,
-            AppSpacing.xl,
-          ),
+          padding: AppSpacing.pageBody,
           children: [
             if (devTools != null) ...[
               Text(

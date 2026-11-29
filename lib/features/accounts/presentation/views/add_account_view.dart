@@ -72,12 +72,7 @@ class AddAccountView extends StatelessWidget {
         ),
         body: BlocBuilder<AddAccountCubit, AddAccountState>(
           builder: (context, state) => ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-              AppSpacing.screenMargin,
-              AppSpacing.xl,
-            ),
+            padding: AppSpacing.pageBody,
             children: [
               AppCard(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),

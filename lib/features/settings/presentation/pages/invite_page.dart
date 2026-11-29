@@ -81,12 +81,7 @@ class _Invite extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-              AppSpacing.screenMargin,
-              AppSpacing.xl,
-            ),
+            padding: AppSpacing.pageBody,
             children: [
               Align(
                 alignment: AlignmentDirectional.centerStart,
