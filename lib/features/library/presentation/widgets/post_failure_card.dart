@@ -8,6 +8,7 @@ import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
+import 'package:pushit/features/library/presentation/widgets/post_status_labels.dart';
 
 /// Why a platform failed, with reconnect-and-retry or retry (F4).
 class PostFailureCard extends StatelessWidget {
@@ -47,7 +48,7 @@ class PostFailureCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
-                  l10n.libraryDetailFailedTitle(platform),
+                  context.failedOnLabel([target.platform]),
                   style: styles.bodyStrong.copyWith(color: colors.text),
                 ),
               ),

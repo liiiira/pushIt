@@ -14,8 +14,8 @@ import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/calendar/presentation/cubit/calendar_cubit.dart';
-import 'package:pushit/features/calendar/presentation/widgets/calendar_labels.dart';
 import 'package:pushit/features/composer/composer.dart';
+import 'package:pushit/features/library/library.dart';
 
 /// Opens E4 for [post].
 Future<void> showPostActionsSheet(BuildContext context, Post post) {

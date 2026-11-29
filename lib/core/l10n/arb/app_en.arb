@@ -975,25 +975,6 @@
       }
     }
   },
-  "calendarFailedMany": "{count, plural, other{Failed on {count} platforms}}",
-  "@calendarFailedMany": {
-    "description": "E1 card.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "calendarFailedOne": "Failed on {platform}",
-  "@calendarFailedOne": {
-    "description": "E1 card.",
-    "placeholders": {
-      "platform": {
-        "type": "String",
-        "example": "TikTok"
-      }
-    }
-  },
   "calendarNewPost": "New post",
   "@calendarNewPost": {
     "description": "E3: opens the composer."
@@ -1010,10 +991,6 @@
         "type": "int"
       }
     }
-  },
-  "calendarPublishing": "Publishing",
-  "@calendarPublishing": {
-    "description": "E1 card: going out now."
   },
   "calendarReschedule": "Reschedule",
   "@calendarReschedule": {
@@ -1074,38 +1051,6 @@
       "end": {
         "type": "String",
         "example": "15 Nov"
-      }
-    }
-  },
-  "calendarWhenDate": "{date}, {time}",
-  "@calendarWhenDate": {
-    "description": "A date and time.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "calendarWhenToday": "today {time}",
-  "@calendarWhenToday": {
-    "description": "A time today.",
-    "placeholders": {
-      "time": {
-        "type": "String",
-        "example": "19:00"
-      }
-    }
-  },
-  "calendarWhenTomorrow": "tomorrow {time}",
-  "@calendarWhenTomorrow": {
-    "description": "A time tomorrow.",
-    "placeholders": {
-      "time": {
-        "type": "String",
-        "example": "09:00"
       }
     }
   },
@@ -2410,16 +2355,6 @@
       }
     }
   },
-  "libraryDetailFailedTitle": "Failed on {platform}",
-  "@libraryDetailFailedTitle": {
-    "description": "F4: title of the failure card.",
-    "placeholders": {
-      "platform": {
-        "type": "String",
-        "example": "TikTok"
-      }
-    }
-  },
   "libraryDetailHeaderFailed": "Failed {when}",
   "@libraryDetailHeaderFailed": {
     "description": "F4 header: when the post failed.",
@@ -2784,20 +2719,6 @@
   "libraryTitle": "Library",
   "@libraryTitle": {
     "description": "F1: title of the Library tab."
-  },
-  "libraryWhenDate": "{date}, {time}",
-  "@libraryWhenDate": {
-    "description": "A date and time that is not yesterday, today or tomorrow.",
-    "placeholders": {
-      "date": {
-        "type": "String",
-        "example": "Tue 17 Nov"
-      },
-      "time": {
-        "type": "String",
-        "example": "19:00"
-      }
-    }
   },
   "libraryWhenToday": "today {time}",
   "@libraryWhenToday": {
