@@ -35,6 +35,16 @@ void main() {
     await ticks.close();
   });
 
+  test('survives an error on the user stream, with no email', () async {
+    when(auth.watchUser)
+        .thenAnswer((_) => Stream.error(const NetworkFailure()));
+
+    cubit.started();
+    await pumpEventQueue();
+
+    expect(cubit.state.email, isNull);
+  });
+
   Future<void> tick([int times = 1]) async {
     for (var i = 0; i < times; i++) {
       ticks.add(null);

@@ -31,7 +31,8 @@ class AddAccountCubit extends Cubit<AddAccountState> {
       await _accounts.connect(platform, mode);
       if (isClosed) return;
       emit(state.copyWith(connecting: () => null, isDone: true));
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(connecting: () => null, failure: () => failure));
     }

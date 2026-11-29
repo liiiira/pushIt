@@ -76,9 +76,16 @@ void main() {
     addTearDown(cubit.close);
     await pumpEventQueue();
 
+    final seen = <ViewStatus>[];
+    final subscription = cubit.stream.listen((s) => seen.add(s.status));
+    addTearDown(subscription.cancel);
+
     await cubit.disconnectTapped();
+    await pumpEventQueue();
 
     expect(cubit.state.isDisconnected, isTrue);
+    // The account leaves the stream first; "account gone" must not flash.
+    expect(seen, isNot(contains(ViewStatus.empty)));
   });
 
   test('keeps a failed action for one emission', () async {

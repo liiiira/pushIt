@@ -76,6 +76,24 @@ void main() {
     expect(cubit.state.current, PlanTier.free);
   });
 
+  test('frees the buttons after an unexpected error too', () async {
+    final subscription = _MockSubscription();
+    when(subscription.plans).thenAnswer((_) async => allPlans);
+    when(subscription.watchSubscription)
+        .thenAnswer((_) => Stream.value(const Subscription(plan: freePlan)));
+    when(() => subscription.purchase(any(), any())).thenThrow(StateError('x'));
+    final cubit = await started(subscription: subscription);
+    final seen = <AppFailure?>[];
+    final listener = cubit.stream.listen((s) => seen.add(s.actionFailure));
+    addTearDown(listener.cancel);
+
+    await cubit.chooseTapped(PlanTier.studio);
+    await pumpEventQueue();
+
+    expect(cubit.state.buying, isNull);
+    expect(seen, contains(isA<UnknownFailure>()));
+  });
+
   test('shows the failure when plans cannot load, then retries', () async {
     final subscription = _MockSubscription();
     when(subscription.plans).thenThrow(const NetworkFailure());

@@ -25,7 +25,8 @@ class InviteCubit extends Cubit<InviteState> {
       final referral = await _referrals.referral();
       if (isClosed) return;
       emit(state.copyWith(status: ViewStatus.ready, referral: () => referral));
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(status: ViewStatus.failure, failure: () => failure));
     }

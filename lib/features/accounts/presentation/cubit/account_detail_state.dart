@@ -1,5 +1,8 @@
 part of 'account_detail_cubit.dart';
 
+/// What C4 can do to the account.
+enum AccountAction { reconnect, disconnect }
+
 final class AccountDetailState extends Equatable {
   const new({
     this.status = ViewStatus.initial,
@@ -8,6 +11,7 @@ final class AccountDetailState extends Equatable {
     this.isDisconnected = false,
     this.failure,
     this.actionFailure,
+    this.failedAction,
   });
 
   /// `empty` when the account is not (or no longer) connected.
@@ -24,6 +28,9 @@ final class AccountDetailState extends Equatable {
   /// Why the last reconnect or disconnect failed; set for one emission.
   final AppFailure? actionFailure;
 
+  /// Which action [actionFailure] belongs to.
+  final AccountAction? failedAction;
+
   AccountDetailState copyWith({
     ViewStatus? status,
     ConnectedAccount? Function()? account,
@@ -31,6 +38,7 @@ final class AccountDetailState extends Equatable {
     bool? isDisconnected,
     AppFailure? Function()? failure,
     AppFailure? Function()? actionFailure,
+    AccountAction? Function()? failedAction,
   }) => AccountDetailState(
     status: status ?? this.status,
     account: account != null ? account() : this.account,
@@ -38,6 +46,7 @@ final class AccountDetailState extends Equatable {
     isDisconnected: isDisconnected ?? this.isDisconnected,
     failure: failure != null ? failure() : this.failure,
     actionFailure: actionFailure != null ? actionFailure() : this.actionFailure,
+    failedAction: failedAction != null ? failedAction() : this.failedAction,
   );
 
   @override
@@ -48,5 +57,6 @@ final class AccountDetailState extends Equatable {
     isDisconnected,
     failure,
     actionFailure,
+    failedAction,
   ];
 }

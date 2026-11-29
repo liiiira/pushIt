@@ -45,6 +45,8 @@ class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
   void started() {
     _user = _auth.watchUser().listen(
       (user) => emit(state.copyWith(userName: () => user?.name)),
+      // Without a user, Home simply shows no name.
+      onError: (Object _) {},
     );
     _listen();
   }
@@ -56,7 +58,8 @@ class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
   Future<void> reconnectTapped(ConnectedAccount account) async {
     try {
       await _accounts.reconnect(account.id);
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(actionFailure: () => failure));
       emit(state.copyWith(actionFailure: () => null));
