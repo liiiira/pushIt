@@ -238,10 +238,14 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - **Checked, but not reproducible with the fakes:** C4 flashing "account gone" while disconnecting. The disconnect completes before the stream drops the account. A test now guards it.
 - **Left as known nits:**
   - A failed onboarding or theme preference write is not caught. SharedPreferences writes are not expected to fail.
-  - Home's minute ticks are not aligned to whole minutes, so a just-passed post can read "in 1 min" for up to a minute.
+  - Home's minute ticks were not aligned to whole minutes. #77 fixes this.
 2026-11-29 · #76 · fix(settings): H4 saves one at a time (#60) · Decisions:
 - Rolling back only the failed switch (#75) still left the repository out of step: an overlapping whole-object save could land with the stale value.
   - Saves now run one at a time, chained on the previous save.
   - Each one sends `state.preferences` as it goes out.
   - The test checks that the last saved value equals what the screen shows.
 - Footer spacing: the PDF frame's gesture inset is about 20 dp, measured from B1, where the 40 dp create button sits centred in the 64 dp nav, 31.7 dp above the frame's edge. H6's button therefore sits about 12 dp above the inset, so `BottomActionBar`'s `md` (16) is the closest token, and `xl` (24) would be 12 dp off.
+2026-11-29 · #77 · fix(home): count down on whole minutes (#60) · Decisions:
+- Home's countdown ticked every 60 s from whenever the cubit started, so a post whose minute had passed could still read "in 1 min" for up to a minute.
+- `minuteTicks(clock.now)` (`home/domain/minute_ticks.dart`) now fires on each whole minute. It re-aligns after every tick, and its `Timer` stops when the listener cancels, so widget tests leave no timer pending.
+- Tests can still pass their own ticks.
