@@ -76,8 +76,10 @@ class PostDetailCubit extends Cubit<PostDetailState>
     emit(state.copyWith(busyPlatform: () => platform));
     try {
       await action();
+      if (isClosed) return;
       emit(state.copyWith(busyPlatform: () => null));
     } on Object catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           busyPlatform: () => null,

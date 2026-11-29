@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -194,4 +196,15 @@ void main() {
     act: (cubit) => cubit.newPostStarted(),
     expect: () => [ComposerState(accounts: _ready.accounts, plan: proPlan)],
   );
+
+  test('leaving while it schedules emits nothing more', () async {
+    final done = Completer<Post>();
+    when(() => posts.schedule(any(), draftId: any(named: 'draftId')))
+        .thenAnswer((_) => done.future);
+    final cubit = build();
+    final scheduling = cubit.scheduleTapped();
+    await cubit.close();
+    done.completeError(const NetworkFailure());
+    await expectLater(scheduling, completes);
+  });
 }

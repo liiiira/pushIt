@@ -88,6 +88,15 @@ void main() {
       ],
     );
 
+    test('leaving while the gallery loads emits nothing more', () async {
+      final done = Completer<List<GalleryItem>>();
+      when(() => media.gallery()).thenAnswer((_) => done.future);
+      final cubit = PickVideoCubit(media: media)..started();
+      await cubit.close();
+      done.complete(_items);
+      await pumpEventQueue();
+    });
+
     blocTest<PickVideoCubit, PickVideoState>(
       'itemTapped selects; tabChanged switches tabs',
       build: () => PickVideoCubit(media: media),

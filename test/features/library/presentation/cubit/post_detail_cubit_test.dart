@@ -202,6 +202,17 @@ void main() {
       expect(cubit.state.accountFor(PlatformId.youtube), isNull);
     },
   );
+
+  test('leaving while a retry runs emits nothing more', () async {
+    final done = Completer<Post>();
+    when(() => posts.retry('p1', PlatformId.tiktok))
+        .thenAnswer((_) => done.future);
+    final cubit = build();
+    final retrying = cubit.retryTapped(PlatformId.tiktok);
+    await cubit.close();
+    done.completeError(const NetworkFailure());
+    await expectLater(retrying, completes);
+  });
 }
 
 const _tiktokAccount = ConnectedAccount(

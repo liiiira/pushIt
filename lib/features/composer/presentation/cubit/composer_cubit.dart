@@ -211,6 +211,7 @@ class ComposerCubit extends Cubit<ComposerState>
     emit(state.copyWith(submission: Submission.submitting));
     try {
       final post = await _posts.schedule(state.draft, draftId: state.draftId);
+      if (isClosed) return;
       emit(
         state.copyWith(
           submission: Submission.scheduled,
@@ -219,8 +220,10 @@ class ComposerCubit extends Cubit<ComposerState>
         ),
       );
     } on LimitReachedFailure {
+      if (isClosed) return;
       emit(state.copyWith(submission: Submission.limitReached));
     } on Object {
+      if (isClosed) return;
       emit(state.copyWith(submission: Submission.failed));
     }
   }
@@ -248,7 +251,7 @@ class ComposerCubit extends Cubit<ComposerState>
     if (state.draft.video == null) return false;
     try {
       final saved = await _posts.saveDraft(state.draft, draftId: state.draftId);
-      emit(state.copyWith(draftId: () => saved.id));
+      if (!isClosed) emit(state.copyWith(draftId: () => saved.id));
       return true;
     } on Object {
       return false;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -147,5 +149,16 @@ void main() {
     );
     addTearDown(cubit.close);
     expect(cubit.state.ticked, {0, 1});
+  });
+
+  test('leaving before "I posted it" completes emits nothing more', () async {
+    final done = Completer<void>();
+    when(() => posts.confirmAssisted('p1', PlatformId.instagram))
+        .thenAnswer((_) => done.future);
+    final cubit = build();
+    final confirming = cubit.confirmTapped();
+    await cubit.close();
+    done.complete();
+    await expectLater(confirming, completes);
   });
 }

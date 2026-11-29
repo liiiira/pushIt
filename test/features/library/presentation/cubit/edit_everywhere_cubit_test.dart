@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -165,4 +167,22 @@ void main() {
     act: (cubit) => cubit.applyTapped(),
     expect: () => <EditEverywhereState>[],
   );
+
+  test('leaving while the edit applies emits nothing more', () async {
+    final done = Completer<List<EditResult>>();
+    when(
+      () => posts.editEverywhere(
+        'p1',
+        title: any(named: 'title'),
+        caption: any(named: 'caption'),
+      ),
+    ).thenAnswer((_) => done.future);
+    final cubit = build()..started();
+    await pumpEventQueue();
+    cubit.captionChanged('New light.');
+    final applying = cubit.applyTapped();
+    await cubit.close();
+    done.complete(_results);
+    await expectLater(applying, completes);
+  });
 }
