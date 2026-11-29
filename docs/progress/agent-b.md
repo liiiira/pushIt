@@ -152,3 +152,5 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - No stale-snapshot rollback, `listen` without `onError`, stuck busy flag or uncancelled timer found in B's code.
 
 2026-11-29 · #80 · Review pass (#60): A's `AppSpacing.pageBody` (#69) replaces the page body padding copied in 10 B views. My side of #60 is done.
+
+2026-11-30 · #83 · Deleted the unused `FakeConnectivityRepository.setOnline` and its `// ignore:`, the last one outside generated code (#82; A's router test uses its own double since #81).
