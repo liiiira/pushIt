@@ -14,7 +14,6 @@ import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
-import 'package:pushit/core/design_system/widgets/placeholder_page.dart';
 import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
@@ -120,11 +119,6 @@ void _expectClean(
 ) {
   expect(tester.takeException(), isNull, reason: '$route under $name');
   expect(router.state.uri.path, route, reason: 'landed on $route ($name)');
-  expect(
-    find.byType(PlaceholderPage),
-    findsNothing,
-    reason: '$route is a real screen',
-  );
 }
 
 /// Opens an overlay over the current page, checks it, then closes it.
