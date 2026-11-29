@@ -44,3 +44,10 @@ List<Duration> coverFrames(Duration duration, {int count = 6}) {
         .toList(),
   );
 }
+
+/// Whether pushIt reminds the creator to post on [platform] (D13): the
+/// connected account's mode, or the platform's own method without one.
+bool isAssistedOn(PlatformId platform, List<ConnectedAccount> accounts) =>
+    (accounts.where((a) => a.platform == platform).firstOrNull?.mode ??
+        capabilityOf(platform).publishMethod) ==
+    AccountMode.assisted;

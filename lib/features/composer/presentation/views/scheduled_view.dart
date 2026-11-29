@@ -12,6 +12,7 @@ import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
+import 'package:pushit/features/composer/domain/composer_rules.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
 import 'package:pushit/features/composer/presentation/widgets/composer_labels.dart';
 
@@ -119,13 +120,12 @@ extension on BuildContext {
   /// "Tue 17 Nov at 19:00 on YouTube and Instagram. TikTok is assisted,
   /// so we will remind you at 19:00."
   String scheduledSummary(Post post, List<ConnectedAccount> accounts) {
-    bool isAssisted(PlatformId platform) =>
-        (accounts.where((a) => a.platform == platform).firstOrNull?.mode ??
-            capabilityOf(platform).publishMethod) ==
-        AccountMode.assisted;
-
-    final automatic = post.targets.where((t) => !isAssisted(t.platform));
-    final assisted = post.targets.where((t) => isAssisted(t.platform));
+    final automatic = post.targets.where(
+      (t) => !isAssistedOn(t.platform, accounts),
+    );
+    final assisted = post.targets.where(
+      (t) => isAssistedOn(t.platform, accounts),
+    );
     final parts = <String>[];
     final automaticAt = automatic
         .map((t) => t.scheduledAt)

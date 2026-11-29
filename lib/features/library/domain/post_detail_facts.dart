@@ -14,3 +14,16 @@ DateTime? postHeaderTime(Post post) {
     PostStatus.published || PostStatus.publishing => firstOf(post.targets),
   };
 }
+
+/// The first platform that failed, for F4's card; `null` when none did.
+PostTarget? firstFailedTarget(Post post) =>
+    post.targets.where((t) => t.status == TargetStatus.failed).firstOrNull;
+
+/// The totals F3 shows with "Statistics refreshed": only for a published
+/// post that has statistics, on a plan that shows them.
+PostStats? totalsToShow(Post post, {required bool showsStatistics}) =>
+    showsStatistics && post.status == PostStatus.published ? post.totals : null;
+
+/// Whether retrying [target] must reconnect its account first (F3, F4).
+bool needsReconnect(PostTarget target) =>
+    target.failureReason == TargetFailureReason.signInExpired;

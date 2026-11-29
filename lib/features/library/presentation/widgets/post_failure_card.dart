@@ -8,6 +8,7 @@ import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
+import 'package:pushit/features/library/domain/post_detail_facts.dart';
 import 'package:pushit/features/library/presentation/widgets/post_status_labels.dart';
 
 /// Why a platform failed, with reconnect-and-retry or retry (F4).
@@ -25,8 +26,7 @@ class PostFailureCard extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onReconnectAndRetry;
 
-  bool get _isSignedOut =>
-      target.failureReason == TargetFailureReason.signInExpired;
+  bool get _isSignedOut => needsReconnect(target);
 
   @override
   Widget build(BuildContext context) {

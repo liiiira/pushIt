@@ -13,7 +13,6 @@ import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
-import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/library/domain/edit_plan.dart';
 import 'package:pushit/features/library/presentation/cubit/edit_everywhere_cubit.dart';
 import 'package:pushit/features/library/presentation/widgets/post_load_view.dart';
@@ -31,10 +30,7 @@ class EditEverywhereView extends StatelessWidget {
           listenWhen: (previous, current) =>
               previous.results == null && current.results != null,
           listener: (context, state) {
-            final applied = state.results!
-                .where((r) => r.outcome == EditOutcome.applied)
-                .length;
-            final message = l10n.libraryEditDone(applied);
+            final message = l10n.libraryEditDone(state.appliedCount);
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(message)));
             context.pop();

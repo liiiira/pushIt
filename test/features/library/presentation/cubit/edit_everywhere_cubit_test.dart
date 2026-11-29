@@ -97,6 +97,11 @@ void main() {
     ],
   );
 
+  test('appliedCount counts the platforms the edit reached', () {
+    expect(ready.appliedCount, 0);
+    expect(ready.copyWith(results: () => _results).appliedCount, 1);
+  });
+
   test('canApply needs a change and a caption', () {
     expect(ready.canApply, isFalse);
     expect(ready.copyWith(title: 'Morning light').canApply, isTrue);

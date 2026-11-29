@@ -86,4 +86,88 @@ void main() {
       );
     });
   });
+
+  group('firstFailedTarget', () {
+    test('is the first failed platform, if any', () {
+      const failed = PostTarget(
+        platform: PlatformId.tiktok,
+        status: TargetStatus.failed,
+      );
+      expect(
+        firstFailedTarget(
+          _post(const [
+            PostTarget(
+              platform: PlatformId.youtube,
+              status: TargetStatus.published,
+            ),
+            failed,
+          ]),
+        ),
+        failed,
+      );
+      expect(
+        firstFailedTarget(
+          _post(const [
+            PostTarget(
+              platform: PlatformId.youtube,
+              status: TargetStatus.published,
+            ),
+          ]),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('totalsToShow', () {
+    final stats = PostStats(
+      views: 10,
+      likes: 2,
+      comments: 1,
+      refreshedAt: DateTime(2026),
+    );
+    final published = _post([
+      PostTarget(
+        platform: PlatformId.youtube,
+        status: TargetStatus.published,
+        stats: stats,
+      ),
+    ]);
+
+    test('a published post with statistics, on a plan that has them', () {
+      expect(totalsToShow(published, showsStatistics: true), stats);
+    });
+
+    test('none on a plan without statistics', () {
+      expect(totalsToShow(published, showsStatistics: false), isNull);
+    });
+
+    test('none before the post is fully published', () {
+      final partly = _post([
+        PostTarget(
+          platform: PlatformId.youtube,
+          status: TargetStatus.published,
+          stats: stats,
+        ),
+        const PostTarget(
+          platform: PlatformId.tiktok,
+          status: TargetStatus.failed,
+        ),
+      ]);
+      expect(totalsToShow(partly, showsStatistics: true), isNull);
+    });
+  });
+
+  test('needsReconnect only for an expired sign-in', () {
+    PostTarget failedFor(TargetFailureReason reason) => PostTarget(
+      platform: PlatformId.tiktok,
+      status: TargetStatus.failed,
+      failureReason: reason,
+    );
+    expect(
+      needsReconnect(failedFor(TargetFailureReason.signInExpired)),
+      isTrue,
+    );
+    expect(needsReconnect(failedFor(TargetFailureReason.network)), isFalse);
+  });
 }
