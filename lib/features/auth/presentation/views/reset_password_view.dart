@@ -6,12 +6,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
-import 'package:pushit/core/design_system/widgets/app_text_field.dart';
 import 'package:pushit/core/design_system/widgets/inline_error.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/features/auth/presentation/cubit/reset_password_cubit.dart';
+import 'package:pushit/features/auth/presentation/widgets/auth_fields.dart';
 import 'package:pushit/features/auth/presentation/widgets/auth_form_layout.dart';
 import 'package:pushit/features/auth/presentation/widgets/auth_labels.dart';
 import 'package:pushit/features/auth/presentation/widgets/open_email_app.dart';
@@ -59,16 +59,11 @@ class ResetPasswordView extends StatelessWidget {
           title: l10n.authResetTitle,
           subtitle: l10n.authResetSubtitle,
           fields: [
-            AppTextField(
-              label: l10n.authEmailLabel,
+            EmailField(
               onChanged: cubit.emailChanged,
+              error: emailError,
               onSubmitted: (_) => cubit.submitted(),
-              errorText: emailError == null
-                  ? null
-                  : l10n.emailErrorText(emailError),
-              keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.send,
-              autofillHints: const [AutofillHints.email],
             ),
             if (failure != null) ...[
               const SizedBox(height: AppSpacing.md),
