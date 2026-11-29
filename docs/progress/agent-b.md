@@ -32,13 +32,13 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Domain rule `relativeDayOf` added for "today / yesterday / tomorrow" labels.
 - Tabs: Scheduled = scheduled or publishing; Failed = failed or partially failed; drafts never show.
 - View counts use the locale's grouping ("8,204"); the mock-up shows "8 204".
-- `/library` still routes to `PlaceholderPage` until `app_router_test` provides repositories (issue #9).
+- `/library` still routes to `PlaceholderPage` until `app_router_test` provides repositories (issue #9). Resolved: `/library` shows F1, and A removed `PlaceholderPage` (#70).
 - Reported to A on #9: `AppSegmentedControl` truncates "Scheduled" and "Published" at 412 dp.
 
 2026-11-28 · #14 · F3 post detail (totals, per-platform status, links, refresh age) and F4 failure card with reconnect and retry · Decisions:
 - Statistics (totals, per-platform views and likes, refresh age) show only on plans with statistics; otherwise rows show the publish time.
 - F4 header reads "Failed Thu 12 Nov, 13:30" (F3's absolute style) instead of "Today, 13:30".
-- "Reconnect and retry" reconnects directly until A exports `showReconnectDialog` (C5, issue #9).
+- "Reconnect and retry" reconnects directly until A exports `showReconnectDialog` (C5, issue #9). Resolved: F4 asks through C5's `showReconnectDialog`.
 - The "···" button opens a sheet with Edit everywhere and Delete everywhere.
 
 2026-11-28 · #17 · F5 edit everywhere (title, caption, per-platform scope, apply count) · Decisions:
@@ -99,7 +99,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Resuming a draft replaces the composer screens (`go`), so no stale D4 stays underneath.
 - Default platforms apply until the creator chooses (toggle, check fix, resumed draft).
 - F5 shows Title only for posts on YouTube.
-- F4's retry icon reconnects first for an expired sign-in. The fake stays permissive until B3 does the same (#43).
+- F4's retry icon reconnects first for an expired sign-in. The fake stays permissive until B3 does the same (#43). Resolved in #49.
 - G2/G3 leave to home when opened on their own.
 
 2026-11-28 · #49 · The fake `retry` refuses a platform whose account is signed out, now that B3 (#46) and F4 (#44) reconnect first (closes the loop on #43).
@@ -111,7 +111,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - A tap pushes G2 with the caption step ticked (`AssistedEntry` as `extra`); "Open" pushes G2 first, then opens the platform.
 - The notification is cancelled once the target no longer waits.
 - A cold-start tap opens G2 through the launch details.
-- Waiting for A to wire the listener in `MaterialApp.router`'s builder (#31).
+- Waiting for A to wire the listener in `MaterialApp.router`'s builder (#31). Resolved: A wired it in #53 (#54).
 
 2026-11-28 · #54 · G1 flow test pumps the real `PushItApp` (A wired the listener in #53, #31 closed). All B screens D1–D13, E1–E4, F1–F7 and G1–G3 are done.
 
@@ -121,3 +121,27 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Step 7 (G2 lost behind sign-in after a cold start) is A's router fix, option (a).
 
 2026-11-29 · #58 · G1 checked on a device by A (#55): all 8 steps pass on an Android 15 emulator, the cold start included (B's #56 + A's #57). Agent B's scope (domain, fakes, D1–D13, E1–E4, F1–F7, G1–G3, QA) is complete. Note: A's `test/app/cold_start_reminder_test.dart` imports `test/features/assisted/helpers/fake_reminder_notifications.dart`; keep that helper's API stable.
+
+2026-11-29 · #62 · Review pass (#60): the QA sweep no longer checks for `PlaceholderPage`, so A could remove it (A3, #70).
+
+2026-11-29 · #64 · Review pass (#60): `PostStatusLabels` (library barrel) gives library and calendar one `whenLabel`, `publishingLabel` and `failedOnLabel`; 8 duplicate ARB keys removed · Decisions:
+- The status-line day form has no comma ("today 13:30", F1 and E4), unlike `DateLabels` ("today, 19:00", C5), so `libraryWhenToday`, `libraryWhenTomorrow` and `libraryWhenYesterday` stay.
+- Calendar now says "yesterday 23:30" like the library, where it printed a date (only for a time that passed while the app was open).
+
+2026-11-29 · #65 · Review pass (#60): `composerUploadRetry` and `composerVariantsClose` use `commonRetry` and `commonClose`. `libraryDetailRetry` ("Retry") stays: F7's action, not I3's "Try again".
+
+2026-11-29 · #66 · Review pass (#60): B's 13 cubit call sites use A's `AppFailure.from` (A1, #61).
+
+2026-11-29 · #71 · Review pass (#60): all nine B cubits that listen own their subscriptions with A's `CubitSubscriptions` (A4, #67); the three load-once cubits use `take(1)` · Decisions:
+- Not `cancelOnError`: it reports the error only after the cancel future completes, which never happens on the fakes in widget tests (the same reason `Stream.first` hangs there).
+
+2026-11-29 · #72 · Review pass (#60): A's `BottomActionBar` (A2, #63) replaces the footer copied in 12 views (D1–D8, F3–F7, G2/G3).
+
+2026-11-29 · #74 · Review pass (#60): `PostLoadView` (F3, F5, F6) and `NewPostTopBar` (D1–D4) · Decisions:
+- Not extracted, as only coincidentally alike: the `ListView` page skeleton of D5, D7 and D8, F6/F7's intro over a card, and the small sub-coloured hint text.
+
+2026-11-29 · #78 · Review pass (#60), my review of domain, data and D–G · Decisions:
+- The fake `schedule` refuses a draft that fails D8's platform check (DOMAIN.md: every fake enforces every rule); the UI already drops those platforms.
+- No logic left in widgets: `firstFailedTarget`, `totalsToShow`, `needsReconnect`, `isAssistedOn`, `EditEverywhereState.appliedCount`, and `platformOfIssue` for the two issue-to-platform switches.
+- `FakeConnectivityRepository.setOnline` is a test hook for A's router test, not the Developer menu's; its `// ignore:` stays while that test calls it.
+- Kept both `GalleryItem` (a file on the device) and `VideoAsset` (an uploaded video) though their fields match: an asset can come from another device (G2's fixture), so neither wraps the other, and they will diverge with a backend (local URI vs remote key).
