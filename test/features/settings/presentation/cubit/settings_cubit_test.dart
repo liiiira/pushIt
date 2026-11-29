@@ -26,6 +26,16 @@ void main() {
     return cubit;
   }
 
+  test('survives an error on the user stream, with no user', () async {
+    final auth = _MockAuth();
+    when(auth.watchUser)
+        .thenAnswer((_) => Stream.error(const NetworkFailure()));
+
+    final cubit = await started(auth: auth);
+
+    expect(cubit.state.user, isNull);
+  });
+
   test('shows the user, the plan and its usage (H1)', () async {
     final cubit = await started(scenario: Scenario.freeLimit);
 

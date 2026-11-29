@@ -25,6 +25,8 @@ class SettingsCubit extends Cubit<SettingsState>
     addSubscriptions([
       _auth.watchUser().listen(
         (user) => emit(state.copyWith(user: () => user)),
+        // Without a user, H1 simply shows no profile.
+        onError: (Object _) {},
       ),
       _subscription.watchSubscription().listen((subscription) {
         _plan = subscription.plan;
@@ -56,7 +58,8 @@ class SettingsCubit extends Cubit<SettingsState>
   Future<void> _act(Future<void> Function() action) async {
     try {
       await action();
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(actionFailure: () => failure));
       emit(state.copyWith(actionFailure: () => null));

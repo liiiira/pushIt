@@ -1,13 +1,18 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/app_repositories.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
+import 'package:pushit/core/failures.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/accounts/presentation/pages/account_detail_page.dart';
 
 import '../../../../helpers/helpers.dart';
+
+class _MockAccounts extends Mock implements AccountsRepository;
 
 Future<MockGoRouter> _pump(
   WidgetTester tester,
@@ -96,6 +101,52 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(router.pop).called(1);
+  });
+
+  group('says which action failed', () {
+    Future<void> pumpFailing(WidgetTester tester) async {
+      final dependencies = testDependencies();
+      final accounts = _MockAccounts();
+      when(accounts.watchAccounts)
+          .thenAnswer((_) => dependencies.accounts.watchAccounts());
+      when(() => accounts.reconnect(any())).thenThrow(const NetworkFailure());
+      when(() => accounts.disconnect(any())).thenThrow(const NetworkFailure());
+      final router = MockGoRouter();
+      when(router.canPop).thenReturn(true);
+      await tester.pumpApp(
+        const AccountDetailPage(accountId: 'acc-youtube'),
+        router: router,
+        repositories: [
+          ...repositoryProvidersOf(dependencies),
+          RepositoryProvider<AccountsRepository>.value(value: accounts),
+        ],
+      );
+      await tester.pump();
+    }
+
+    testWidgets('reconnect', (tester) async {
+      await pumpFailing(tester);
+
+      await tester.tap(find.text('Reconnect'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not reconnect. Please try again.'), findsOne);
+      expect(
+        find.text('Could not disconnect. Please try again.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('disconnect', (tester) async {
+      await pumpFailing(tester);
+
+      await tester.tap(find.text('Disconnect'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Disconnect'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not disconnect. Please try again.'), findsOne);
+    });
   });
 
   testWidgets('keeps the account when the user changes their mind', (

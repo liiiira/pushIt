@@ -39,7 +39,8 @@ class PlansCubit extends Cubit<PlansState> {
       await _subscription.purchase(tier, state.period);
       if (isClosed) return;
       emit(state.copyWith(buying: () => null, purchased: () => tier));
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(buying: () => null, actionFailure: () => failure));
       emit(state.copyWith(actionFailure: () => null));
@@ -52,7 +53,8 @@ class PlansCubit extends Cubit<PlansState> {
       final plans = await _subscription.plans();
       if (isClosed) return;
       emit(state.copyWith(status: ViewStatus.ready, plans: plans));
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(status: ViewStatus.failure, failure: () => failure));
     }

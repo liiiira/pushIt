@@ -54,8 +54,8 @@ class ActivityCubit extends Cubit<ActivityState>
     try {
       if (reconnect != null) await _accounts.reconnect(reconnect.id);
       await _posts.retry(postId, platform);
-    } on AppFailure catch (error) {
-      failure = error;
+    } on Object catch (error) {
+      failure = AppFailure.from(error);
     }
     if (isClosed) return;
     emit(

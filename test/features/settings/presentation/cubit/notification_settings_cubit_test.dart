@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/core/failures.dart';
@@ -61,6 +63,28 @@ void main() {
 
     expect(cubit.state.preferences, _all);
     expect(seen, contains(const NetworkFailure()));
+  });
+
+  test('a failed save puts back only its own switch', () async {
+    final settings = _MockSettings();
+    when(settings.load).thenAnswer((_) async => _all);
+    final firstSave = Completer<void>();
+    var saves = 0;
+    when(
+      () => settings.save(any()),
+    ).thenAnswer((_) => ++saves == 1 ? firstSave.future : Future<void>.value());
+    final cubit = NotificationSettingsCubit(settings: settings)..started();
+    addTearDown(cubit.close);
+    await pumpEventQueue();
+
+    // Turn off "published" (its save hangs), then "failed" (saved at once).
+    final slow = cubit.toggled(NotificationSetting.published, isOn: false);
+    await cubit.toggled(NotificationSetting.failed, isOn: false);
+    firstSave.completeError(const NetworkFailure());
+    await slow;
+
+    expect(cubit.state.preferences?.published, isTrue, reason: 'put back');
+    expect(cubit.state.preferences?.failed, isFalse, reason: 'it was saved');
   });
 
   test('shows the failure when loading fails, then loads again', () async {

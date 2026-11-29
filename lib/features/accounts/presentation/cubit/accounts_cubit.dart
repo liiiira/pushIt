@@ -40,7 +40,8 @@ class AccountsCubit extends Cubit<AccountsState>
   Future<void> reconnectTapped(ConnectedAccount account) async {
     try {
       await _accounts.reconnect(account.id);
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(actionFailure: () => failure));
       emit(state.copyWith(actionFailure: () => null));

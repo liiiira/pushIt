@@ -226,3 +226,16 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
   - `ConnectedAccount.signInExpiresAt` is nullable.
   - `PostTarget.accountId` and `PostTarget.scheduledAt` are nullable.
   - The `TargetFailureReason` enum was missing.
+2026-11-29 · #75 · fix: review findings in A's features (#60) · Decisions:
+- A medium-depth code review of A's paths found these, each fixed after a failing test:
+  - **C4:** a failed Reconnect said "Could not disconnect". The state now records `failedAction`, and the snackbar names the action that failed.
+  - **H4:** a failed save put back the whole snapshot from before it, undoing switches changed and saved meanwhile. Now only that switch goes back.
+    - The repository still saves whole objects, so with overlapping saves the last one to land wins.
+  - **13 catch blocks:**
+    - They caught only `AppFailure`, so any other error left a screen stuck: `buying`, `isSending` or `isSubmitting` stayed set.
+    - They now use `on Object catch` with `AppFailure.from`, as B's cubits and CONVENTIONS §2 do.
+  - **Home, H1 and A7:** their `watchUser()` listeners had no `onError`. An error on that stream now leaves the name empty.
+- **Checked, but not reproducible with the fakes:** C4 flashing "account gone" while disconnecting. The disconnect completes before the stream drops the account. A test now guards it.
+- **Left as known nits:**
+  - A failed onboarding or theme preference write is not caught. SharedPreferences writes are not expected to fail.
+  - Home's minute ticks are not aligned to whole minutes, so a just-passed post can read "in 1 min" for up to a minute.

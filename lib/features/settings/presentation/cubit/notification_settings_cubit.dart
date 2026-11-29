@@ -22,7 +22,8 @@ class NotificationSettingsCubit extends Cubit<NotificationSettingsState> {
   /// I3: loads the switches again.
   Future<void> reloadTapped() => _load();
 
-  /// Shows the change at once, and puts it back if saving fails.
+  /// Shows the change at once, and puts back only that switch if saving
+  /// fails, so the switches changed meanwhile keep their values.
   Future<void> toggled(
     NotificationSetting setting, {
     required bool isOn,
@@ -33,10 +34,14 @@ class NotificationSettingsCubit extends Cubit<NotificationSettingsState> {
     emit(state.copyWith(preferences: () => after));
     try {
       await _settings.save(after);
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(
-        state.copyWith(preferences: () => before, actionFailure: () => failure),
+        state.copyWith(
+          preferences: () => state.preferences?.withValue(setting, isOn: !isOn),
+          actionFailure: () => failure,
+        ),
       );
       emit(state.copyWith(actionFailure: () => null));
     }
@@ -53,7 +58,8 @@ class NotificationSettingsCubit extends Cubit<NotificationSettingsState> {
           preferences: () => preferences,
         ),
       );
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(status: ViewStatus.failure, failure: () => failure));
     }
