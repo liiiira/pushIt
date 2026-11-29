@@ -226,7 +226,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
   - `ConnectedAccount.signInExpiresAt` is nullable.
   - `PostTarget.accountId` and `PostTarget.scheduledAt` are nullable.
   - The `TargetFailureReason` enum was missing.
-2026-11-29 · #PR · fix: review findings in A's features (#60) · Decisions:
+2026-11-29 · #75 · fix: review findings in A's features (#60) · Decisions:
 - A medium-depth code review of A's paths found these, each fixed after a failing test:
   - **C4:** a failed Reconnect said "Could not disconnect". The state now records `failedAction`, and the snackbar names the action that failed.
   - **H4:** a failed save put back the whole snapshot from before it, undoing switches changed and saved meanwhile. Now only that switch goes back.
