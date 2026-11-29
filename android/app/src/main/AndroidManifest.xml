@@ -2,7 +2,7 @@
     <!-- G1 assisted reminders (flutter_local_notifications), Android 13+. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="pushit"
+        android:label="pushIt"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -192,3 +192,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Not `onEnter`: go_router 18 then resolves every navigation asynchronously, so the first frame at launch would be blank (the prototype flow test caught it).
 - Not held: a redirect re-running on the current screen, or on its base under pushed screens, and any entry screen (splash, onboarding, auth). Signing out from Settings and back in still lands on Home.
 - `test/app/cold_start_reminder_test.dart` runs step 7 on the real app: signed out, a launch response from G1, then Continue with Google, then G2 with the caption ticked and copied. It failed before the fix.
+
+2026-11-29 · #59 · fix(android): name the app pushIt (#55) · Decisions:
+- Android showed "pushit" in the launcher, the notification permission prompt and on G1. `android:label` is now "pushIt", and `test/app/android_manifest_test.dart` checks it.
+- The launcher icon is still Flutter's default. The repo and the docs have no pushIt app icon, so it waits for a design asset.
