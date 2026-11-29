@@ -249,7 +249,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Home's countdown ticked every 60 s from whenever the cubit started, so a post whose minute had passed could still read "in 1 min" for up to a minute.
 - `minuteTicks(clock.now)` (`home/domain/minute_ticks.dart`) now fires on each whole minute. It re-aligns after every tick, and its `Timer` stops when the listener cancels, so widget tests leave no timer pending.
 - Tests can still pass their own ticks.
-2026-11-30 · #PR · test(router): own connectivity; CONVENTIONS testing notes · Decisions:
+2026-11-30 · #81 · test(router): own connectivity; CONVENTIONS testing notes · Decisions:
 - The offline banner test now uses its own `_Connectivity` double, through `_withConnectivity(dependencies, …)`, in place of `FakeConnectivityRepository.setOnline`.
   - Nothing else calls `setOnline`, so B can delete it, along with the last `// ignore:` outside generated code.
   - A mutation check confirms the test still fails when the banner does not hide.
