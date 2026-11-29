@@ -51,16 +51,7 @@ final class ComposerState extends Equatable {
   Set<PlatformId> get readyPlatforms {
     final issues = this.issues;
     if (issues.any((issue) => issue is FileTooLarge)) return const {};
-    final blocked = {
-      for (final issue in issues)
-        switch (issue) {
-          DurationTooLong(:final platform) ||
-          NotConnected(:final platform) ||
-          PaidPlanRequired(:final platform) => platform,
-          PrivacyNotChosen() => PlatformId.tiktok,
-          FileTooLarge() => null,
-        },
-    };
+    final blocked = issues.map(platformOfIssue).nonNulls.toSet();
     return Set.unmodifiable(draft.platforms.difference(blocked));
   }
 

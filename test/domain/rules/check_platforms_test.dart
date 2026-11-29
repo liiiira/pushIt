@@ -181,4 +181,28 @@ void main() {
       [const NotConnected(PlatformId.threads)],
     );
   });
+
+  test('platformOfIssue names the platform an issue blocks', () {
+    expect(
+      platformOfIssue(
+        const DurationTooLong(
+          platform: PlatformId.facebook,
+          limit: Duration(seconds: 90),
+          actual: Duration(seconds: 120),
+        ),
+      ),
+      PlatformId.facebook,
+    );
+    expect(
+      platformOfIssue(const NotConnected(PlatformId.youtube)),
+      PlatformId.youtube,
+    );
+    expect(platformOfIssue(const PaidPlanRequired(PlatformId.x)), PlatformId.x);
+    expect(platformOfIssue(const PrivacyNotChosen()), PlatformId.tiktok);
+    expect(
+      platformOfIssue(const FileTooLarge(limitBytes: 1, actualBytes: 2)),
+      isNull,
+      reason: 'a file too large blocks every platform',
+    );
+  });
 }

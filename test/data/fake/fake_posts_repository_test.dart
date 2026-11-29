@@ -181,6 +181,14 @@ void main() {
             await expectLater(schedule, throwsA(isA<LimitReachedFailure>()));
             return;
           }
+          if (scenario == Scenario.firstUse) {
+            await expectLater(
+              schedule,
+              throwsA(isA<ValidationFailure>()),
+              reason: 'no account is connected yet',
+            );
+            return;
+          }
           final post = await schedule;
           expect(post.isDraft, isFalse);
           expect(post.status, PostStatus.scheduled);
@@ -196,6 +204,26 @@ void main() {
         });
 
         if (scenario != Scenario.freeLimit) {
+          test('refuses a draft that fails the platform check', () async {
+            const tooLarge = VideoAsset(
+              id: 'video-huge',
+              fileName: 'huge.mp4',
+              duration: Duration(seconds: 30),
+              sizeBytes: maxVideoSizeBytes + 1,
+              width: 1080,
+              height: 1920,
+            );
+            await expectLater(
+              repository.schedule(
+                _draft(schedule: SameTime(today(20)))
+                    .copyWith(video: () => tooLarge),
+              ),
+              throwsA(isA<ValidationFailure>()),
+            );
+          });
+        }
+
+        if (scenario != Scenario.freeLimit && scenario != Scenario.firstUse) {
           test("counts toward this month's usage", () async {
             final database = fakeDatabase(scenario);
             final posts = FakePostsRepository(database);

@@ -209,15 +209,7 @@ class CheckView extends StatelessWidget {
   static PlatformCheckIssue? _issueOf(
     List<PlatformCheckIssue> issues,
     PlatformId platform,
-  ) => issues.where((issue) {
-    return switch (issue) {
-      DurationTooLong(platform: final p) ||
-      NotConnected(platform: final p) ||
-      PaidPlanRequired(platform: final p) => p == platform,
-      PrivacyNotChosen() => platform == PlatformId.tiktok,
-      FileTooLarge() => false,
-    };
-  }).firstOrNull;
+  ) => issues.where((issue) => platformOfIssue(issue) == platform).firstOrNull;
 }
 
 class _CheckRow extends StatelessWidget {

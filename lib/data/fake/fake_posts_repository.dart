@@ -86,6 +86,14 @@ final class FakePostsRepository implements PostsRepository {
         )) {
           throw const LimitReachedFailure();
         }
+        // D8 drops the platforms with a problem; refuse any left (DOMAIN.md
+        // section 2, platform check).
+        final issues = const CheckPlatforms()(
+          draft,
+          _database.accounts.value,
+          _database.subscription.value.plan,
+        );
+        if (issues.isNotEmpty) throw const ValidationFailure();
         final now = _database.now();
         final problem = validateSchedule(
           choice,
