@@ -12,6 +12,7 @@ import 'package:pushit/core/design_system/widgets/app_button_size.dart';
 import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_progress_bar.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
@@ -139,21 +140,12 @@ class _Content extends StatelessWidget {
             ),
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.xs,
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-            ),
-            child: PrimaryButton(
-              label: l10n.composerContinue,
-              onPressed: upload is UploadFailed
-                  ? null
-                  : () => unawaited(context.push(RoutePaths.composePost)),
-            ),
+        BottomActionBar(
+          child: PrimaryButton(
+            label: l10n.composerContinue,
+            onPressed: upload is UploadFailed
+                ? null
+                : () => unawaited(context.push(RoutePaths.composePost)),
           ),
         ),
       ],

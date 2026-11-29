@@ -10,6 +10,7 @@ import 'package:pushit/core/design_system/widgets/app_button_size.dart';
 import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
@@ -110,19 +111,10 @@ class _Content extends StatelessWidget {
             ),
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.xs,
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-            ),
-            child: PrimaryButton(
-              label: l10n.libraryDeletingDone,
-              onPressed: onDone,
-            ),
+        BottomActionBar(
+          child: PrimaryButton(
+            label: l10n.libraryDeletingDone,
+            onPressed: onDone,
           ),
         ),
       ],

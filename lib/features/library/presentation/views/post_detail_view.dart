@@ -11,6 +11,7 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_bottom_sheet.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
@@ -220,31 +221,22 @@ class _Content extends StatelessWidget {
             ),
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.xs,
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SecondaryButton(
-                  label: l10n.libraryDetailEdit,
-                  onPressed: () =>
-                      context.push(RoutePaths.libraryPostEditFor(post.id)),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                TextActionButton(
-                  label: l10n.libraryDetailDelete,
-                  onPressed: () =>
-                      context.push(RoutePaths.libraryPostDeleteFor(post.id)),
-                ),
-              ],
-            ),
+        BottomActionBar(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SecondaryButton(
+                label: l10n.libraryDetailEdit,
+                onPressed: () =>
+                    context.push(RoutePaths.libraryPostEditFor(post.id)),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              TextActionButton(
+                label: l10n.libraryDetailDelete,
+                onPressed: () =>
+                    context.push(RoutePaths.libraryPostDeleteFor(post.id)),
+              ),
+            ],
           ),
         ),
       ],

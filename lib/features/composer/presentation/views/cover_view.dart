@@ -5,6 +5,7 @@ import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/core/formatters.dart';
@@ -94,22 +95,13 @@ class _CoverViewState extends State<CoverView> {
               ),
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenMargin,
-                AppSpacing.xs,
-                AppSpacing.screenMargin,
-                AppSpacing.md,
-              ),
-              child: PrimaryButton(
-                label: l10n.composerCoverUse,
-                onPressed: () {
-                  context.read<ComposerCubit>().coverChanged(_chosen);
-                  context.pop();
-                },
-              ),
+          BottomActionBar(
+            child: PrimaryButton(
+              label: l10n.composerCoverUse,
+              onPressed: () {
+                context.read<ComposerCubit>().coverChanged(_chosen);
+                context.pop();
+              },
             ),
           ),
         ],
