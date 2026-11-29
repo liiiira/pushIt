@@ -204,7 +204,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
   - The PDF backs `md`: H6's button ends about 32 dp above the frame's bottom edge, gesture handle included.
 - The scrolling body above the footer is not part of the bar, because that would make it a page scaffold.
 - `docs/ARCHITECTURE.md` now lists `held_navigation`, `app_info`, `dev_tools`, `formatters`, the shared l10n helpers, `AppControlTile` and `InlineError`. It no longer says that routes start as `PlaceholderPage`.
-2026-11-29 · #PR · refactor(core): CubitSubscriptions (#60, A4) · Decisions:
+2026-11-29 · #67 · refactor(core): CubitSubscriptions (#60, A4) · Decisions:
 - The `CubitSubscriptions` mixin (`lib/core/cubit_subscriptions.dart`) owns a cubit's subscriptions:
   - `addSubscriptions` stores them.
   - `cancelSubscriptions` cancels them without waiting, before a retry or after a failure.
