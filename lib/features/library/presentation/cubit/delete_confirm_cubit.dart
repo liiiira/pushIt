@@ -27,13 +27,17 @@ class DeleteConfirmCubit extends Cubit<DeleteConfirmState>
             (post) => emit(
               state.copyWith(status: ViewStatus.ready, post: () => post),
             ),
-            onError: (Object error) => emit(
-              state.copyWith(
-                status: ViewStatus.failure,
-                failure: () => AppFailure.from(error),
-              ),
-            ),
-            cancelOnError: true,
+            onError: (Object error) {
+              // Stop at the first error too. Not `cancelOnError`: it waits
+              // for the cancel future before reporting the error.
+              cancelSubscriptions();
+              emit(
+                state.copyWith(
+                  status: ViewStatus.failure,
+                  failure: () => AppFailure.from(error),
+                ),
+              );
+            },
           ),
     ]);
   }
