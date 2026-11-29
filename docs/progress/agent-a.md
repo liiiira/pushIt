@@ -185,3 +185,10 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - `MaterialApp.router`'s `builder:` wraps the app in B's `AssistedReminderListener`.
 - `PushItApp.notifications` is optional and injectable for tests. When it is null, the device's notifications are used.
 - The Developer menu still opens G2 after firing the reminder. G2 then stays reachable when notifications are denied or turned off in H4, and G1 still shows in the shade.
+
+2026-11-29 · #57 · fix(router): a navigation that the access rules block opens once they allow it (#55, step 7) · Decisions:
+- `HeldNavigation` (`lib/app/router/`) wraps the top-level redirect to remember a new navigation to an app screen that the redirects block. Once the user is on an app screen that allows it, it pushes it with its `extra`. A G1 tap that starts the app now ends on G2 over Home, after sign-in or straight after the splash.
+- Deviation from the `?from=` query proposed on #55: go_router drops `extra` on a redirect, which would lose G2's ticked steps.
+- Not `onEnter`: go_router 18 then resolves every navigation asynchronously, so the first frame at launch would be blank (the prototype flow test caught it).
+- Not held: a redirect re-running on the current screen, or on its base under pushed screens, and any entry screen (splash, onboarding, auth). Signing out from Settings and back in still lands on Home.
+- `test/app/cold_start_reminder_test.dart` runs step 7 on the real app: signed out, a launch response from G1, then Continue with Google, then G2 with the caption ticked and copied. It failed before the fix.
