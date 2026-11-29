@@ -35,9 +35,13 @@ lib/
       app_access_notifier.dart         AppAccessNotifier: live AppAccess from AppPreferences + AuthRepository
       app_router.dart                  buildAppRouter: composes <feature>_routes.dart; StatefulShellRoute (4 tabs)
       app_shell.dart                   bottom nav + centre create button + offline banner (top of the tab area)
+      held_navigation.dart             HeldNavigation: keeps a navigation the access rules block (with its extra) and replays it once allowed
     connectivity/connectivity_cubit.dart   online or not, from ConnectivityRepository; drives the shell's banner
   core/                                (A)
+    app_info.dart                      appVersion (kept equal to pubspec.yaml by a test)
     clock.dart                         Clock interface, SystemClock, FixedClock (tests)
+    dev_tools.dart                     DevTools interface for the Developer menu, implemented in lib/app
+    formatters.dart                    locale-free formatting: clip durations, initials
     preferences/app_preferences.dart   AppPreferences interface + SharedAppPreferences (theme mode, onboarding done)
     theme_mode/theme_mode_cubit.dart   ThemeModeCubit (System, Light, Dark), provided by PushItApp
     failures.dart                      sealed AppFailure
@@ -46,6 +50,7 @@ lib/
       arb/app_en.arb                   single template (keys prefixed by feature)
       generated/                       gen-l10n output (gitignored)
       l10n.dart                        context.l10n extension + appLocalizationsDelegates
+      *_labels.dart, *_names.dart      shared phrasing on AppLocalizations: dates, numbers, prices, plan and platform names
     design_system/
       tokens/                          app_colors.dart (ThemeExtension), app_typography.dart (ThemeExtension),
                                        app_spacing.dart, app_radii.dart, app_sizes.dart, app_durations.dart
@@ -105,7 +110,7 @@ tool/check.sh                          local gate
 - Route paths live in `route_paths.dart` only.
   - Navigate with `RoutePaths` and its helpers, e.g. `context.go(RoutePaths.libraryPostFor(id))`, never with string literals.
   - Nested `GoRoute`s declare their relative path with `RouteSegments`.
-- **Feature routes:** `<feature>_routes.dart` exposes a function that returns `List<RouteBase>`, e.g. `libraryRoutes(...)`. Each route starts as `PlaceholderPage(screenId: 'F1')`; replace it with the real page when the screen lands.
+- **Feature routes:** `<feature>_routes.dart` exposes a function that returns `List<RouteBase>`, e.g. `libraryRoutes(...)`. Each route builds its screen's real page.
 - **Full-screen sub-routes of a tab:** in the designs, only the four tab roots show the bottom nav. Every sub-route of a tab (B3, C2, C4, F3–F7) sets `parentNavigatorKey: rootNavigatorKey`, including grandchildren. `app_router.dart` passes the key in, e.g. `libraryRoutes(rootNavigatorKey: …)`.
 - **Cross-feature nesting** is composed in `app_router.dart` through a `children` parameter, so features never import each other for routing:
   - activity under `/home`: `homeRoutes(children: activityRoutes(...))`
@@ -123,13 +128,13 @@ tool/check.sh                          local gate
 
 | Area | Widgets |
 |---|---|
-| Bars and navigation | `AppTopBar` (title, back, close; trailing slot), `AppBottomNav` (4 tabs + centre create) |
+| Bars and navigation | `AppTopBar` (title, back, close; trailing slot), `AppBottomNav` (4 tabs + centre create), `BottomActionBar` (a page's footer actions: screen margin, `xs` above, `md` above the gesture inset) |
 | Buttons | `PrimaryButton`, `SecondaryButton`, `TextActionButton` (full 56, small 40) |
 | Platforms and media | `PlatformLogo` (8 platforms × selected or unselected × 48 or 28), `VideoThumbnail` (9:16, duration, play icon, selected ring) |
 | Containers and rows | `AppCard`, `AppListRow` (leading, title, subtitle, trailing) |
-| Inputs | `AppSwitch`, `AppCheckbox`, `AppRadio`, `AppSegmentedControl`, `AppTextField` (single and multiline) |
+| Inputs | `AppSwitch`, `AppCheckbox`, `AppRadio`, `AppSegmentedControl`, `AppTextField` (single and multiline), `AppControlTile` (checkbox or radio with its label, 48 dp target) |
 | Overlays | `showAppBottomSheet`, `showAppDialog` |
-| States | `EmptyStateView`, `ErrorStateView` (I3), `OfflineBanner` (I1), `SkeletonList` (I2) |
+| States | `EmptyStateView`, `ErrorStateView` (I3), `OfflineBanner` (I1), `SkeletonList` (I2), `InlineError` (under a field or a form) |
 | Display | `AppProgressBar`, `StatTile`, `PageIndicator`, `InitialsAvatar` |
 
 A debug-only gallery at `/dev/components` shows every widget in both themes.

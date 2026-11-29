@@ -7,6 +7,7 @@ import 'package:pushit/core/design_system/tokens/app_radii.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
@@ -146,38 +147,29 @@ class _Invite extends StatelessWidget {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenMargin,
-            AppSpacing.xs,
-            AppSpacing.screenMargin,
-            AppSpacing.xl,
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PrimaryButton(
-                  label: l10n.settingsInviteShare,
-                  onPressed: () => _copy(
-                    context,
-                    l10n.settingsInviteMessage(referral.code),
-                    l10n.settingsInviteCopied,
-                  ),
+        BottomActionBar(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PrimaryButton(
+                label: l10n.settingsInviteShare,
+                onPressed: () => _copy(
+                  context,
+                  l10n.settingsInviteMessage(referral.code),
+                  l10n.settingsInviteCopied,
                 ),
-                const SizedBox(height: AppSpacing.xxs),
-                TextActionButton(
-                  label: l10n.settingsInviteCopy,
-                  onPressed: () => _copy(
-                    context,
-                    referral.code,
-                    l10n.settingsInviteCodeCopied,
-                  ),
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              TextActionButton(
+                label: l10n.settingsInviteCopy,
+                onPressed: () => _copy(
+                  context,
+                  referral.code,
+                  l10n.settingsInviteCodeCopied,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],

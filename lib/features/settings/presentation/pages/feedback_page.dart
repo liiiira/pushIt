@@ -8,6 +8,7 @@ import 'package:pushit/core/design_system/widgets/app_segmented_control.dart';
 import 'package:pushit/core/design_system/widgets/app_switch.dart';
 import 'package:pushit/core/design_system/widgets/app_text_field.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/inline_error.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
@@ -138,19 +139,10 @@ class _FeedbackView extends StatelessWidget {
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.screenMargin,
-                    AppSpacing.xs,
-                    AppSpacing.screenMargin,
-                    AppSpacing.xl,
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: PrimaryButton(
-                      label: l10n.settingsFeedbackSend,
-                      onPressed: state.isSending ? null : cubit.sendTapped,
-                    ),
+                BottomActionBar(
+                  child: PrimaryButton(
+                    label: l10n.settingsFeedbackSend,
+                    onPressed: state.isSending ? null : cubit.sendTapped,
                   ),
                 ),
               ],
