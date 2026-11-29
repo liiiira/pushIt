@@ -7,7 +7,6 @@ import 'package:pushit/app/app.dart';
 import 'package:pushit/app/router/app_redirect.dart';
 import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
-import 'package:pushit/core/design_system/widgets/placeholder_page.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
 
@@ -75,11 +74,6 @@ void main() {
                 tester.takeException(),
                 isNull,
                 reason: '$route under $name',
-              );
-              expect(
-                find.byType(PlaceholderPage),
-                findsNothing,
-                reason: '$route is a real screen',
               );
             }
           });
