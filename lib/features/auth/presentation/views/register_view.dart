@@ -11,8 +11,8 @@ import 'package:pushit/core/design_system/widgets/secondary_button.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
-import 'package:pushit/features/auth/domain/auth_validators.dart';
 import 'package:pushit/features/auth/presentation/cubit/register_cubit.dart';
+import 'package:pushit/features/auth/presentation/widgets/auth_fields.dart';
 import 'package:pushit/features/auth/presentation/widgets/auth_form_layout.dart';
 import 'package:pushit/features/auth/presentation/widgets/auth_labels.dart';
 
@@ -54,27 +54,12 @@ class RegisterView extends StatelessWidget {
                     autofillHints: const [AutofillHints.name],
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  AppTextField(
-                    label: l10n.authEmailLabel,
-                    onChanged: cubit.emailChanged,
-                    errorText: emailError == null
-                        ? null
-                        : l10n.emailErrorText(emailError),
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                  ),
+                  EmailField(onChanged: cubit.emailChanged, error: emailError),
                   const SizedBox(height: AppSpacing.lg),
-                  AppTextField(
-                    label: l10n.authPasswordLabel,
-                    hint: l10n.authPasswordHint(minPasswordLength),
+                  PasswordField(
                     onChanged: cubit.passwordChanged,
-                    errorText: passwordError == null
-                        ? null
-                        : l10n.passwordErrorText(passwordError, isNew: true),
-                    isObscured: true,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.newPassword],
+                    error: passwordError,
+                    isNew: true,
                   ),
                 ],
               ),
