@@ -10,18 +10,14 @@ import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
 import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
-import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
-import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
-import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
-import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/l10n/l10n.dart';
-import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/library/domain/deletion_plan.dart';
 import 'package:pushit/features/library/presentation/cubit/delete_confirm_cubit.dart';
+import 'package:pushit/features/library/presentation/widgets/post_load_view.dart';
 
 /// F6: Delete everywhere, the confirmation.
 class DeleteConfirmView extends StatelessWidget {
@@ -34,18 +30,13 @@ class DeleteConfirmView extends StatelessWidget {
     return Scaffold(
       backgroundColor: context.colors.bg,
       appBar: AppTopBar(title: context.l10n.libraryDetailDelete),
-      body: switch (state.status) {
-        ViewStatus.failure when state.failure is NotFoundFailure =>
-          EmptyStateView(
-            icon: LucideIcons.fileX,
-            title: context.l10n.libraryDetailNotFound,
-          ),
-        ViewStatus.failure => ErrorStateView(
-          onRetry: context.read<DeleteConfirmCubit>().started,
-        ),
-        ViewStatus.ready when post != null => _Content(post: post),
-        _ => const SkeletonList(rowCount: 3),
-      },
+      body: PostLoadView(
+        status: state.status,
+        failure: state.failure,
+        onRetry: context.read<DeleteConfirmCubit>().started,
+        skeletonRows: 3,
+        content: post == null ? null : _Content(post: post),
+      ),
     );
   }
 }

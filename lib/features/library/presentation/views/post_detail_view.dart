@@ -12,20 +12,16 @@ import 'package:pushit/core/design_system/widgets/app_bottom_sheet.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
 import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
-import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
-import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
-import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
-import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/l10n/l10n.dart';
-import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/accounts/accounts.dart';
 import 'package:pushit/features/library/presentation/cubit/post_detail_cubit.dart';
 import 'package:pushit/features/library/presentation/widgets/post_detail_header.dart';
 import 'package:pushit/features/library/presentation/widgets/post_failure_card.dart';
 import 'package:pushit/features/library/presentation/widgets/post_labels.dart';
+import 'package:pushit/features/library/presentation/widgets/post_load_view.dart';
 import 'package:pushit/features/library/presentation/widgets/post_stats_row.dart';
 import 'package:pushit/features/library/presentation/widgets/post_targets_card.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -113,22 +109,19 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<PostDetailCubit>().state;
     final post = state.post;
-    return switch (state.status) {
-      ViewStatus.failure when state.failure is NotFoundFailure =>
-        EmptyStateView(
-          icon: LucideIcons.fileX,
-          title: context.l10n.libraryDetailNotFound,
-        ),
-      ViewStatus.failure => ErrorStateView(
-        onRetry: context.read<PostDetailCubit>().started,
-      ),
-      ViewStatus.ready when post != null => _Content(
-        post: post,
-        showsStatistics: state.showsStatistics,
-        busyPlatform: state.busyPlatform,
-      ),
-      _ => const SkeletonList(rowCount: 3),
-    };
+    return PostLoadView(
+      status: state.status,
+      failure: state.failure,
+      onRetry: context.read<PostDetailCubit>().started,
+      skeletonRows: 3,
+      content: post == null
+          ? null
+          : _Content(
+              post: post,
+              showsStatistics: state.showsStatistics,
+              busyPlatform: state.busyPlatform,
+            ),
+    );
   }
 }
 

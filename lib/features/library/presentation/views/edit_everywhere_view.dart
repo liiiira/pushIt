@@ -10,17 +10,13 @@ import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_text_field.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
 import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
-import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
-import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
-import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
-import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/l10n/l10n.dart';
-import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/library/domain/edit_plan.dart';
 import 'package:pushit/features/library/presentation/cubit/edit_everywhere_cubit.dart';
+import 'package:pushit/features/library/presentation/widgets/post_load_view.dart';
 
 /// F5: Edit everywhere.
 class EditEverywhereView extends StatelessWidget {
@@ -71,18 +67,13 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<EditEverywhereCubit>().state;
-    return switch (state.status) {
-      ViewStatus.failure when state.failure is NotFoundFailure =>
-        EmptyStateView(
-          icon: LucideIcons.fileX,
-          title: context.l10n.libraryDetailNotFound,
-        ),
-      ViewStatus.failure => ErrorStateView(
-        onRetry: context.read<EditEverywhereCubit>().started,
-      ),
-      ViewStatus.ready => const _Form(),
-      _ => const SkeletonList(rowCount: 2),
-    };
+    return PostLoadView(
+      status: state.status,
+      failure: state.failure,
+      onRetry: context.read<EditEverywhereCubit>().started,
+      skeletonRows: 2,
+      content: const _Form(),
+    );
   }
 }
 
