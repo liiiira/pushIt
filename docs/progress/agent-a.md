@@ -230,7 +230,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - A medium-depth code review of A's paths found these, each fixed after a failing test:
   - **C4:** a failed Reconnect said "Could not disconnect". The state now records `failedAction`, and the snackbar names the action that failed.
   - **H4:** a failed save put back the whole snapshot from before it, undoing switches changed and saved meanwhile. Now only that switch goes back.
-    - The repository still saves whole objects, so with overlapping saves the last one to land wins.
+    - #76 makes the saves run one at a time, so the repository also ends up with what the screen shows.
   - **13 catch blocks:**
     - They caught only `AppFailure`, so any other error left a screen stuck: `buying`, `isSending` or `isSubmitting` stayed set.
     - They now use `on Object catch` with `AppFailure.from`, as B's cubits and CONVENTIONS §2 do.
@@ -239,3 +239,9 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - **Left as known nits:**
   - A failed onboarding or theme preference write is not caught. SharedPreferences writes are not expected to fail.
   - Home's minute ticks are not aligned to whole minutes, so a just-passed post can read "in 1 min" for up to a minute.
+2026-11-29 · #76 · fix(settings): H4 saves one at a time (#60) · Decisions:
+- Rolling back only the failed switch (#75) still left the repository out of step: an overlapping whole-object save could land with the stale value.
+  - Saves now run one at a time, chained on the previous save.
+  - Each one sends `state.preferences` as it goes out.
+  - The test checks that the last saved value equals what the screen shows.
+- Footer spacing: the PDF frame's gesture inset is about 20 dp, measured from B1, where the 40 dp create button sits centred in the 64 dp nav, 31.7 dp above the frame's edge. H6's button therefore sits about 12 dp above the inset, so `BottomActionBar`'s `md` (16) is the closest token, and `xl` (24) would be 12 dp off.
