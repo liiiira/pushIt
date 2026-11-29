@@ -54,6 +54,16 @@ void main() {
   );
 
   blocTest<AssistedCubit, AssistedState>(
+    'started loads the post once and ignores later updates',
+    setUp: () => when(() => posts.watchPost('p1')).thenAnswer(
+      (_) => Stream.fromIterable([_post, _post.copyWith(caption: 'Later.')]),
+    ),
+    build: build,
+    act: (cubit) => cubit.started(),
+    expect: () => [const AssistedState(status: ViewStatus.loading), ready],
+  );
+
+  blocTest<AssistedCubit, AssistedState>(
     'an unknown platform cannot be helped with',
     build: () => build(platform: null),
     act: (cubit) => cubit.started(),

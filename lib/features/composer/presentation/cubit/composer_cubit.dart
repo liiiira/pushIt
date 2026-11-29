@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/domain/composer_rules.dart';
@@ -12,7 +13,8 @@ part 'composer_state.dart';
 ///
 /// Provided by the composer shell route, so it lives while any
 /// `/compose/*` screen is open.
-class ComposerCubit extends Cubit<ComposerState> {
+class ComposerCubit extends Cubit<ComposerState>
+    with CubitSubscriptions<ComposerState> {
   new({
     required this._media,
     required this._posts,
@@ -25,30 +27,24 @@ class ComposerCubit extends Cubit<ComposerState> {
   final AccountsRepository _accounts;
   final SubscriptionRepository _subscription;
   StreamSubscription<UploadProgress>? _upload;
-  final List<StreamSubscription<Object?>> _watches = [];
 
   /// Follows the connected accounts and the plan.
   void started() {
-    _watches
-      ..add(
-        _accounts.watchAccounts().listen(
-          (accounts) => _emitWithDefaults(state.copyWith(accounts: accounts)),
-          onError: (Object _) {},
-        ),
-      )
-      ..add(
-        _subscription.watchSubscription().listen(
-          (subscription) =>
-              _emitWithDefaults(state.copyWith(plan: subscription.plan)),
-          onError: (Object _) {},
-        ),
-      )
-      ..add(
-        _subscription.watchUsage().listen(
-          (usage) => emit(state.copyWith(usage: usage)),
-          onError: (Object _) {},
-        ),
-      );
+    addSubscriptions([
+      _accounts.watchAccounts().listen(
+        (accounts) => _emitWithDefaults(state.copyWith(accounts: accounts)),
+        onError: (Object _) {},
+      ),
+      _subscription.watchSubscription().listen(
+        (subscription) =>
+            _emitWithDefaults(state.copyWith(plan: subscription.plan)),
+        onError: (Object _) {},
+      ),
+      _subscription.watchUsage().listen(
+        (usage) => emit(state.copyWith(usage: usage)),
+        onError: (Object _) {},
+      ),
+    ]);
   }
 
   /// Uploads [item] and keeps the video once uploaded (D1 → D2).
@@ -284,9 +280,6 @@ class ComposerCubit extends Cubit<ComposerState> {
       unawaited(_media.cancel());
     }
     await _upload?.cancel();
-    for (final watch in _watches) {
-      await watch.cancel();
-    }
     await super.close();
   }
 }

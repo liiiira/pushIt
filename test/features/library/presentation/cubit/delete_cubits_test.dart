@@ -61,10 +61,10 @@ void main() {
 
   group('DeleteConfirmCubit', () {
     blocTest<DeleteConfirmCubit, DeleteConfirmState>(
-      'loads the post once',
-      setUp: () =>
-          when(() => posts.watchPost('p1'))
-              .thenAnswer((_) => Stream.value(_post)),
+      'loads the post once and ignores later updates',
+      setUp: () => when(() => posts.watchPost('p1')).thenAnswer(
+        (_) => Stream.fromIterable([_post, _post.copyWith(caption: 'Later.')]),
+      ),
       build: () => DeleteConfirmCubit(postId: 'p1', posts: posts),
       act: (cubit) => cubit.started(),
       expect: () => [
