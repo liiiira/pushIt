@@ -1116,16 +1116,6 @@
       }
     }
   },
-  "commonPlaceholderBody": "Screen {screenId} is coming soon.",
-  "@commonPlaceholderBody": {
-    "description": "Temporary body of a route whose screen is not built yet.",
-    "placeholders": {
-      "screenId": {
-        "type": "String",
-        "example": "F1"
-      }
-    }
-  },
   "commonPlanFree": "Free",
   "@commonPlanFree": {
     "description": "Plan name."

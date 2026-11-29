@@ -56,8 +56,7 @@ lib/
       tokens/                          app_colors.dart (ThemeExtension), app_typography.dart (ThemeExtension),
                                        app_spacing.dart, app_radii.dart, app_sizes.dart, app_durations.dart
       theme/app_theme.dart             AppTheme.light(), AppTheme.dark(); context.colors, context.textStyles
-      widgets/                         shared widgets (see "Shared widgets" below);
-                                       placeholder_page.dart until every screen is built
+      widgets/                         shared widgets (see "Shared widgets" below)
   domain/                              (B) pure Dart
     entities/   enums/   repositories/   rules/
   data/                                (B)
