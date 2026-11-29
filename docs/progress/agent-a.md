@@ -198,3 +198,9 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - The launcher icon is still Flutter's default. The repo and the docs have no pushIt app icon, so it waits for a design asset.
 2026-11-29 · #61 · refactor(core): AppFailure.from (#60, A1) · Decisions:
 - `AppFailure.from(error)` replaces the `error is AppFailure ? error : UnknownFailure(error)` ternary. A's 4 cubits use it; #60 asks B to switch its 13.
+2026-11-29 · #63 · refactor(design): BottomActionBar (#60, A2) · Decisions:
+- `BottomActionBar` is the footer that holds a page's actions. It wraps its content in `SafeArea(top: false)` with padding: screen margin on both sides, `xs` above and `md` below, above the gesture inset. It is in the gallery.
+- B's 12 views used this spacing. A's 3 pages (C4, H5, H6) used `xl` below, outside the safe area, and now use the bar, so they sit 8 dp lower.
+  - The PDF backs `md`: H6's button ends about 32 dp above the frame's bottom edge, gesture handle included.
+- The scrolling body above the footer is not part of the bar, because that would make it a page scaffold.
+- `docs/ARCHITECTURE.md` now lists `held_navigation`, `app_info`, `dev_tools`, `formatters`, the shared l10n helpers, `AppControlTile` and `InlineError`. It no longer says that routes start as `PlaceholderPage`.

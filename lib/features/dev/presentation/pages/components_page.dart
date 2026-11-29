@@ -16,6 +16,7 @@ import 'package:pushit/core/design_system/widgets/app_segmented_control.dart';
 import 'package:pushit/core/design_system/widgets/app_switch.dart';
 import 'package:pushit/core/design_system/widgets/app_text_field.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/initials_avatar.dart';
@@ -248,6 +249,12 @@ class _TopBarsSection extends StatelessWidget {
               label: l10n.commonNavAccounts,
             ),
           ],
+        ),
+        BottomActionBar(
+          child: PrimaryButton(
+            label: l10n.devComponentsSampleLabel,
+            onPressed: () {},
+          ),
         ),
       ],
     );

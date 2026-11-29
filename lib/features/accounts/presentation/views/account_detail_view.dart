@@ -9,6 +9,7 @@ import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_dialog.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
+import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
@@ -166,62 +167,53 @@ class _Detail extends StatelessWidget {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenMargin,
-            AppSpacing.xs,
-            AppSpacing.screenMargin,
-            AppSpacing.xl,
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SecondaryButton(
-                  label: l10n.accountsReconnectPrimary,
-                  onPressed: () async {
-                    final state = cubit.state;
-                    final shouldReconnect =
-                        !canReconnect(account) ||
-                        await showReconnectDialog(
-                          context: context,
-                          account: account,
-                          risk: state.risk,
-                        );
-                    if (shouldReconnect) await cubit.reconnectTapped();
-                  },
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                TextActionButton(
-                  label: l10n.accountsDisconnect,
-                  onPressed: () async {
-                    final shouldDisconnect = await showAppDialog<bool>(
-                      context: context,
-                      title: l10n.accountsDisconnectTitle(platform),
-                      message: l10n.accountsDisconnectMessage(
-                        accountDisplayName(account),
+        BottomActionBar(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SecondaryButton(
+                label: l10n.accountsReconnectPrimary,
+                onPressed: () async {
+                  final state = cubit.state;
+                  final shouldReconnect =
+                      !canReconnect(account) ||
+                      await showReconnectDialog(
+                        context: context,
+                        account: account,
+                        risk: state.risk,
+                      );
+                  if (shouldReconnect) await cubit.reconnectTapped();
+                },
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              TextActionButton(
+                label: l10n.accountsDisconnect,
+                onPressed: () async {
+                  final shouldDisconnect = await showAppDialog<bool>(
+                    context: context,
+                    title: l10n.accountsDisconnectTitle(platform),
+                    message: l10n.accountsDisconnectMessage(
+                      accountDisplayName(account),
+                    ),
+                    actions: [
+                      AppDialogAction(
+                        label: l10n.accountsDisconnect,
+                        value: true,
                       ),
-                      actions: [
-                        AppDialogAction(
-                          label: l10n.accountsDisconnect,
-                          value: true,
-                        ),
-                        AppDialogAction(
-                          label: l10n.accountsDisconnectKeep,
-                          value: false,
-                          kind: AppDialogActionKind.text,
-                        ),
-                      ],
-                    );
-                    if (shouldDisconnect ?? false) {
-                      await cubit.disconnectTapped();
-                    }
-                  },
-                ),
-              ],
-            ),
+                      AppDialogAction(
+                        label: l10n.accountsDisconnectKeep,
+                        value: false,
+                        kind: AppDialogActionKind.text,
+                      ),
+                    ],
+                  );
+                  if (shouldDisconnect ?? false) {
+                    await cubit.disconnectTapped();
+                  }
+                },
+              ),
+            ],
           ),
         ),
       ],
