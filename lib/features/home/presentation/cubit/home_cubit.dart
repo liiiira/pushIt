@@ -8,33 +8,31 @@ import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/home/domain/build_dashboard.dart';
+import 'package:pushit/features/home/domain/minute_ticks.dart';
 
 part 'home_state.dart';
 
 /// B1, B2: the dashboard from the posts, accounts and plan, kept up to date
 /// as they change and as time passes.
 class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
-  /// [ticks] fires once a minute, to count down (tests pass their own).
+  /// `ticks` fires on every whole minute, to count down (tests pass their
+  /// own).
   new({
     required this._posts,
     required this._accounts,
     required this._subscription,
     required this._auth,
     required this._clock,
-    Stream<void> Function()? ticks,
+    this._ticks,
     this._build = const BuildDashboard(),
-  }) : _ticks = ticks ?? _everyMinute,
-       super(const HomeState());
-
-  static Stream<void> _everyMinute() =>
-      Stream<void>.periodic(const Duration(minutes: 1));
+  }) : super(const HomeState());
 
   final PostsRepository _posts;
   final AccountsRepository _accounts;
   final SubscriptionRepository _subscription;
   final AuthRepository _auth;
   final Clock _clock;
-  final Stream<void> Function() _ticks;
+  final Stream<void> Function()? _ticks;
   final BuildDashboard _build;
 
   StreamSubscription<User?>? _user;
@@ -45,6 +43,8 @@ class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
   void started() {
     _user = _auth.watchUser().listen(
       (user) => emit(state.copyWith(userName: () => user?.name)),
+      // Without a user, Home simply shows no name.
+      onError: (Object _) {},
     );
     _listen();
   }
@@ -56,7 +56,8 @@ class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
   Future<void> reconnectTapped(ConnectedAccount account) async {
     try {
       await _accounts.reconnect(account.id);
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(actionFailure: () => failure));
       emit(state.copyWith(actionFailure: () => null));
@@ -82,7 +83,7 @@ class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
         _plan = subscription.plan;
         _publish();
       }, onError: _failed),
-      _ticks().listen((_) => _publish()),
+      (_ticks?.call() ?? minuteTicks(_clock.now)).listen((_) => _publish()),
     ]);
   }
 

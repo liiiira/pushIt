@@ -34,7 +34,8 @@ class FeedbackCubit extends Cubit<FeedbackState> {
       );
       if (isClosed) return;
       emit(state.copyWith(isSending: false, isSent: true));
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(isSending: false, failure: () => failure));
     }

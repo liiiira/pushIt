@@ -218,3 +218,34 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-11-29 · #69 · refactor(design): AppSpacing.pageBody (#60) · Decisions:
 - 16 scrolling page bodies (6 of A's, 10 of B's) spelled out `EdgeInsets.fromLTRB(screenMargin, md, screenMargin, xl)`. `AppSpacing.pageBody` names it. A's 6 use it, and #60 lists B's 10.
 - `DESIGN_TOKENS.md` describes it and `BottomActionBar`. The other padding combinations appear too rarely to name.
+2026-11-29 · #70 · refactor(design): remove PlaceholderPage (#60, A3) · Decisions:
+- No route has used `PlaceholderPage` since #47. Now that B's sweep has stopped checking for it (#62), the widget, its test and the `commonPlaceholderBody` key are gone.
+- The router test still checks every path. Its placeholder branch is gone, along with A's QA sweep check and the line about it in `docs/ARCHITECTURE.md`.
+2026-11-29 · #73 · docs(domain): match lib/domain (#60) · Decisions:
+- A check of `docs/DOMAIN.md` against `lib/domain` found the 11 repositories and every entity's fields in step, with three exceptions, now fixed:
+  - `ConnectedAccount.signInExpiresAt` is nullable.
+  - `PostTarget.accountId` and `PostTarget.scheduledAt` are nullable.
+  - The `TargetFailureReason` enum was missing.
+2026-11-29 · #75 · fix: review findings in A's features (#60) · Decisions:
+- A medium-depth code review of A's paths found these, each fixed after a failing test:
+  - **C4:** a failed Reconnect said "Could not disconnect". The state now records `failedAction`, and the snackbar names the action that failed.
+  - **H4:** a failed save put back the whole snapshot from before it, undoing switches changed and saved meanwhile. Now only that switch goes back.
+    - #76 makes the saves run one at a time, so the repository also ends up with what the screen shows.
+  - **13 catch blocks:**
+    - They caught only `AppFailure`, so any other error left a screen stuck: `buying`, `isSending` or `isSubmitting` stayed set.
+    - They now use `on Object catch` with `AppFailure.from`, as B's cubits and CONVENTIONS §2 do.
+  - **Home, H1 and A7:** their `watchUser()` listeners had no `onError`. An error on that stream now leaves the name empty.
+- **Checked, but not reproducible with the fakes:** C4 flashing "account gone" while disconnecting. The disconnect completes before the stream drops the account. A test now guards it.
+- **Left as known nits:**
+  - A failed onboarding or theme preference write is not caught. SharedPreferences writes are not expected to fail.
+  - Home's minute ticks were not aligned to whole minutes. #77 fixes this.
+2026-11-29 · #76 · fix(settings): H4 saves one at a time (#60) · Decisions:
+- Rolling back only the failed switch (#75) still left the repository out of step: an overlapping whole-object save could land with the stale value.
+  - Saves now run one at a time, chained on the previous save.
+  - Each one sends `state.preferences` as it goes out.
+  - The test checks that the last saved value equals what the screen shows.
+- Footer spacing: the PDF frame's gesture inset is about 20 dp, measured from B1, where the 40 dp create button sits centred in the 64 dp nav, 31.7 dp above the frame's edge. H6's button therefore sits about 12 dp above the inset, so `BottomActionBar`'s `md` (16) is the closest token, and `xl` (24) would be 12 dp off.
+2026-11-29 · #77 · fix(home): count down on whole minutes (#60) · Decisions:
+- Home's countdown ticked every 60 s from whenever the cubit started, so a post whose minute had passed could still read "in 1 min" for up to a minute.
+- `minuteTicks(clock.now)` (`home/domain/minute_ticks.dart`) now fires on each whole minute. It re-aligns after every tick, and its `Timer` stops when the listener cancels, so widget tests leave no timer pending.
+- Tests can still pass their own ticks.

@@ -7,7 +7,8 @@ Future<AppFailure?> attemptAuth(Future<void> Function() call) async {
   try {
     await call();
     return null;
-  } on AppFailure catch (failure) {
+  } on Object catch (error) {
+    final failure = AppFailure.from(error);
     return failure;
   }
 }

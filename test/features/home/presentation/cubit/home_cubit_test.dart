@@ -112,6 +112,16 @@ void main() {
     await pumpEventQueue();
   }
 
+  test('survives an error on the user stream, with no name', () async {
+    when(auth.watchUser)
+        .thenAnswer((_) => Stream.error(const NetworkFailure()));
+    final cubit = build()..started();
+    addTearDown(cubit.close);
+    await pumpEventQueue();
+
+    expect(cubit.state.userName, isNull);
+  });
+
   test('loads until posts, accounts and plan have all arrived', () async {
     final cubit = build()..started();
     addTearDown(cubit.close);

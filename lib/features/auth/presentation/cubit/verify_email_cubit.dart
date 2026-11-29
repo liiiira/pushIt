@@ -29,6 +29,8 @@ class VerifyEmailCubit extends Cubit<VerifyEmailState> {
   void started() {
     _user = _auth.watchUser().listen(
       (user) => emit(state.copyWith(email: () => user?.email)),
+      // Without a user, A7 simply shows no address.
+      onError: (Object _) {},
     );
     _startCountdown();
   }

@@ -38,9 +38,12 @@ class AccountDetailView extends StatelessWidget {
               previous.actionFailure != current.actionFailure),
       listener: (context, state) {
         if (state.isDisconnected) return context.pop();
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.accountsDisconnectFailed)));
+        final message = switch (state.failedAction) {
+          AccountAction.reconnect => l10n.accountsReconnectFailed,
+          AccountAction.disconnect || null => l10n.accountsDisconnectFailed,
+        };
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       },
       child: BlocBuilder<AccountDetailCubit, AccountDetailState>(
         builder: (context, state) {

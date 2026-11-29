@@ -22,21 +22,37 @@ class NotificationSettingsCubit extends Cubit<NotificationSettingsState> {
   /// I3: loads the switches again.
   Future<void> reloadTapped() => _load();
 
-  /// Shows the change at once, and puts it back if saving fails.
-  Future<void> toggled(
-    NotificationSetting setting, {
-    required bool isOn,
-  }) async {
-    final before = state.preferences;
-    if (before == null) return;
-    final after = before.withValue(setting, isOn: isOn);
-    emit(state.copyWith(preferences: () => after));
+  /// The saves in flight, one after another.
+  Future<void> _saving = Future<void>.value();
+
+  /// Shows the change at once and saves it. Saves run one at a time and
+  /// each sends what the screen shows when it goes out, so a failed save
+  /// puts back only its own switch and the repository ends up with what the
+  /// screen shows.
+  Future<void> toggled(NotificationSetting setting, {required bool isOn}) {
+    final preferences = state.preferences;
+    if (preferences == null) return _saving;
+    emit(
+      state.copyWith(
+        preferences: () => preferences.withValue(setting, isOn: isOn),
+      ),
+    );
+    return _saving = _saving.then((_) => _save(setting, isOn: isOn));
+  }
+
+  Future<void> _save(NotificationSetting setting, {required bool isOn}) async {
+    final preferences = state.preferences;
+    if (isClosed || preferences == null) return;
     try {
-      await _settings.save(after);
-    } on AppFailure catch (failure) {
+      await _settings.save(preferences);
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(
-        state.copyWith(preferences: () => before, actionFailure: () => failure),
+        state.copyWith(
+          preferences: () => state.preferences?.withValue(setting, isOn: !isOn),
+          actionFailure: () => failure,
+        ),
       );
       emit(state.copyWith(actionFailure: () => null));
     }
@@ -53,7 +69,8 @@ class NotificationSettingsCubit extends Cubit<NotificationSettingsState> {
           preferences: () => preferences,
         ),
       );
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return;
       emit(state.copyWith(status: ViewStatus.failure, failure: () => failure));
     }

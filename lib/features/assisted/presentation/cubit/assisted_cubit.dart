@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
@@ -10,7 +11,8 @@ import 'package:pushit/features/assisted/presentation/pages/assisted_entry.dart'
 part 'assisted_state.dart';
 
 /// G2 (post on an assisted platform) and G3 (delete there).
-class AssistedCubit extends Cubit<AssistedState> {
+class AssistedCubit extends Cubit<AssistedState>
+    with CubitSubscriptions<AssistedState> {
   new({
     required this._postId,
     required this._platform,
@@ -34,7 +36,6 @@ class AssistedCubit extends Cubit<AssistedState> {
   final PlatformId? _platform;
   final AssistedMode _mode;
   final PostsRepository _posts;
-  StreamSubscription<Post>? _subscription;
 
   AssistedMode get mode => _mode;
 
@@ -49,23 +50,27 @@ class AssistedCubit extends Cubit<AssistedState> {
       return;
     }
     emit(state.copyWith(status: ViewStatus.loading));
-    _subscription = _posts
-        .watchPost(_postId)
-        .listen(
-          (post) {
-            unawaited(_subscription?.cancel());
-            emit(state.copyWith(status: ViewStatus.ready, post: () => post));
-          },
-          onError: (Object error) {
-            unawaited(_subscription?.cancel());
-            emit(
-              state.copyWith(
-                status: ViewStatus.failure,
-                failure: () => AppFailure.from(error),
-              ),
-            );
-          },
-        );
+    addSubscriptions([
+      _posts
+          .watchPost(_postId)
+          .take(1)
+          .listen(
+            (post) => emit(
+              state.copyWith(status: ViewStatus.ready, post: () => post),
+            ),
+            onError: (Object error) {
+              // Stop at the first error too. Not `cancelOnError`: it waits
+              // for the cancel future before reporting the error.
+              cancelSubscriptions();
+              emit(
+                state.copyWith(
+                  status: ViewStatus.failure,
+                  failure: () => AppFailure.from(error),
+                ),
+              );
+            },
+          ),
+    ]);
   }
 
   /// The view copied the caption (G2) and opened the platform: those
@@ -113,11 +118,5 @@ class AssistedCubit extends Cubit<AssistedState> {
     } on Object catch (error) {
       emit(state.copyWith(actionFailure: () => AppFailure.from(error)));
     }
-  }
-
-  @override
-  Future<void> close() async {
-    await _subscription?.cancel();
-    await super.close();
   }
 }

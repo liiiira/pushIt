@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
@@ -11,31 +12,33 @@ import 'package:pushit/features/calendar/domain/calendar_rules.dart';
 part 'calendar_state.dart';
 
 /// E1–E4: posts by day and by week, with reschedule and cancel.
-class CalendarCubit extends Cubit<CalendarState> {
+class CalendarCubit extends Cubit<CalendarState>
+    with CubitSubscriptions<CalendarState> {
   new({required this._posts, required Clock clock})
     : super(CalendarState(selectedDay: dateOnly(clock.now())));
 
   final PostsRepository _posts;
-  StreamSubscription<List<Post>>? _subscription;
 
   void started() {
     emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
-    unawaited(_subscription?.cancel());
-    _subscription = _posts.watchPosts().listen(
-      (posts) => emit(
-        state.copyWith(
-          status: ViewStatus.ready,
-          posts: posts.where((p) => !p.isDraft).toList(),
-          failure: () => null,
+    cancelSubscriptions();
+    addSubscriptions([
+      _posts.watchPosts().listen(
+        (posts) => emit(
+          state.copyWith(
+            status: ViewStatus.ready,
+            posts: posts.where((p) => !p.isDraft).toList(),
+            failure: () => null,
+          ),
+        ),
+        onError: (Object error) => emit(
+          state.copyWith(
+            status: ViewStatus.failure,
+            failure: () => AppFailure.from(error),
+          ),
         ),
       ),
-      onError: (Object error) => emit(
-        state.copyWith(
-          status: ViewStatus.failure,
-          failure: () => AppFailure.from(error),
-        ),
-      ),
-    );
+    ]);
   }
 
   /// Shows [day] in Day mode (E1, or E3 when empty).
@@ -57,11 +60,5 @@ class CalendarCubit extends Cubit<CalendarState> {
     } on Object catch (error) {
       emit(state.copyWith(actionFailure: () => AppFailure.from(error)));
     }
-  }
-
-  @override
-  Future<void> close() async {
-    await _subscription?.cancel();
-    await super.close();
   }
 }

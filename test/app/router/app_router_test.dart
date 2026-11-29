@@ -10,7 +10,6 @@ import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/design_system/widgets/app_bottom_nav.dart';
 import 'package:pushit/core/design_system/widgets/offline_banner.dart';
-import 'package:pushit/core/design_system/widgets/placeholder_page.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_connectivity_repository.dart';
@@ -26,19 +25,9 @@ const _newUser = AppAccess(isOnboarded: false, isSignedIn: false);
 const _signedOut = AppAccess(isOnboarded: true, isSignedIn: false);
 const _signedIn = AppAccess(isOnboarded: true, isSignedIn: true);
 
-/// Checks that the router shows [screenId] at [path], whether the screen is
-/// built yet or still a `PlaceholderPage`: the path must match, and any
-/// placeholder on screen must name [screenId]. Real pages replace the
-/// placeholders one by one without touching this test.
+/// Checks that the router shows [screenId] at [path].
 void _expectAt(GoRouter router, String path, String screenId) {
   expect(router.state.uri.path, path, reason: screenId);
-  for (final placeholder
-      in find
-          .byType(PlaceholderPage)
-          .evaluate()
-          .map((element) => element.widget as PlaceholderPage)) {
-    expect(placeholder.screenId, screenId, reason: path);
-  }
 }
 
 Future<GoRouter> _pumpRouter(

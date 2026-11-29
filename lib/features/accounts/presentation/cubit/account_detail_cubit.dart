@@ -51,23 +51,31 @@ class AccountDetailCubit extends Cubit<AccountDetailState>
     ]);
   }
 
-  Future<void> reconnectTapped() => _act(_accounts.reconnect);
+  Future<void> reconnectTapped() =>
+      _act(AccountAction.reconnect, _accounts.reconnect);
 
   /// The view leaves once [AccountDetailState.isDisconnected].
   Future<void> disconnectTapped() async {
-    if (await _act(_accounts.disconnect) && !isClosed) {
+    if (await _act(AccountAction.disconnect, _accounts.disconnect) &&
+        !isClosed) {
       emit(state.copyWith(isDisconnected: true));
     }
   }
 
-  Future<bool> _act(Future<void> Function(String accountId) action) async {
+  Future<bool> _act(
+    AccountAction kind,
+    Future<void> Function(String accountId) action,
+  ) async {
     try {
       await action(_accountId);
       return true;
-    } on AppFailure catch (failure) {
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
       if (isClosed) return false;
-      emit(state.copyWith(actionFailure: () => failure));
-      emit(state.copyWith(actionFailure: () => null));
+      emit(
+        state.copyWith(actionFailure: () => failure, failedAction: () => kind),
+      );
+      emit(state.copyWith(actionFailure: () => null, failedAction: () => null));
       return false;
     }
   }
