@@ -12,7 +12,6 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_button_size.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_text_field.dart';
-import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
 import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
@@ -25,8 +24,8 @@ import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/domain/composer_rules.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
-import 'package:pushit/features/composer/presentation/widgets/close_composer.dart';
 import 'package:pushit/features/composer/presentation/widgets/composer_labels.dart';
+import 'package:pushit/features/composer/presentation/widgets/new_post_top_bar.dart';
 import 'package:pushit/features/composer/presentation/widgets/schedule_sheet.dart';
 
 /// D4: the composer.
@@ -41,10 +40,7 @@ class ComposerView extends StatelessWidget {
     );
     return Scaffold(
       backgroundColor: context.colors.bg,
-      appBar: AppTopBar(
-        title: l10n.composerNewPost,
-        leading: AppTopBarLeading.close,
-        onLeadingPressed: () => unawaited(closeComposerSaving(context)),
+      appBar: NewPostTopBar(
         trailing: TextActionButton(
           label: l10n.composerDraftsButton,
           size: AppButtonSize.small,

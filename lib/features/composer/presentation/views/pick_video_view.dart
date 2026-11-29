@@ -9,7 +9,6 @@ import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_segmented_control.dart';
-import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
 import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
@@ -23,9 +22,9 @@ import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
 import 'package:pushit/features/composer/presentation/cubit/drafts_cubit.dart';
 import 'package:pushit/features/composer/presentation/cubit/pick_video_cubit.dart';
-import 'package:pushit/features/composer/presentation/widgets/close_composer.dart';
 import 'package:pushit/features/composer/presentation/widgets/composer_labels.dart';
 import 'package:pushit/features/composer/presentation/widgets/drafts_list.dart';
+import 'package:pushit/features/composer/presentation/widgets/new_post_top_bar.dart';
 
 /// D1: Pick video, with the Gallery and Drafts tabs.
 class PickVideoView extends StatelessWidget {
@@ -41,11 +40,7 @@ class PickVideoView extends StatelessWidget {
     final selected = pick.selected;
     return Scaffold(
       backgroundColor: context.colors.bg,
-      appBar: AppTopBar(
-        title: l10n.composerNewPost,
-        leading: AppTopBarLeading.close,
-        onLeadingPressed: () => unawaited(closeComposerSaving(context)),
-      ),
+      appBar: const NewPostTopBar(),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
