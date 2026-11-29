@@ -42,8 +42,7 @@ class EditEverywhereCubit extends Cubit<EditEverywhereState> {
             emit(
               state.copyWith(
                 status: ViewStatus.failure,
-                failure: () =>
-                    error is AppFailure ? error : UnknownFailure(error),
+                failure: () => AppFailure.from(error),
               ),
             );
           },
@@ -69,8 +68,7 @@ class EditEverywhereCubit extends Cubit<EditEverywhereState> {
       emit(
         state.copyWith(
           isSubmitting: false,
-          actionFailure: () =>
-              error is AppFailure ? error : UnknownFailure(error),
+          actionFailure: () => AppFailure.from(error),
         ),
       );
     }

@@ -36,7 +36,7 @@ class CaptionVariantsCubit extends Cubit<CaptionVariantsState> {
       emit(
         state.copyWith(
           status: ViewStatus.failure,
-          failure: () => error is AppFailure ? error : UnknownFailure(error),
+          failure: () => AppFailure.from(error),
         ),
       );
     }

@@ -32,7 +32,7 @@ class CalendarCubit extends Cubit<CalendarState> {
       onError: (Object error) => emit(
         state.copyWith(
           status: ViewStatus.failure,
-          failure: () => error is AppFailure ? error : UnknownFailure(error),
+          failure: () => AppFailure.from(error),
         ),
       ),
     );
@@ -55,12 +55,7 @@ class CalendarCubit extends Cubit<CalendarState> {
     try {
       await action();
     } on Object catch (error) {
-      emit(
-        state.copyWith(
-          actionFailure: () =>
-              error is AppFailure ? error : UnknownFailure(error),
-        ),
-      );
+      emit(state.copyWith(actionFailure: () => AppFailure.from(error)));
     }
   }
 

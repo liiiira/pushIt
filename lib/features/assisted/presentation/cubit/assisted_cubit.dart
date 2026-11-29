@@ -61,8 +61,7 @@ class AssistedCubit extends Cubit<AssistedState> {
             emit(
               state.copyWith(
                 status: ViewStatus.failure,
-                failure: () =>
-                    error is AppFailure ? error : UnknownFailure(error),
+                failure: () => AppFailure.from(error),
               ),
             );
           },
@@ -112,12 +111,7 @@ class AssistedCubit extends Cubit<AssistedState> {
       await action();
       emit(state.copyWith(outcome: outcome));
     } on Object catch (error) {
-      emit(
-        state.copyWith(
-          actionFailure: () =>
-              error is AppFailure ? error : UnknownFailure(error),
-        ),
-      );
+      emit(state.copyWith(actionFailure: () => AppFailure.from(error)));
     }
   }
 
