@@ -22,6 +22,11 @@ void main() {
     );
     expect(AppSpacing.screenMargin, 24);
     expect(AppSpacing.cardPadding, 16);
+    expect(
+      AppSpacing.pageBody,
+      const EdgeInsets.fromLTRB(24, 16, 24, 24),
+      reason: 'screen margin at the sides, md under the top bar, xl at the end',
+    );
   });
 
   test('radii', () {

@@ -1,3 +1,5 @@
+import 'package:flutter/painting.dart';
+
 /// The spacing scale (docs/DESIGN_TOKENS.md), in dp.
 abstract final class AppSpacing {
   static const double xxs = 4;
@@ -14,4 +16,13 @@ abstract final class AppSpacing {
 
   /// Inner padding of cards.
   static const double cardPadding = md;
+
+  /// Padding of a page's scrolling body: the screen margin at the sides, `md`
+  /// under the top bar and `xl` after the last item.
+  static const EdgeInsets pageBody = EdgeInsets.fromLTRB(
+    screenMargin,
+    md,
+    screenMargin,
+    xl,
+  );
 }

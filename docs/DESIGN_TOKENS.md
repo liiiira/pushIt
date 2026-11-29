@@ -56,6 +56,8 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 - Screen horizontal margin: **24** (`xl`).
 - Gap between stacked sections: 20–32.
 - Card padding: 16.
+- A page's scrolling body: `AppSpacing.pageBody` (24 at the sides, 16 under the top bar, 24 after the last item).
+- A page's footer actions: `BottomActionBar` (24 at the sides, 8 above, 16 above the gesture inset).
 
 ## Radii (`AppRadii`)
 
