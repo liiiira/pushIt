@@ -145,3 +145,10 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - No logic left in widgets: `firstFailedTarget`, `totalsToShow`, `needsReconnect`, `isAssistedOn`, `EditEverywhereState.appliedCount`, and `platformOfIssue` for the two issue-to-platform switches.
 - `FakeConnectivityRepository.setOnline` is a test hook for A's router test, not the Developer menu's; its `// ignore:` stays while that test calls it.
 - Kept both `GalleryItem` (a file on the device) and `VideoAsset` (an uploaded video) though their fields match: an asset can come from another device (G2's fixture), so neither wraps the other, and they will diverge with a backend (local URI vs remote key).
+
+2026-11-29 · #79 · Debug pass (#60), A's #75 patterns on B's side · Decisions:
+- E4 names why reschedule or cancel failed: "Publishing has started…" only for a `ValidationFailure`, else "That did not work. Try again." (`calendarActionFailedOther`).
+- Eight cubit actions return once the cubit is closed (G2, E4, F3/F4, F5, D1, D11, the composer's schedule and close-save); leaving mid-action threw "Cannot emit new states after calling close".
+- No stale-snapshot rollback, `listen` without `onError`, stuck busy flag or uncancelled timer found in B's code.
+
+2026-11-29 · #80 · Review pass (#60): A's `AppSpacing.pageBody` (#69) replaces the page body padding copied in 10 B views. My side of #60 is done.

@@ -154,12 +154,7 @@ class _DayView extends StatelessWidget {
                   onAction: () => unawaited(context.push(RoutePaths.compose)),
                 )
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.screenMargin,
-                    AppSpacing.md,
-                    AppSpacing.screenMargin,
-                    AppSpacing.xl,
-                  ),
+                  padding: AppSpacing.pageBody,
                   children: [
                     Text(
                       l10n.calendarDayHeading(
