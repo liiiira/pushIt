@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
@@ -9,7 +10,8 @@ import 'package:pushit/domain/domain.dart';
 part 'post_detail_state.dart';
 
 /// F3–F4: one post, its platforms, statistics and retry.
-class PostDetailCubit extends Cubit<PostDetailState> {
+class PostDetailCubit extends Cubit<PostDetailState>
+    with CubitSubscriptions<PostDetailState> {
   new({
     required this._postId,
     required this._posts,
@@ -21,45 +23,39 @@ class PostDetailCubit extends Cubit<PostDetailState> {
   final PostsRepository _posts;
   final AccountsRepository _accounts;
   final SubscriptionRepository _subscription;
-  final List<StreamSubscription<Object?>> _subscriptions = [];
 
   void started() {
     emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
-    unawaited(_cancelSubscriptions());
-    _subscriptions
-      ..add(
-        _accounts.watchAccounts().listen(
-          (accounts) => emit(state.copyWith(accounts: accounts)),
-          onError: (Object _) {},
+    cancelSubscriptions();
+    addSubscriptions([
+      _accounts.watchAccounts().listen(
+        (accounts) => emit(state.copyWith(accounts: accounts)),
+        onError: (Object _) {},
+      ),
+      _subscription.watchSubscription().listen(
+        (subscription) => emit(
+          state.copyWith(showsStatistics: subscription.plan.hasStatistics),
         ),
-      )
-      ..add(
-        _subscription.watchSubscription().listen(
-          (subscription) => emit(
-            state.copyWith(showsStatistics: subscription.plan.hasStatistics),
-          ),
-          onError: (Object _) {},
-        ),
-      )
-      ..add(
-        _posts
-            .watchPost(_postId)
-            .listen(
-              (post) => emit(
-                state.copyWith(
-                  status: ViewStatus.ready,
-                  post: () => post,
-                  failure: () => null,
-                ),
-              ),
-              onError: (Object error) => emit(
-                state.copyWith(
-                  status: ViewStatus.failure,
-                  failure: () => AppFailure.from(error),
-                ),
+        onError: (Object _) {},
+      ),
+      _posts
+          .watchPost(_postId)
+          .listen(
+            (post) => emit(
+              state.copyWith(
+                status: ViewStatus.ready,
+                post: () => post,
+                failure: () => null,
               ),
             ),
-      );
+            onError: (Object error) => emit(
+              state.copyWith(
+                status: ViewStatus.failure,
+                failure: () => AppFailure.from(error),
+              ),
+            ),
+          ),
+    ]);
   }
 
   Future<void> retryTapped(PlatformId platform) =>
@@ -89,19 +85,5 @@ class PostDetailCubit extends Cubit<PostDetailState> {
         ),
       );
     }
-  }
-
-  Future<void> _cancelSubscriptions() async {
-    final active = [..._subscriptions];
-    _subscriptions.clear();
-    for (final subscription in active) {
-      await subscription.cancel();
-    }
-  }
-
-  @override
-  Future<void> close() async {
-    await _cancelSubscriptions();
-    await super.close();
   }
 }

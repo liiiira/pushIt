@@ -69,6 +69,19 @@ void main() {
   );
 
   blocTest<EditEverywhereCubit, EditEverywhereState>(
+    'a later update of the post does not overwrite the fields',
+    setUp: () => when(() => posts.watchPost('p1')).thenAnswer(
+      (_) => Stream.fromIterable([_post, _post.copyWith(caption: 'Later.')]),
+    ),
+    build: build,
+    act: (cubit) => cubit.started(),
+    expect: () => [
+      const EditEverywhereState(status: ViewStatus.loading),
+      ready,
+    ],
+  );
+
+  blocTest<EditEverywhereCubit, EditEverywhereState>(
     'a missing post is a failure',
     setUp: () =>
         when(() => posts.watchPost('p1'))
