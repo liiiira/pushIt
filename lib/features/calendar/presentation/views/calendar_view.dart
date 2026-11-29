@@ -40,8 +40,9 @@ class CalendarView extends StatelessWidget {
           current.actionFailure != null &&
           previous.actionFailure != current.actionFailure,
       listener: (context, state) {
+        final message = context.actionFailureLabel(state.actionFailure!);
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.calendarActionFailed)));
+            .showSnackBar(SnackBar(content: Text(message)));
         cubit.actionFailureShown();
       },
       child: Scaffold(

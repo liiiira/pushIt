@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/features/calendar/domain/calendar_rules.dart';
 import 'package:pushit/features/library/library.dart';
@@ -34,6 +35,12 @@ extension CalendarLabels on BuildContext {
     _format('d', week.first),
     _format('d MMM', week.last),
   );
+
+  /// Why E4's reschedule or cancel failed: refused once publishing has
+  /// started, or anything else.
+  String actionFailureLabel(AppFailure failure) => failure is ValidationFailure
+      ? l10n.calendarActionFailed
+      : l10n.calendarActionFailedOther;
 
   String entryLabel(EntrySummary summary) => switch (summary) {
     EntryPublished(:final platformCount) => l10n.calendarPublished(

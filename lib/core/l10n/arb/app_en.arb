@@ -901,6 +901,10 @@
   "@calendarActionFailed": {
     "description": "E4: reschedule or cancel was refused."
   },
+  "calendarActionFailedOther": "That did not work. Try again.",
+  "@calendarActionFailedOther": {
+    "description": "E4: reschedule or cancel failed for another reason than publishing having started."
+  },
   "calendarAssistedMany": "{count, plural, other{Assisted · {count} platforms}}",
   "@calendarAssistedMany": {
     "description": "E1 card: posted by the creator on several platforms.",

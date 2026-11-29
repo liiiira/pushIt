@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/fixtures/fixture_posts.dart';
@@ -136,6 +137,37 @@ void main() {
       verify(() => cubit.daySelected(DateTime(2026, 11, 10))).called(1);
       await tester.tap(find.text('Week'));
       verify(() => cubit.modeChanged(CalendarMode.week)).called(1);
+    });
+
+    testWidgets('a post that has started says it can no longer change', (
+      tester,
+    ) async {
+      whenListen(
+        cubit,
+        Stream.value(
+          _today.copyWith(actionFailure: () => const ValidationFailure()),
+        ),
+        initialState: _today,
+      );
+      await pump(tester, const CalendarView(), _today);
+      await tester.pump();
+      expect(
+        find.text('Publishing has started, so this post can no longer change.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('any other failure says it did not work', (tester) async {
+      whenListen(
+        cubit,
+        Stream.value(
+          _today.copyWith(actionFailure: () => const NetworkFailure()),
+        ),
+        initialState: _today,
+      );
+      await pump(tester, const CalendarView(), _today);
+      await tester.pump();
+      expect(find.text('That did not work. Try again.'), findsOneWidget);
     });
 
     testWidgets('cancelling asks first', (tester) async {
