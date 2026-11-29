@@ -211,7 +211,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
   - `close` waits for every cancellation.
 - It replaces the hand-written list, `_cancel` and `close` code in the accounts, account detail, activity, home and settings cubits. Home still cancels its long-lived user subscription itself.
 - Failure emission stays in each cubit, because it depends on that state's `copyWith`. #60 offers the mixin to B for `post_detail_cubit` and `composer_cubit`.
-2026-11-29 · #PR · refactor(auth): EmailField and PasswordField (#60) · Decisions:
+2026-11-29 · #68 · refactor(auth): EmailField and PasswordField (#60) · Decisions:
 - A5, A6 and A8 each built their email field, and A5 and A6 their password field, from the same `AppTextField` settings. `EmailField` and `PasswordField` in `auth/presentation/widgets/auth_fields.dart` now hold those settings: label, keyboard, autofill, error wording, and `isNew` for A6's hint and new-password autofill.
 - The widgets that `primary_button`, `secondary_button` and `text_action_button` share are already factored into `appButtonStyle` and `AppButtonLabel`. The remaining likeness is field declarations, so they stay as they are.
 - The gallery's copy of the shell's 4 nav items also stays. It is a standalone sample, and sharing the list would tie the dev page to `lib/app`.
