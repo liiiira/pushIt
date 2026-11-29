@@ -221,7 +221,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-11-29 · #70 · refactor(design): remove PlaceholderPage (#60, A3) · Decisions:
 - No route has used `PlaceholderPage` since #47. Now that B's sweep has stopped checking for it (#62), the widget, its test and the `commonPlaceholderBody` key are gone.
 - The router test still checks every path. Its placeholder branch is gone, along with A's QA sweep check and the line about it in `docs/ARCHITECTURE.md`.
-2026-11-29 · #PR · docs(domain): match lib/domain (#60) · Decisions:
+2026-11-29 · #73 · docs(domain): match lib/domain (#60) · Decisions:
 - A check of `docs/DOMAIN.md` against `lib/domain` found the 11 repositories and every entity's fields in step, with three exceptions, now fixed:
   - `ConnectedAccount.signInExpiresAt` is nullable.
   - `PostTarget.accountId` and `PostTarget.scheduledAt` are nullable.
