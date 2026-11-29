@@ -12,9 +12,9 @@ import 'package:pushit/core/design_system/widgets/app_bottom_nav.dart';
 import 'package:pushit/core/design_system/widgets/offline_banner.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/data/dependencies.dart';
-import 'package:pushit/data/fake/fake_connectivity_repository.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/assisted/assisted.dart';
 import 'package:pushit/features/dev/presentation/pages/components_page.dart';
 
@@ -24,6 +24,44 @@ const _launching = AppAccess.unknown(isOnboarded: true);
 const _newUser = AppAccess(isOnboarded: false, isSignedIn: false);
 const _signedOut = AppAccess(isOnboarded: true, isSignedIn: false);
 const _signedIn = AppAccess(isOnboarded: true, isSignedIn: true);
+
+/// Offline until the test calls [goOnline].
+final class _Connectivity implements ConnectivityRepository {
+  final _changes = StreamController<bool>.broadcast();
+  var _isOnline = false;
+
+  void goOnline() {
+    _isOnline = true;
+    _changes.add(true);
+  }
+
+  @override
+  Stream<bool> watchOnline() => Stream.multi((controller) {
+    controller.add(_isOnline);
+    final subscription = _changes.stream.listen(controller.add);
+    controller.onCancel = subscription.cancel;
+  });
+}
+
+/// [dependencies] with [connectivity] in place of the fake one.
+Dependencies _withConnectivity(
+  Dependencies dependencies,
+  ConnectivityRepository connectivity,
+) => Dependencies(
+  clock: dependencies.clock,
+  auth: dependencies.auth,
+  accounts: dependencies.accounts,
+  media: dependencies.media,
+  posts: dependencies.posts,
+  captionSuggestions: dependencies.captionSuggestions,
+  activity: dependencies.activity,
+  subscription: dependencies.subscription,
+  notificationSettings: dependencies.notificationSettings,
+  referral: dependencies.referral,
+  feedback: dependencies.feedback,
+  connectivity: connectivity,
+  scenario: dependencies.scenario,
+);
 
 /// Checks that the router shows [screenId] at [path].
 void _expectAt(GoRouter router, String path, String screenId) {
@@ -410,7 +448,11 @@ void main() {
     testWidgets('keeps the tabs when the connection comes back', (
       tester,
     ) async {
-      final dependencies = testDependencies(scenario: Scenario.offline);
+      final connectivity = _Connectivity();
+      final dependencies = _withConnectivity(
+        testDependencies(scenario: Scenario.offline),
+        connectivity,
+      );
       final router = await _pumpRouter(
         tester,
         access: ValueNotifier(_signedIn),
@@ -421,9 +463,7 @@ void main() {
       final tabs = tester.state(find.byType(StatefulNavigationShell));
       expect(find.byType(OfflineBanner), findsOneWidget);
 
-      (dependencies.connectivity as FakeConnectivityRepository).setOnline(
-        isOnline: true,
-      );
+      connectivity.goOnline();
       await tester.pumpAndSettle();
 
       expect(find.byType(OfflineBanner), findsNothing);

@@ -133,6 +133,11 @@ Other testing rules:
 - Time comes from `Clock`. Tests use `FixedClock(DateTime(2026, 11, 12, 15, 48))`.
 - No golden tests: font rasterisation differs between machines.
 - Test files mirror `lib/` paths and end in `_test.dart`.
+- In widget tests, never wait on a stream's cancellation.
+  - Cancelling a fake stream returns the root zone's completed `null` future, which the fake-async zone never runs, so anything that awaits the cancel stalls.
+  - The usual culprits are `Stream.first`, `listen(..., cancelOnError: true)` and `onDone` after `take`.
+  - Instead, listen, keep the subscription, and cancel it without awaiting, or cancel it in `close`.
+- To change what a repository does halfway through a test, use a test double: a `mocktail` mock, or a small hand-written fake in the test file. Don't add test-only hooks to the fakes in `lib/data`.
 
 ## 8. Automated checks (`test/architecture/conventions_test.dart`, Agent A)
 
