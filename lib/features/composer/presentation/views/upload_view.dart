@@ -120,7 +120,7 @@ class _Content extends StatelessWidget {
                       ],
                       UploadFailed() => [
                         PrimaryButton(
-                          label: l10n.composerUploadRetry,
+                          label: l10n.commonRetry,
                           size: AppButtonSize.small,
                           onPressed: cubit.retryUploadTapped,
                         ),

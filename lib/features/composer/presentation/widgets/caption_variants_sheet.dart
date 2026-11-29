@@ -98,7 +98,7 @@ class CaptionVariantsSheet extends StatelessWidget {
         },
         const SizedBox(height: AppSpacing.xs),
         SecondaryButton(
-          label: l10n.composerVariantsClose,
+          label: l10n.commonClose,
           onPressed: () => Navigator.maybePop(context),
         ),
       ],

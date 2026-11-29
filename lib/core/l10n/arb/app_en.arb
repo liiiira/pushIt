@@ -1911,10 +1911,6 @@
   "@composerUploadPick": {
     "description": "D2 opened without a video: back to D1."
   },
-  "composerUploadRetry": "Try again",
-  "@composerUploadRetry": {
-    "description": "D2: starts a failed upload over."
-  },
   "composerUploadRetryNow": "Retry now",
   "@composerUploadRetryNow": {
     "description": "D3: resumes the paused upload."
@@ -1932,10 +1928,6 @@
   "composerUseVideo": "Use this video",
   "@composerUseVideo": {
     "description": "D1: uploads the selected video."
-  },
-  "composerVariantsClose": "Close",
-  "@composerVariantsClose": {
-    "description": "D11: closes the sheet."
   },
   "composerVariantsIntro": "Optional, on the Pro plan. Edit any of them before using it.",
   "@composerVariantsIntro": {
