@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/plans/plans.dart';
@@ -10,18 +11,18 @@ part 'settings_state.dart';
 
 /// H1: the user, the plan and its usage; sign out and delete the account
 /// (H7). Once signed out, the router opens sign-in.
-class SettingsCubit extends Cubit<SettingsState> {
+class SettingsCubit extends Cubit<SettingsState>
+    with CubitSubscriptions<SettingsState> {
   new({required this._auth, required this._subscription})
     : super(const SettingsState());
 
   final AuthRepository _auth;
   final SubscriptionRepository _subscription;
-  final List<StreamSubscription<Object?>> _subscriptions = [];
   Plan? _plan;
   Usage? _usage;
 
   void started() {
-    _subscriptions.addAll([
+    addSubscriptions([
       _auth.watchUser().listen(
         (user) => emit(state.copyWith(user: () => user)),
       ),
@@ -60,13 +61,5 @@ class SettingsCubit extends Cubit<SettingsState> {
       emit(state.copyWith(actionFailure: () => failure));
       emit(state.copyWith(actionFailure: () => null));
     }
-  }
-
-  @override
-  Future<void> close() async {
-    for (final subscription in _subscriptions) {
-      await subscription.cancel();
-    }
-    await super.close();
   }
 }

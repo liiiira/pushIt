@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
@@ -11,7 +12,8 @@ import 'package:pushit/features/accounts/domain/reconnect_risk.dart';
 part 'account_detail_state.dart';
 
 /// C4: one account, kept up to date, with Reconnect and Disconnect.
-class AccountDetailCubit extends Cubit<AccountDetailState> {
+class AccountDetailCubit extends Cubit<AccountDetailState>
+    with CubitSubscriptions<AccountDetailState> {
   new({
     required this._accountId,
     required this._accounts,
@@ -24,7 +26,6 @@ class AccountDetailCubit extends Cubit<AccountDetailState> {
   final PostsRepository _posts;
   final Clock _clock;
 
-  final List<StreamSubscription<Object?>> _subscriptions = [];
   List<ConnectedAccount>? _latestAccounts;
   List<Post> _latestPosts = const [];
 
@@ -34,10 +35,10 @@ class AccountDetailCubit extends Cubit<AccountDetailState> {
   void reloadTapped() => _listen();
 
   void _listen() {
-    _cancel();
+    cancelSubscriptions();
     _latestAccounts = null;
     emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
-    _subscriptions.addAll([
+    addSubscriptions([
       _accounts.watchAccounts().listen((accounts) {
         _latestAccounts = accounts;
         _publish();
@@ -87,26 +88,12 @@ class AccountDetailCubit extends Cubit<AccountDetailState> {
   }
 
   void _failed(Object error) {
-    _cancel();
+    cancelSubscriptions();
     emit(
       state.copyWith(
         status: ViewStatus.failure,
         failure: () => AppFailure.from(error),
       ),
     );
-  }
-
-  void _cancel() {
-    final active = [..._subscriptions];
-    _subscriptions.clear();
-    for (final subscription in active) {
-      unawaited(subscription.cancel());
-    }
-  }
-
-  @override
-  Future<void> close() async {
-    _cancel();
-    await super.close();
   }
 }

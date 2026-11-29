@@ -40,6 +40,7 @@ lib/
   core/                                (A)
     app_info.dart                      appVersion (kept equal to pubspec.yaml by a test)
     clock.dart                         Clock interface, SystemClock, FixedClock (tests)
+    cubit_subscriptions.dart           CubitSubscriptions mixin: a cubit's stream subscriptions, cancelled on close
     dev_tools.dart                     DevTools interface for the Developer menu, implemented in lib/app
     formatters.dart                    locale-free formatting: clip durations, initials
     preferences/app_preferences.dart   AppPreferences interface + SharedAppPreferences (theme mode, onboarding done)

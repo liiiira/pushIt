@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
@@ -12,7 +13,8 @@ part 'activity_state.dart';
 
 /// B3: the last 30 days of activity, grouped by day. Failed platforms that
 /// are still failed can be retried; their reason comes from the posts.
-class ActivityCubit extends Cubit<ActivityState> {
+class ActivityCubit extends Cubit<ActivityState>
+    with CubitSubscriptions<ActivityState> {
   new({
     required this._activity,
     required this._posts,
@@ -27,7 +29,6 @@ class ActivityCubit extends Cubit<ActivityState> {
   final Clock _clock;
   final GroupActivityByDay _group;
 
-  final List<StreamSubscription<Object?>> _subscriptions = [];
   List<ActivityItem>? _items;
   List<Post>? _latestPosts;
 
@@ -67,11 +68,11 @@ class ActivityCubit extends Cubit<ActivityState> {
   }
 
   void _listen() {
-    _cancel();
+    cancelSubscriptions();
     _items = null;
     _latestPosts = null;
     emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
-    _subscriptions.addAll([
+    addSubscriptions([
       _activity.watchActivity().listen((items) {
         _items = items;
         _publish();
@@ -111,26 +112,12 @@ class ActivityCubit extends Cubit<ActivityState> {
   }
 
   void _failed(Object error) {
-    _cancel();
+    cancelSubscriptions();
     emit(
       state.copyWith(
         status: ViewStatus.failure,
         failure: () => AppFailure.from(error),
       ),
     );
-  }
-
-  void _cancel() {
-    final active = [..._subscriptions];
-    _subscriptions.clear();
-    for (final subscription in active) {
-      unawaited(subscription.cancel());
-    }
-  }
-
-  @override
-  Future<void> close() async {
-    _cancel();
-    await super.close();
   }
 }
