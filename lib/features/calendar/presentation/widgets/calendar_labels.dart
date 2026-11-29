@@ -1,8 +1,8 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/core/l10n/l10n.dart';
-import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/calendar/domain/calendar_rules.dart';
+import 'package:pushit/features/library/library.dart';
 
 /// Phrases dates and entry summaries for the calendar.
 extension CalendarLabels on BuildContext {
@@ -35,17 +35,6 @@ extension CalendarLabels on BuildContext {
     _format('d MMM', week.last),
   );
 
-  /// "today 19:00", "tomorrow 09:00" or "Tue 17 Nov, 19:00".
-  String whenLabel(DateTime at, {required DateTime now}) =>
-      switch (relativeDayOf(at, now: now)) {
-        RelativeDay.today => l10n.calendarWhenToday(time(at)),
-        RelativeDay.tomorrow => l10n.calendarWhenTomorrow(time(at)),
-        RelativeDay.yesterday || RelativeDay.other => l10n.calendarWhenDate(
-          _format('EEE d MMM', at),
-          time(at),
-        ),
-      };
-
   String entryLabel(EntrySummary summary) => switch (summary) {
     EntryPublished(:final platformCount) => l10n.calendarPublished(
       platformCount,
@@ -53,11 +42,8 @@ extension CalendarLabels on BuildContext {
     EntryScheduled(:final platformCount) => l10n.calendarScheduled(
       platformCount,
     ),
-    EntryPublishing() => l10n.calendarPublishing,
-    EntryFailed(:final platforms) =>
-      platforms.length == 1
-          ? l10n.calendarFailedOne(l10n.platformName(platforms.single))
-          : l10n.calendarFailedMany(platforms.length),
+    EntryPublishing() => publishingLabel,
+    EntryFailed(:final platforms) => failedOnLabel(platforms),
     EntryAssisted(:final platforms) =>
       platforms.length == 1
           ? l10n.calendarAssistedOne(l10n.platformName(platforms.single))

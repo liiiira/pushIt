@@ -4,24 +4,11 @@ import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/library/domain/post_detail_facts.dart';
 import 'package:pushit/features/library/domain/post_summary.dart';
+import 'package:pushit/features/library/presentation/widgets/post_status_labels.dart';
 
 /// Phrases dates and post summaries for the library screens.
 extension PostLabels on BuildContext {
   String get _locale => Localizations.localeOf(this).toString();
-
-  /// "today 19:00", "tomorrow 09:00" or "Tue 17 Nov, 19:00".
-  String whenLabel(DateTime at, {required DateTime now}) {
-    final time = DateFormat.Hm(_locale).format(at);
-    return switch (relativeDayOf(at, now: now)) {
-      RelativeDay.today => l10n.libraryWhenToday(time),
-      RelativeDay.tomorrow => l10n.libraryWhenTomorrow(time),
-      RelativeDay.yesterday => l10n.libraryWhenYesterday(time),
-      RelativeDay.other => l10n.libraryWhenDate(
-        DateFormat('EEE d MMM', _locale).format(at),
-        time,
-      ),
-    };
-  }
 
   /// A count with the locale's grouping, e.g. "8,204".
   String countLabel(int count) =>
@@ -35,23 +22,21 @@ extension PostLabels on BuildContext {
 
     return switch (summary) {
       SummaryScheduled(:final at) => withTime(l10n.libraryRowScheduled, at),
-      SummaryPublishing() => l10n.libraryRowPublishing,
+      SummaryPublishing() => publishingLabel,
       SummaryPublished(:final views?) => l10n.libraryRowPublishedViews(
         views,
         countLabel(views),
       ),
       SummaryPublished() => l10n.libraryRowPublished,
       SummaryFailed(:final platforms, :final at) => withTime(
-        platforms.length == 1
-            ? l10n.libraryRowFailedOne(l10n.platformName(platforms.single))
-            : l10n.libraryRowFailedMany(platforms.length),
+        failedOnLabel(platforms),
         at,
       ),
     };
   }
 
   /// An absolute date and time, "Thu 12 Nov, 09:00".
-  String dateTimeLabel(DateTime at) => l10n.libraryWhenDate(
+  String dateTimeLabel(DateTime at) => l10n.commonWhenDate(
     DateFormat('EEE d MMM', _locale).format(at),
     DateFormat.Hm(_locale).format(at),
   );
