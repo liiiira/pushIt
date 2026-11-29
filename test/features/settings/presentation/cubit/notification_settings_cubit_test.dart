@@ -65,26 +65,32 @@ void main() {
     expect(seen, contains(const NetworkFailure()));
   });
 
-  test('a failed save puts back only its own switch', () async {
+  test('a failed save puts back only its own switch, and the repository '
+      'ends up with what the screen shows', () async {
     final settings = _MockSettings();
     when(settings.load).thenAnswer((_) async => _all);
     final firstSave = Completer<void>();
-    var saves = 0;
-    when(
-      () => settings.save(any()),
-    ).thenAnswer((_) => ++saves == 1 ? firstSave.future : Future<void>.value());
+    final saved = <NotificationPreferences>[];
+    when(() => settings.save(any())).thenAnswer((invocation) {
+      saved.add(
+        invocation.positionalArguments.single as NotificationPreferences,
+      );
+      return saved.length == 1 ? firstSave.future : Future<void>.value();
+    });
     final cubit = NotificationSettingsCubit(settings: settings)..started();
     addTearDown(cubit.close);
     await pumpEventQueue();
 
-    // Turn off "published" (its save hangs), then "failed" (saved at once).
-    final slow = cubit.toggled(NotificationSetting.published, isOn: false);
-    await cubit.toggled(NotificationSetting.failed, isOn: false);
+    // Turn off "published" (its save hangs, then fails), then "failed".
+    final first = cubit.toggled(NotificationSetting.published, isOn: false);
+    final second = cubit.toggled(NotificationSetting.failed, isOn: false);
+    await pumpEventQueue();
     firstSave.completeError(const NetworkFailure());
-    await slow;
+    await Future.wait([first, second]);
 
     expect(cubit.state.preferences?.published, isTrue, reason: 'put back');
-    expect(cubit.state.preferences?.failed, isFalse, reason: 'it was saved');
+    expect(cubit.state.preferences?.failed, isFalse, reason: 'kept');
+    expect(saved.last, cubit.state.preferences, reason: 'what was saved');
   });
 
   test('shows the failure when loading fails, then loads again', () async {
