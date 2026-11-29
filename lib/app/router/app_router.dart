@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/router/app_redirect.dart';
 import 'package:pushit/app/router/app_shell.dart';
+import 'package:pushit/app/router/held_navigation.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/features/accounts/accounts.dart';
 import 'package:pushit/features/activity/activity.dart';
@@ -24,17 +25,19 @@ import 'package:pushit/features/settings/settings.dart';
 /// - Everything else (and every tab sub-route, through `parentNavigatorKey`)
 ///   is full screen on the root navigator.
 /// - [access] drives the redirects (`appRedirect`) and re-runs them when it
-///   changes.
+///   changes. `HeldNavigation` opens a navigation they blocked once they
+///   allow it.
 GoRouter buildAppRouter({
   required ValueListenable<AppAccess> access,
   String initialLocation = RoutePaths.splash,
 }) {
   final rootNavigatorKey = GlobalKey<NavigatorState>();
-  return GoRouter(
+  final held = HeldNavigation(access);
+  final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: initialLocation,
     refreshListenable: access,
-    redirect: (_, state) => appRedirect(state.uri.path, access.value),
+    redirect: held.redirect,
     routes: [
       ...onboardingRoutes(),
       ...authRoutes(),
@@ -64,4 +67,6 @@ GoRouter buildAppRouter({
       if (kDebugMode) ...devRoutes(),
     ],
   );
+  held.attach(router);
+  return router;
 }

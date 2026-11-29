@@ -14,7 +14,9 @@ import 'package:pushit/core/design_system/widgets/placeholder_page.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_connectivity_repository.dart';
+import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/features/assisted/assisted.dart';
 import 'package:pushit/features/dev/presentation/pages/components_page.dart';
 
 import '../../helpers/helpers.dart';
@@ -180,6 +182,108 @@ void main() {
     await tester.pumpAndSettle();
 
     _expectAt(router, RoutePaths.home, 'B1');
+  });
+
+  group('a navigation the access rules block', () {
+    const entry = AssistedEntry(isCaptionCopied: true);
+    final g2 = RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram');
+
+    ValueNotifier<AppAccess> accessFrom(AppAccess start) {
+      final access = ValueNotifier(start);
+      addTearDown(access.dispose);
+      return access;
+    }
+
+    /// G2 is on top with its `extra`, and closing it leads home.
+    Future<void> expectG2OverHome(WidgetTester tester, GoRouter router) async {
+      expect(router.state.uri.path, g2);
+      expect(router.state.extra, entry);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.home);
+    }
+
+    testWidgets('opens after sign-in with its extra (G1 on a cold start)', (
+      tester,
+    ) async {
+      final access = accessFrom(_signedOut);
+      final router = await _pumpRouter(tester, access: access);
+
+      unawaited(router.push<Object?>(g2, extra: entry));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.signIn);
+
+      access.value = _signedIn;
+      await tester.pumpAndSettle();
+
+      await expectG2OverHome(tester, router);
+    });
+
+    testWidgets('opens after the splash and sign-in', (tester) async {
+      final access = accessFrom(_launching);
+      final router = await _pumpRouter(tester, access: access);
+
+      unawaited(router.push<Object?>(g2, extra: entry));
+      await tester.pumpAndSettle();
+      access.value = _signedOut;
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.signIn);
+
+      access.value = _signedIn;
+      await tester.pumpAndSettle();
+
+      await expectG2OverHome(tester, router);
+    });
+
+    testWidgets('opens once a signed-in launch leaves the splash', (
+      tester,
+    ) async {
+      final access = accessFrom(_launching);
+      final router = await _pumpRouter(tester, access: access);
+
+      unawaited(router.push<Object?>(g2, extra: entry));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.splash);
+
+      access.value = _signedIn;
+      await tester.pumpAndSettle();
+
+      await expectG2OverHome(tester, router);
+    });
+
+    testWidgets('is not the screen the user signed out from', (tester) async {
+      final access = accessFrom(_signedIn);
+      final router = await _pumpRouter(tester, access: access);
+      unawaited(router.push<Object?>(RoutePaths.settings));
+      await tester.pumpAndSettle();
+      unawaited(router.push<Object?>(RoutePaths.notificationSettings));
+      await tester.pumpAndSettle();
+
+      access.value = _signedOut;
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.signIn);
+      access.value = _signedIn;
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, RoutePaths.home);
+      expect(router.canPop(), isFalse);
+    });
+
+    testWidgets('is never an entry screen', (tester) async {
+      final access = accessFrom(_signedIn);
+      final router = await _pumpRouter(tester, access: access);
+      router.go(RoutePaths.signIn);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.home);
+
+      access.value = _signedOut;
+      await tester.pumpAndSettle();
+      access.value = _signedIn;
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, RoutePaths.home);
+      expect(router.canPop(), isFalse);
+    });
   });
 
   group('shell', () {
