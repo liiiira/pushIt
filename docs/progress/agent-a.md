@@ -218,6 +218,6 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-11-29 · #69 · refactor(design): AppSpacing.pageBody (#60) · Decisions:
 - 16 scrolling page bodies (6 of A's, 10 of B's) spelled out `EdgeInsets.fromLTRB(screenMargin, md, screenMargin, xl)`. `AppSpacing.pageBody` names it. A's 6 use it, and #60 lists B's 10.
 - `DESIGN_TOKENS.md` describes it and `BottomActionBar`. The other padding combinations appear too rarely to name.
-2026-11-29 · #PR · refactor(design): remove PlaceholderPage (#60, A3) · Decisions:
+2026-11-29 · #70 · refactor(design): remove PlaceholderPage (#60, A3) · Decisions:
 - No route has used `PlaceholderPage` since #47. Now that B's sweep has stopped checking for it (#62), the widget, its test and the `commonPlaceholderBody` key are gone.
 - The router test still checks every path. Its placeholder branch is gone, along with A's QA sweep check and the line about it in `docs/ARCHITECTURE.md`.
