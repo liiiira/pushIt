@@ -196,3 +196,5 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-11-29 · #59 · fix(android): name the app pushIt (#55) · Decisions:
 - Android showed "pushit" in the launcher, the notification permission prompt and on G1. `android:label` is now "pushIt", and `test/app/android_manifest_test.dart` checks it.
 - The launcher icon is still Flutter's default. The repo and the docs have no pushIt app icon, so it waits for a design asset.
+2026-11-29 · #61 · refactor(core): AppFailure.from (#60, A1) · Decisions:
+- `AppFailure.from(error)` replaces the `error is AppFailure ? error : UnknownFailure(error)` ternary. A's 4 cubits use it; #60 asks B to switch its 13.
