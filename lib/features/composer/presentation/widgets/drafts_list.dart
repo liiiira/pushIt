@@ -46,12 +46,7 @@ class DraftsList extends StatelessWidget {
         children: [
           for (final draft in state.drafts) _DraftRow(draft: draft),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-              AppSpacing.screenMargin,
-              AppSpacing.xl,
-            ),
+            padding: AppSpacing.pageBody,
             child: Text(
               l10n.composerDraftsFooter,
               style: context.textStyles.small.copyWith(

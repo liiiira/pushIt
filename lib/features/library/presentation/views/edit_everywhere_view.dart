@@ -87,12 +87,7 @@ class _Form extends StatelessWidget {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenMargin,
-              AppSpacing.md,
-              AppSpacing.screenMargin,
-              AppSpacing.xl,
-            ),
+            padding: AppSpacing.pageBody,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
