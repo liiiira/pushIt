@@ -230,7 +230,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - A medium-depth code review of A's paths found these, each fixed after a failing test:
   - **C4:** a failed Reconnect said "Could not disconnect". The state now records `failedAction`, and the snackbar names the action that failed.
   - **H4:** a failed save put back the whole snapshot from before it, undoing switches changed and saved meanwhile. Now only that switch goes back.
-    - #PR makes the saves run one at a time, so the repository also ends up with what the screen shows.
+    - #76 makes the saves run one at a time, so the repository also ends up with what the screen shows.
   - **13 catch blocks:**
     - They caught only `AppFailure`, so any other error left a screen stuck: `buying`, `isSending` or `isSubmitting` stayed set.
     - They now use `on Object catch` with `AppFailure.from`, as B's cubits and CONVENTIONS §2 do.
@@ -239,7 +239,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - **Left as known nits:**
   - A failed onboarding or theme preference write is not caught. SharedPreferences writes are not expected to fail.
   - Home's minute ticks are not aligned to whole minutes, so a just-passed post can read "in 1 min" for up to a minute.
-2026-11-29 · #PR · fix(settings): H4 saves one at a time (#60) · Decisions:
+2026-11-29 · #76 · fix(settings): H4 saves one at a time (#60) · Decisions:
 - Rolling back only the failed switch (#75) still left the repository out of step: an overlapping whole-object save could land with the stale value.
   - Saves now run one at a time, chained on the previous save.
   - Each one sends `state.preferences` as it goes out.
