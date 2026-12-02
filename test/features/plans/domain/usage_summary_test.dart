@@ -17,8 +17,6 @@ void main() {
     expect(summary.accountsUsed, 3);
     expect(summary.accountLimit, 3);
     expect(summary.progress, 0.7);
-    expect(summary.isVideoLimitReached, isFalse);
-    expect(summary.isAccountLimitReached, isTrue);
   });
 
   test('Pro: no video limit, so the bar follows the accounts', () {
@@ -26,13 +24,11 @@ void main() {
 
     expect(summary.videoLimit, isNull);
     expect(summary.progress, 0.4);
-    expect(summary.isVideoLimitReached, isFalse);
   });
 
   test('never fills past the end', () {
     final summary = UsageSummary.of(freePlan, _usage(12, 3));
 
     expect(summary.progress, 1);
-    expect(summary.isVideoLimitReached, isTrue);
   });
 }

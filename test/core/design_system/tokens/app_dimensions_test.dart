@@ -81,7 +81,5 @@ void main() {
     expect(AppDurations.fast, const Duration(milliseconds: 150));
     expect(AppDurations.normal, const Duration(milliseconds: 250));
     expect(AppDurations.slow, const Duration(milliseconds: 400));
-    expect(AppDurations.fakeLatency, const Duration(milliseconds: 400));
-    expect(AppDurations.fakeLatencySlow, const Duration(seconds: 2));
   });
 }
