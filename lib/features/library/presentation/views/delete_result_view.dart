@@ -10,8 +10,8 @@ import 'package:pushit/core/design_system/widgets/app_button_size.dart';
 import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
-import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
+import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
@@ -77,39 +77,20 @@ class _Content extends StatelessWidget {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FooterPageBody(
+      footer: PrimaryButton(label: l10n.libraryDeletingDone, onPressed: onDone),
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: AppSpacing.pageBody,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  headline,
-                  style: context.textStyles.body.copyWith(
-                    color: context.colors.text,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppCard(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Column(
-                    children: [
-                      for (final step in steps)
-                        _StepRow(postId: postId, step: step),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        Text(
+          headline,
+          style: context.textStyles.body.copyWith(color: context.colors.text),
         ),
-        BottomActionBar(
-          child: PrimaryButton(
-            label: l10n.libraryDeletingDone,
-            onPressed: onDone,
+        const SizedBox(height: AppSpacing.lg),
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Column(
+            children: [
+              for (final step in steps) _StepRow(postId: postId, step: step),
+            ],
           ),
         ),
       ],

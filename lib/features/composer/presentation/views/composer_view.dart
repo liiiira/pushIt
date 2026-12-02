@@ -12,8 +12,8 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_button_size.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_text_field.dart';
-import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
+import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
@@ -75,103 +75,86 @@ class _Content extends StatelessWidget {
         : durationWarnings(state.accounts, video);
     void push(String path) => unawaited(context.push(path));
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FooterPageBody(
+      footer: PrimaryButton(
+        label: l10n.composerSchedule,
+        onPressed: video == null || draft.platforms.isEmpty
+            ? null
+            : () => push(RoutePaths.composePostCheck),
+      ),
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: AppSpacing.pageBody,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: VideoThumbnail(
-                    width: AppSizes.composerPreview.width,
-                    duration: video?.duration ?? state.uploadItem?.duration,
-                    hasPlayIcon: true,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(
-                  label: l10n.composerCaptionField,
-                  hint: l10n.composerCaptionHint,
-                  initialValue: draft.caption,
-                  onChanged: cubit.captionChanged,
-                  isMultiline: true,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    for (final platform in connectedPlatforms(state.accounts))
-                      _PlatformToggle(
-                        platform: platform,
-                        isSelected: draft.platforms.contains(platform),
-                      ),
-                  ],
-                ),
-                for (final warning in warnings) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    context.tooLongLabel(warning),
-                    style: context.textStyles.small.copyWith(
-                      color: context.colors.sub,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                AppListRow(
-                  title: l10n.composerRowCaptions,
-                  isTitleMuted: true,
-                  value: l10n.composerRowCaptionsValue(draft.copies.length),
-                  hasChevron: true,
-                  padding: EdgeInsets.zero,
-                  onTap: () => push(RoutePaths.composePostCaptions),
-                ),
-                AppListRow(
-                  title: l10n.composerCoverTitle,
-                  isTitleMuted: true,
-                  value: l10n.composerCoverFrame(
-                    formatClipDuration(draft.coverAt),
-                  ),
-                  hasChevron: true,
-                  padding: EdgeInsets.zero,
-                  onTap: () => push(RoutePaths.composePostCover),
-                ),
-                if (draft.platforms.contains(PlatformId.tiktok))
-                  AppListRow(
-                    title: l10n.composerRowTikTok,
-                    isTitleMuted: true,
-                    value: context.privacyLabel(draft.tiktok.privacy),
-                    hasChevron: true,
-                    padding: EdgeInsets.zero,
-                    onTap: () => push(RoutePaths.composePostTikTok),
-                  ),
-                AppListRow(
-                  title: l10n.composerRowWhen,
-                  isTitleMuted: true,
-                  value: context.scheduleLabel(
-                    draft.schedule,
-                    now: context.read<Clock>().now(),
-                  ),
-                  hasChevron: true,
-                  padding: EdgeInsets.zero,
-                  onTap: draft.platforms.isEmpty
-                      ? null
-                      : () => unawaited(_chooseWhen(context)),
-                ),
-              ],
-            ),
+        Center(
+          child: VideoThumbnail(
+            width: AppSizes.composerPreview.width,
+            duration: video?.duration ?? state.uploadItem?.duration,
+            hasPlayIcon: true,
           ),
         ),
-        BottomActionBar(
-          child: PrimaryButton(
-            label: l10n.composerSchedule,
-            onPressed: video == null || draft.platforms.isEmpty
-                ? null
-                : () => push(RoutePaths.composePostCheck),
+        const SizedBox(height: AppSpacing.md),
+        AppTextField(
+          label: l10n.composerCaptionField,
+          hint: l10n.composerCaptionHint,
+          initialValue: draft.caption,
+          onChanged: cubit.captionChanged,
+          isMultiline: true,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final platform in connectedPlatforms(state.accounts))
+              _PlatformToggle(
+                platform: platform,
+                isSelected: draft.platforms.contains(platform),
+              ),
+          ],
+        ),
+        for (final warning in warnings) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            context.tooLongLabel(warning),
+            style: context.textStyles.small.copyWith(color: context.colors.sub),
           ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        AppListRow(
+          title: l10n.composerRowCaptions,
+          isTitleMuted: true,
+          value: l10n.composerRowCaptionsValue(draft.copies.length),
+          hasChevron: true,
+          padding: EdgeInsets.zero,
+          onTap: () => push(RoutePaths.composePostCaptions),
+        ),
+        AppListRow(
+          title: l10n.composerCoverTitle,
+          isTitleMuted: true,
+          value: l10n.composerCoverFrame(formatClipDuration(draft.coverAt)),
+          hasChevron: true,
+          padding: EdgeInsets.zero,
+          onTap: () => push(RoutePaths.composePostCover),
+        ),
+        if (draft.platforms.contains(PlatformId.tiktok))
+          AppListRow(
+            title: l10n.composerRowTikTok,
+            isTitleMuted: true,
+            value: context.privacyLabel(draft.tiktok.privacy),
+            hasChevron: true,
+            padding: EdgeInsets.zero,
+            onTap: () => push(RoutePaths.composePostTikTok),
+          ),
+        AppListRow(
+          title: l10n.composerRowWhen,
+          isTitleMuted: true,
+          value: context.scheduleLabel(
+            draft.schedule,
+            now: context.read<Clock>().now(),
+          ),
+          hasChevron: true,
+          padding: EdgeInsets.zero,
+          onTap: draft.platforms.isEmpty
+              ? null
+              : () => unawaited(_chooseWhen(context)),
         ),
       ],
     );

@@ -9,7 +9,7 @@ import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_text_field.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
-import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
+import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
@@ -81,55 +81,40 @@ class _Form extends StatelessWidget {
     final cubit = context.read<EditEverywhereCubit>();
     final state = context.watch<EditEverywhereCubit>().state;
     final plan = state.plan;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FooterPageBody(
+      footer: PrimaryButton(
+        label: l10n.libraryEditApply(applicableCount(plan)),
+        onPressed: state.canApply && applicableCount(plan) > 0
+            ? cubit.applyTapped
+            : null,
+      ),
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: AppSpacing.pageBody,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (state.hasTitle) ...[
-                  AppTextField(
-                    label: l10n.libraryEditTitleField,
-                    initialValue: state.title,
-                    onChanged: cubit.titleChanged,
-                    textInputAction: TextInputAction.next,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                AppTextField(
-                  label: l10n.libraryEditCaptionField,
-                  initialValue: state.caption,
-                  onChanged: cubit.captionChanged,
-                  isMultiline: true,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  l10n.libraryEditWhere,
-                  style: context.textStyles.bodyStrong.copyWith(
-                    color: context.colors.text,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                AppCard(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Column(
-                    children: [for (final row in plan) _PlanRow(row: row)],
-                  ),
-                ),
-              ],
-            ),
+        if (state.hasTitle) ...[
+          AppTextField(
+            label: l10n.libraryEditTitleField,
+            initialValue: state.title,
+            onChanged: cubit.titleChanged,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        AppTextField(
+          label: l10n.libraryEditCaptionField,
+          initialValue: state.caption,
+          onChanged: cubit.captionChanged,
+          isMultiline: true,
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        Text(
+          l10n.libraryEditWhere,
+          style: context.textStyles.bodyStrong.copyWith(
+            color: context.colors.text,
           ),
         ),
-        BottomActionBar(
-          child: PrimaryButton(
-            label: l10n.libraryEditApply(applicableCount(plan)),
-            onPressed: state.canApply && applicableCount(plan) > 0
-                ? cubit.applyTapped
-                : null,
-          ),
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Column(children: [for (final row in plan) _PlanRow(row: row)]),
         ),
       ],
     );

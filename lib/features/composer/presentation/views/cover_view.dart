@@ -5,7 +5,7 @@ import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
-import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
+import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/core/formatters.dart';
@@ -49,55 +49,40 @@ class _CoverViewState extends State<CoverView> {
     return Scaffold(
       backgroundColor: context.colors.bg,
       appBar: AppTopBar(title: l10n.composerCoverTitle),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: FooterPageBody(
+        footer: PrimaryButton(
+          label: l10n.composerCoverUse,
+          onPressed: () {
+            context.read<ComposerCubit>().coverChanged(_chosen);
+            context.pop();
+          },
+        ),
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: AppSpacing.pageBody,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(child: VideoThumbnail(width: _previewWidth)),
-                  const SizedBox(height: AppSpacing.md),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final (i, frame) in frames.indexed) ...[
-                          if (i > 0) const SizedBox(width: AppSizes.galleryGap),
-                          VideoThumbnail(
-                            width: _frameWidth,
-                            isSmall: true,
-                            isSelected: frame == _chosen,
-                            semanticLabel: l10n.composerCoverFrame(
-                              formatClipDuration(frame),
-                            ),
-                            onTap: () => setState(() => _chosen = frame),
-                          ),
-                        ],
-                      ],
+          const Center(child: VideoThumbnail(width: _previewWidth)),
+          const SizedBox(height: AppSpacing.md),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (i, frame) in frames.indexed) ...[
+                  if (i > 0) const SizedBox(width: AppSizes.galleryGap),
+                  VideoThumbnail(
+                    width: _frameWidth,
+                    isSmall: true,
+                    isSelected: frame == _chosen,
+                    semanticLabel: l10n.composerCoverFrame(
+                      formatClipDuration(frame),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    l10n.composerCoverHint(formatClipDuration(_chosen)),
-                    style: context.textStyles.small.copyWith(
-                      color: context.colors.sub,
-                    ),
+                    onTap: () => setState(() => _chosen = frame),
                   ),
                 ],
-              ),
+              ],
             ),
           ),
-          BottomActionBar(
-            child: PrimaryButton(
-              label: l10n.composerCoverUse,
-              onPressed: () {
-                context.read<ComposerCubit>().coverChanged(_chosen);
-                context.pop();
-              },
-            ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l10n.composerCoverHint(formatClipDuration(_chosen)),
+            style: context.textStyles.small.copyWith(color: context.colors.sub),
           ),
         ],
       ),

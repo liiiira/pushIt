@@ -11,7 +11,7 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_bottom_sheet.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
-import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
+import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
@@ -144,82 +144,65 @@ class _Content extends StatelessWidget {
     final failed = firstFailedTarget(post);
     final totals = totalsToShow(post, showsStatistics: showsStatistics);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FooterPageBody(
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SecondaryButton(
+            label: l10n.libraryDetailEdit,
+            onPressed: () =>
+                context.push(RoutePaths.libraryPostEditFor(post.id)),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TextActionButton(
+            label: l10n.libraryDetailDelete,
+            onPressed: () =>
+                context.push(RoutePaths.libraryPostDeleteFor(post.id)),
+          ),
+        ],
+      ),
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: AppSpacing.pageBody,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PostDetailHeader(post: post),
-                const SizedBox(height: AppSpacing.xl),
-                if (failed != null) ...[
-                  PostFailureCard(
-                    target: failed,
-                    isBusy: busyPlatform != null,
-                    onRetry: () => cubit.retryTapped(failed.platform),
-                    onReconnectAndRetry: () =>
-                        unawaited(_reconnectAndRetry(context, failed)),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                if (totals != null) ...[
-                  PostStatsRow(totals: totals),
-                  const SizedBox(height: AppSpacing.xl),
-                ],
-                PostTargetsCard(
-                  post: post,
-                  showsStatistics: showsStatistics,
-                  now: now,
-                  busyPlatform: busyPlatform,
-                  onOpen: (url) => unawaited(launchUrl(url)),
-                  onPostAssisted: (platform) => unawaited(
-                    context.push(
-                      RoutePaths.assistedFor(post.id, platform.name),
-                    ),
-                  ),
-                  onRetry: (platform) {
-                    final target = post.targetFor(platform);
-                    if (target != null && needsReconnect(target)) {
-                      unawaited(_reconnectAndRetry(context, target));
-                    } else {
-                      unawaited(cubit.retryTapped(platform));
-                    }
-                  },
-                ),
-                if (totals != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    context.refreshedLabel(totals.refreshedAt, now: now),
-                    style: context.textStyles.small.copyWith(
-                      color: context.colors.sub,
-                    ),
-                  ),
-                ],
-              ],
-            ),
+        PostDetailHeader(post: post),
+        const SizedBox(height: AppSpacing.xl),
+        if (failed != null) ...[
+          PostFailureCard(
+            target: failed,
+            isBusy: busyPlatform != null,
+            onRetry: () => cubit.retryTapped(failed.platform),
+            onReconnectAndRetry: () =>
+                unawaited(_reconnectAndRetry(context, failed)),
           ),
-        ),
-        BottomActionBar(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SecondaryButton(
-                label: l10n.libraryDetailEdit,
-                onPressed: () =>
-                    context.push(RoutePaths.libraryPostEditFor(post.id)),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              TextActionButton(
-                label: l10n.libraryDetailDelete,
-                onPressed: () =>
-                    context.push(RoutePaths.libraryPostDeleteFor(post.id)),
-              ),
-            ],
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (totals != null) ...[
+          PostStatsRow(totals: totals),
+          const SizedBox(height: AppSpacing.xl),
+        ],
+        PostTargetsCard(
+          post: post,
+          showsStatistics: showsStatistics,
+          now: now,
+          busyPlatform: busyPlatform,
+          onOpen: (url) => unawaited(launchUrl(url)),
+          onPostAssisted: (platform) => unawaited(
+            context.push(RoutePaths.assistedFor(post.id, platform.name)),
           ),
+          onRetry: (platform) {
+            final target = post.targetFor(platform);
+            if (target != null && needsReconnect(target)) {
+              unawaited(_reconnectAndRetry(context, target));
+            } else {
+              unawaited(cubit.retryTapped(platform));
+            }
+          },
         ),
+        if (totals != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            context.refreshedLabel(totals.refreshedAt, now: now),
+            style: context.textStyles.small.copyWith(color: context.colors.sub),
+          ),
+        ],
       ],
     );
   }
