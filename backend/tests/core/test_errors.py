@@ -1,0 +1,65 @@
+import pytest
+from rest_framework.test import APIClient
+
+pytestmark = pytest.mark.urls("tests.core.error_urls")
+
+
+def error_of(response) -> dict:
+    return response.json()["error"]
+
+
+def test_not_found_maps_to_404_not_found(api_client: APIClient) -> None:
+    response = api_client.get("/not-found")
+
+    assert response.status_code == 404
+    assert error_of(response) == {"code": "not_found", "message": "no such post"}
+
+
+def test_limit_reached_maps_to_403_limit_reached(api_client: APIClient) -> None:
+    response = api_client.get("/limit")
+
+    assert response.status_code == 403
+    assert error_of(response)["code"] == "limit_reached"
+
+
+def test_validation_failed_carries_its_fields(api_client: APIClient) -> None:
+    response = api_client.get("/invalid")
+
+    assert response.status_code == 400
+    assert error_of(response) == {
+        "code": "validation",
+        "message": "bad",
+        "fields": {"caption": ["empty"]},
+    }
+
+
+def test_serializer_errors_become_validation_with_fields(
+    api_client: APIClient,
+) -> None:
+    response = api_client.post("/validate", {"email": "nope"}, format="json")
+
+    assert response.status_code == 400
+    assert error_of(response)["code"] == "validation"
+    assert list(error_of(response)["fields"]) == ["email"]
+
+
+def test_django_http404_maps_to_not_found(api_client: APIClient) -> None:
+    response = api_client.get("/http404")
+
+    assert response.status_code == 404
+    assert error_of(response)["code"] == "not_found"
+
+
+def test_missing_credentials_map_to_unauthorized(api_client: APIClient) -> None:
+    response = api_client.get("/private")
+
+    assert response.status_code == 401
+    assert error_of(response)["code"] == "unauthorized"
+
+
+def test_unexpected_errors_become_a_500_envelope(api_client: APIClient) -> None:
+    response = api_client.get("/crash")
+
+    assert response.status_code == 500
+    assert error_of(response)["code"] == "server_error"
+    assert "boom" not in response.content.decode()
