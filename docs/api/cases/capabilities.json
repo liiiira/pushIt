@@ -1,0 +1,68 @@
+{
+  "description": "docs/DOMAIN.md section 2, platform capabilities. One case per platform, in PlatformId order. Owner: Agent B.",
+  "cases": [
+    {
+      "name": "youtube",
+      "publish_method": "automatic",
+      "delete_method": "automatic",
+      "editable_fields": [
+        "title",
+        "caption"
+      ],
+      "requires_paid_plan": false
+    },
+    {
+      "name": "instagram",
+      "publish_method": "assisted",
+      "delete_method": "assisted",
+      "editable_fields": [],
+      "requires_paid_plan": false
+    },
+    {
+      "name": "tiktok",
+      "publish_method": "assisted",
+      "delete_method": "assisted",
+      "editable_fields": [],
+      "requires_paid_plan": false
+    },
+    {
+      "name": "facebook",
+      "publish_method": "automatic",
+      "delete_method": "automatic",
+      "editable_fields": [
+        "caption"
+      ],
+      "requires_paid_plan": false
+    },
+    {
+      "name": "threads",
+      "publish_method": "automatic",
+      "delete_method": "automatic",
+      "editable_fields": [],
+      "requires_paid_plan": false
+    },
+    {
+      "name": "linkedin",
+      "publish_method": "automatic",
+      "delete_method": "automatic",
+      "editable_fields": [
+        "caption"
+      ],
+      "requires_paid_plan": false
+    },
+    {
+      "name": "bluesky",
+      "publish_method": "automatic",
+      "delete_method": "automatic",
+      "editable_fields": [],
+      "requires_paid_plan": false
+    },
+    {
+      "name": "x",
+      "publish_method": "automatic",
+      "delete_method": "automatic",
+      "editable_fields": [],
+      "requires_paid_plan": true
+    }
+  ]
+}

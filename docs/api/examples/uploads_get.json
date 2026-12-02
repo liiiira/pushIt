@@ -1,0 +1,19 @@
+{
+  "id": "7b1f0c52-3c1e-4a55-9f5b-0d5a5b1f7a10",
+  "part_size_bytes": 8388608,
+  "part_count": 36,
+  "stored_parts": [
+    {
+      "number": 1,
+      "size_bytes": 8388608
+    },
+    {
+      "number": 2,
+      "size_bytes": 8388608
+    },
+    {
+      "number": 3,
+      "size_bytes": 8388608
+    }
+  ]
+}

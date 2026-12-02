@@ -116,49 +116,111 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 
 ### 4.5 Media (B, `MediaRepository`)
 
-| Method and path | Body or result |
-|---|---|
-| `POST uploads` | `{file_name, size_bytes}` → `{id, part_size_bytes, part_count}`. A size over the limit → `validation`. |
-| `POST uploads/{id}/parts` | `{numbers: [..]}` → signed `PUT` URLs |
-| `GET uploads/{id}` | → the parts already stored, to resume |
-| `POST uploads/{id}/complete` | → `VideoAsset {id, file_name, duration_ms, size_bytes, width, height}` |
-| `DELETE uploads/{id}` | Aborts the upload |
+**In every section of B (§4.5–§4.7):**
+- An id that does not exist, or belongs to another user, is `not_found`.
+- A missing field, a wrong type or an unknown enum value is `validation`.
+- The tables list only the other errors.
+- "Example" is the file in `docs/api/examples/` (without `.json`).
+
+| Method and path | Body | Result | Errors | Example |
+|---|---|---|---|---|
+| `POST uploads` | `{file_name, size_bytes}` | `201` upload: `{id, part_size_bytes, part_count}` | `validation`: empty name, size 0 or less, size over 300,000,000 (`cases/video_limits.json`) | `uploads_create` |
+| `POST uploads/{id}/parts` | `{numbers: [1, 2]}` | `200` `{parts: [{number, url, expires_at}]}` | `validation`: no number, or a number outside 1 to `part_count` | `uploads_parts` |
+| `GET uploads/{id}` | — | `200` `{id, part_size_bytes, part_count, stored_parts: [{number, size_bytes}]}` | — | `uploads_get` |
+| `POST uploads/{id}/complete` | — | `201` `VideoAsset`: `{id, file_name, duration_ms, size_bytes, width, height}` | `validation`: a part is missing, the stored size differs from `size_bytes`, or the file is not a readable video | `uploads_complete` |
+| `DELETE uploads/{id}` | — | `204` | — | — |
+
+- **Parts** are numbered from 1. Each is `part_size_bytes` long, except the last one.
+- **The phone** `PUT`s each part to its `url`, without the bearer token. The server reads the stored parts from storage, so the phone does not report them. An expired `url` is asked for again.
+- **`complete` can be repeated:** after a lost answer, it returns the same `VideoAsset`.
+- **After `DELETE`,** or 24 hours without `complete`, the upload is `not_found`.
 
 ### 4.6 Posts (B, `PostsRepository`)
 
-| Method and path | Body or result |
-|---|---|
-| `GET posts` | → every post and draft, newest first. Accepts `?updated_since=`. |
-| `GET posts/{id}` | → post, or `not_found` |
-| `POST drafts`, `PUT drafts/{id}`, `DELETE drafts/{id}` | Draft without a video → `validation`; deleting a non-draft → `validation` |
-| `POST posts` | `{draft, draft_id?}` → the new post. Uses `Idempotency-Key`. |
-| `PUT posts/{id}/schedule` | `{same_time}` or `{per_platform: {platform: time}}` → post |
-| `POST posts/{id}/cancel` | Gives one video of the month back |
-| `POST posts/{id}/edit` | `{title?, caption?}` → list of `{platform, outcome}` |
-| `POST posts/{id}/deletion`, `GET posts/{id}/deletion` | Starts or restarts the job; then → list of `{platform, method, outcome}` |
-| `POST posts/{id}/targets/{platform}/retry` | → post. The target is requeued. |
-| `POST posts/{id}/targets/{platform}/confirm` | The creator posted it or, during a deletion, deleted it |
-| `POST posts/{id}/targets/{platform}/snooze` | `{delay_ms}` |
+**Post.** The API never sends the post's status or title. The app derives them (`derivePostStatus` with `cases/post_status.json`, and `Post.title`).
 
-**Rules the server keeps from the fakes:**
-- **`POST posts` checks, in this order:**
-  1. no video or no time → `validation`
-  2. the month's video limit → `limit_reached`
-  3. the platform check (D8) → `validation`
-  4. the schedule check → `validation`
+```
+{id, video: VideoAsset, caption, copies: [{platform, title?, text}], cover_at_ms,
+ tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial} | null,
+ targets: [{platform, account_id?, scheduled_at?, status, url?, failure_reason?,
+            stats: {views, likes, comments, refreshed_at} | null}],
+ is_draft, created_at, updated_at}
+```
 
-  Scheduling creates a new post id and deletes the draft.
-- **Reschedule and cancel** are refused (`validation`) once any target has left `scheduled`.
-- **Retry** is refused (`validation`) unless the target failed and its account has not expired.
-- **Edit:** a platform not yet published takes the whole edit. A published one follows the capability table, otherwise its outcome is `notSupported`.
-- **Delete:** Instagram and TikTok wait for the creator (`awaitingUser`). The others are deleted by the API.
-- **Confirm** is a deletion step while a deletion is running. Otherwise the target becomes `published`, and an `assistedConfirmed` activity item is recorded.
+Every key is always present. `?` means the value can be `null`. `tiktok` is `null` when TikTok is not a target. Targets are in `PlatformId` order.
+
+**Draft,** as sent by the app:
+
+```
+{video_id?, caption, platforms: [..], copies: [{platform, title?, text}], cover_at_ms,
+ tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial},
+ schedule: Schedule | null}
+```
+
+**Schedule:** `{"same_time": time}` or `{"per_platform": {platform: time}}`.
+
+| Method and path | Body | Result | Errors | Example |
+|---|---|---|---|---|
+| `GET posts` | `?updated_since=` | `200` `{ids, posts, as_of}` | — | `posts_list` |
+| `GET posts/{id}` | — | `200` post | — | `posts_get` |
+| `POST drafts` | draft | `201` post | `validation`: no video | `drafts_save` |
+| `PUT drafts/{id}` | draft | `200` post | `validation`: no video, or not a draft | `drafts_save` |
+| `DELETE drafts/{id}` | — | `204` | `validation`: not a draft | — |
+| `POST posts` | `{draft, draft_id?}`, header `Idempotency-Key` | `201` post | See "Scheduling" | `posts_schedule` |
+| `PUT posts/{id}/schedule` | Schedule | `200` post | `validation`: publishing has started, or the schedule check fails | `posts_reschedule` |
+| `POST posts/{id}/cancel` | — | `204` | `validation`: publishing has started | — |
+| `POST posts/{id}/edit` | `{title?, caption?}` | `200` `[{platform, outcome}]` | `validation`: neither is given | `posts_edit` |
+| `POST posts/{id}/deletion` | — | `202` `[{platform, method, outcome}]` | `validation`: a draft | `posts_deletion` |
+| `GET posts/{id}/deletion` | — | `200` `[{platform, method, outcome}]` | `not_found`: no deletion was started | `posts_deletion` |
+| `POST posts/{id}/targets/{platform}/retry` | — | `200` post | `validation`: the target has not failed, or its account has expired | `posts_retry` |
+| `POST posts/{id}/targets/{platform}/confirm` | — | `204` | `validation`: see "Confirm" | — |
+| `POST posts/{id}/targets/{platform}/snooze` | `{delay_ms}` | `204` | `validation`: `delay_ms` is 0 or less, or the target is neither `awaitingUser` nor `scheduled` | — |
+
+A platform the post is not on is `not_found`.
+
+**Polling (`GET posts`)**
+- `ids` lists **every** post and draft of the user, newest first.
+- `posts` holds the full posts: all of them, or with `updated_since` only those changed since then.
+- The app drops any post missing from `ids`. This is how it learns that a post was cancelled or deleted, and the server keeps no record of deleted posts.
+- `as_of` is the server's time. The app sends it back as the next `updated_since`, so the phone's clock does not matter. The server looks 10 seconds further back, so a change saved during the previous request is not missed; receiving a post twice is harmless.
+
+**Scheduling (`POST posts`)** checks, in this order:
+1. no video or no schedule → `validation`
+2. the month's video limit → `limit_reached`
+3. the platform check (D8, `cases/platform_check.json`) → `validation`
+4. the schedule check (`cases/schedule_check.json`) → `validation`
+
+Then:
+- It creates a new post id and deletes the draft `draft_id`. A `draft_id` that is not one of the user's drafts is ignored.
+- `Idempotency-Key` is required. For 24 hours, the same key returns the first result, without creating or counting a second post. A refused request is not remembered.
+
+**Reschedule and cancel** are refused once any target has left `scheduled` (`cases/reschedule_check.json`). Cancel deletes the post and gives one video of the month back.
+
+**Retry** requeues the target: `scheduled`, at the current time. The next tick publishes it, unless it is found already published.
+
+**Edit**
+- A platform not yet published takes the whole edit: `applied`.
+- A published one follows `cases/capabilities.json`: `applied` if it allows a field that was sent, otherwise `notSupported`. If the platform refuses the change, the outcome is `failed`.
+- Removed platforms are not listed.
+
+**Deletion**
+- There is one step per platform the post is still on. `method` comes from `cases/capabilities.json`.
+- Automatic steps start `pending`, then become `removed` or `failed`. Assisted steps become `awaitingUser`.
+- A target still `scheduled` is `removed` at once, whatever its method: nothing was posted there.
+- `POST` again starts the `failed` steps again and leaves the others as they are.
+- When every step is `removed`, the post and its stored video are deleted. `GET posts/{id}/deletion` keeps answering for 24 hours, so the last poll sees every step `removed`.
+
+**Confirm**
+- While a deletion has a step `pending` or `awaitingUser`, it confirms the deletion: that platform's step must be `awaitingUser`, and becomes `removed`.
+- Otherwise it confirms the post: the target must be `awaitingUser` or `scheduled`. It becomes `published`, and an `assistedConfirmed` activity item is recorded.
+
+**Snooze** puts the target back to `scheduled`, `delay_ms` from now.
 
 ### 4.7 Caption suggestions (B, `CaptionSuggestionsRepository`)
 
-| Method and path | Body or result |
-|---|---|
-| `POST captions/suggestions` | `{caption, platforms}` → list of `{platform, text}`, one per platform in `PlatformId` order. A plan without caption variants → `limit_reached`. |
+| Method and path | Body | Result | Errors | Example |
+|---|---|---|---|---|
+| `POST captions/suggestions` | `{caption, platforms: [..]}` | `200` `[{platform, text}]`, one per platform in `PlatformId` order; empty without platforms | `limit_reached`: the plan has no caption variants | `captions_suggestions` |
 
 `ConnectivityRepository` has no endpoint: it stays on the device.
 

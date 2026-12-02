@@ -1,0 +1,45 @@
+{
+  "description": "The sources are in lib/domain/rules/video_limits.dart. One case per platform, in PlatformId order; max_size_bytes is the same for all. Owner: Agent B.",
+  "cases": [
+    {
+      "name": "youtube",
+      "max_size_bytes": 300000000,
+      "max_duration_ms": 180000
+    },
+    {
+      "name": "instagram",
+      "max_size_bytes": 300000000,
+      "max_duration_ms": 900000
+    },
+    {
+      "name": "tiktok",
+      "max_size_bytes": 300000000,
+      "max_duration_ms": 600000
+    },
+    {
+      "name": "facebook",
+      "max_size_bytes": 300000000,
+      "max_duration_ms": 90000
+    },
+    {
+      "name": "threads",
+      "max_size_bytes": 300000000,
+      "max_duration_ms": 300000
+    },
+    {
+      "name": "linkedin",
+      "max_size_bytes": 300000000,
+      "max_duration_ms": 600000
+    },
+    {
+      "name": "bluesky",
+      "max_size_bytes": 300000000,
+      "max_duration_ms": 600000
+    },
+    {
+      "name": "x",
+      "max_size_bytes": 300000000,
+      "max_duration_ms": 1200000
+    }
+  ]
+}

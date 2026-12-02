@@ -1,0 +1,17 @@
+[
+  {
+    "platform": "youtube",
+    "method": "automatic",
+    "outcome": "removed"
+  },
+  {
+    "platform": "tiktok",
+    "method": "assisted",
+    "outcome": "awaitingUser"
+  },
+  {
+    "platform": "facebook",
+    "method": "automatic",
+    "outcome": "pending"
+  }
+]

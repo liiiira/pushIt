@@ -1,0 +1,117 @@
+{
+  "description": "Whether a schedule gives every platform a time after now. problem is null when it does. Owner: Agent B.",
+  "cases": [
+    {
+      "name": "one future time for all",
+      "now": "2026-11-12T14:48:00Z",
+      "platforms": [
+        "youtube",
+        "tiktok"
+      ],
+      "schedule": {
+        "same_time": "2026-11-12T18:00:00Z"
+      },
+      "problem": null
+    },
+    {
+      "name": "one second from now is enough",
+      "now": "2026-11-12T14:48:00Z",
+      "platforms": [
+        "youtube"
+      ],
+      "schedule": {
+        "same_time": "2026-11-12T14:48:01Z"
+      },
+      "problem": null
+    },
+    {
+      "name": "exactly now is in the past",
+      "now": "2026-11-12T14:48:00Z",
+      "platforms": [
+        "youtube"
+      ],
+      "schedule": {
+        "same_time": "2026-11-12T14:48:00Z"
+      },
+      "problem": "inThePast"
+    },
+    {
+      "name": "a past time",
+      "now": "2026-11-12T14:48:00Z",
+      "platforms": [
+        "youtube"
+      ],
+      "schedule": {
+        "same_time": "2026-11-12T08:00:00Z"
+      },
+      "problem": "inThePast"
+    },
+    {
+      "name": "no platform",
+      "now": "2026-11-12T14:48:00Z",
+      "platforms": [],
+      "schedule": {
+        "same_time": "2026-11-12T18:00:00Z"
+      },
+      "problem": "noPlatforms"
+    },
+    {
+      "name": "a future time per platform",
+      "now": "2026-11-12T14:48:00Z",
+      "platforms": [
+        "youtube",
+        "tiktok"
+      ],
+      "schedule": {
+        "per_platform": {
+          "youtube": "2026-11-12T18:00:00Z",
+          "tiktok": "2026-11-13T08:00:00Z"
+        }
+      },
+      "problem": null
+    },
+    {
+      "name": "a platform without a time",
+      "now": "2026-11-12T14:48:00Z",
+      "platforms": [
+        "youtube",
+        "tiktok"
+      ],
+      "schedule": {
+        "per_platform": {
+          "youtube": "2026-11-12T18:00:00Z"
+        }
+      },
+      "problem": "missingTime"
+    },
+    {
+      "name": "one platform in the past",
+      "now": "2026-11-12T14:48:00Z",
+      "platforms": [
+        "youtube",
+        "tiktok"
+      ],
+      "schedule": {
+        "per_platform": {
+          "youtube": "2026-11-12T18:00:00Z",
+          "tiktok": "2026-11-12T08:00:00Z"
+        }
+      },
+      "problem": "inThePast"
+    },
+    {
+      "name": "a time for a platform not selected is ignored",
+      "now": "2026-11-12T14:48:00Z",
+      "platforms": [
+        "youtube"
+      ],
+      "schedule": {
+        "per_platform": {
+          "youtube": "2026-11-12T18:00:00Z",
+          "x": "2026-11-12T08:00:00Z"
+        }
+      },
+      "problem": null
+    }
+  ]
+}

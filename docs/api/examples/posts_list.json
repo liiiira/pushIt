@@ -1,0 +1,147 @@
+{
+  "ids": [
+    "7c2e9f1a-4444-4d5e-9f6a-6b5c4d3e2f1a",
+    "6a1d8b9e-3333-4c4d-8e5f-7a6b5c4d3e2f",
+    "5f0e9a7c-2222-4b3c-9d4e-8f7a6b5c4d3e"
+  ],
+  "posts": [
+    {
+      "id": "7c2e9f1a-4444-4d5e-9f6a-6b5c4d3e2f1a",
+      "video": {
+        "id": "d3b5c7e9-5555-4e6f-8a7b-5c4d3e2f1a0b",
+        "file_name": "morning_broll.mp4",
+        "duration_ms": 38000,
+        "size_bytes": 74000000,
+        "width": 1080,
+        "height": 1920
+      },
+      "caption": "Unboxing the lav mic",
+      "copies": [],
+      "cover_at_ms": 0,
+      "tiktok": null,
+      "targets": [
+        {
+          "platform": "youtube",
+          "account_id": "10000000-aaaa-4bbb-8ccc-000000000001",
+          "scheduled_at": null,
+          "status": "scheduled",
+          "url": null,
+          "stats": null,
+          "failure_reason": null
+        }
+      ],
+      "is_draft": true,
+      "created_at": "2026-11-11T20:00:00Z",
+      "updated_at": "2026-11-12T14:48:00Z"
+    },
+    {
+      "id": "6a1d8b9e-3333-4c4d-8e5f-7a6b5c4d3e2f",
+      "video": {
+        "id": "d3b5c7e9-5555-4e6f-8a7b-5c4d3e2f1a0b",
+        "file_name": "morning_broll.mp4",
+        "duration_ms": 38000,
+        "size_bytes": 74000000,
+        "width": 1080,
+        "height": 1920
+      },
+      "caption": "First light.",
+      "copies": [],
+      "cover_at_ms": 0,
+      "tiktok": {
+        "privacy": "everyone",
+        "allow_comments": true,
+        "allow_duet": false,
+        "allow_stitch": false,
+        "is_commercial": false
+      },
+      "targets": [
+        {
+          "platform": "youtube",
+          "account_id": "10000000-aaaa-4bbb-8ccc-000000000001",
+          "scheduled_at": "2026-11-12T08:00:00Z",
+          "status": "published",
+          "url": "https://www.youtube.com/shorts/example",
+          "stats": {
+            "views": 5120,
+            "likes": 702,
+            "comments": 41,
+            "refreshed_at": "2026-11-12T12:48:00Z"
+          },
+          "failure_reason": null
+        },
+        {
+          "platform": "tiktok",
+          "account_id": "30000000-aaaa-4bbb-8ccc-000000000003",
+          "scheduled_at": "2026-11-12T08:00:00Z",
+          "status": "failed",
+          "url": null,
+          "stats": null,
+          "failure_reason": "signInExpired"
+        }
+      ],
+      "is_draft": false,
+      "created_at": "2026-11-11T18:00:00Z",
+      "updated_at": "2026-11-12T08:02:00Z"
+    },
+    {
+      "id": "5f0e9a7c-2222-4b3c-9d4e-8f7a6b5c4d3e",
+      "video": {
+        "id": "c2a4b6d8-1111-4a2b-8c3d-9e8f7a6b5c4d",
+        "file_name": "studio_tour_p2.mp4",
+        "duration_ms": 102000,
+        "size_bytes": 300000000,
+        "width": 1080,
+        "height": 1920
+      },
+      "caption": "The second half of the studio.",
+      "copies": [
+        {
+          "platform": "youtube",
+          "title": "Studio tour, part 2",
+          "text": "The second half of the studio."
+        }
+      ],
+      "cover_at_ms": 17000,
+      "tiktok": {
+        "privacy": "everyone",
+        "allow_comments": true,
+        "allow_duet": false,
+        "allow_stitch": false,
+        "is_commercial": false
+      },
+      "targets": [
+        {
+          "platform": "youtube",
+          "account_id": "10000000-aaaa-4bbb-8ccc-000000000001",
+          "scheduled_at": "2026-11-12T18:00:00Z",
+          "status": "scheduled",
+          "url": null,
+          "stats": null,
+          "failure_reason": null
+        },
+        {
+          "platform": "instagram",
+          "account_id": "20000000-aaaa-4bbb-8ccc-000000000002",
+          "scheduled_at": "2026-11-12T18:00:00Z",
+          "status": "scheduled",
+          "url": null,
+          "stats": null,
+          "failure_reason": null
+        },
+        {
+          "platform": "tiktok",
+          "account_id": "30000000-aaaa-4bbb-8ccc-000000000003",
+          "scheduled_at": "2026-11-12T18:00:00Z",
+          "status": "scheduled",
+          "url": null,
+          "stats": null,
+          "failure_reason": null
+        }
+      ],
+      "is_draft": false,
+      "created_at": "2026-11-11T09:00:00Z",
+      "updated_at": "2026-11-12T09:30:00Z"
+    }
+  ],
+  "as_of": "2026-11-12T14:48:00Z"
+}

@@ -1,0 +1,14 @@
+{
+  "parts": [
+    {
+      "number": 1,
+      "url": "https://storage.example.com/uploads/7b1f0c52-3c1e-4a55-9f5b-0d5a5b1f7a10?partNumber=1&signature=example",
+      "expires_at": "2026-11-12T15:48:00Z"
+    },
+    {
+      "number": 2,
+      "url": "https://storage.example.com/uploads/7b1f0c52-3c1e-4a55-9f5b-0d5a5b1f7a10?partNumber=2&signature=example",
+      "expires_at": "2026-11-12T15:48:00Z"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "description": "The status of a post, derived from its target statuses. The API never sends it. Owner: Agent B.",
+  "cases": [
+    {
+      "name": "a draft, whatever its targets",
+      "is_draft": true,
+      "targets": [
+        "failed"
+      ],
+      "status": "draft"
+    },
+    {
+      "name": "no target",
+      "is_draft": false,
+      "targets": [],
+      "status": "scheduled"
+    },
+    {
+      "name": "every target scheduled",
+      "is_draft": false,
+      "targets": [
+        "scheduled",
+        "scheduled"
+      ],
+      "status": "scheduled"
+    },
+    {
+      "name": "every target failed",
+      "is_draft": false,
+      "targets": [
+        "failed",
+        "failed"
+      ],
+      "status": "failed"
+    },
+    {
+      "name": "one failed, one published",
+      "is_draft": false,
+      "targets": [
+        "failed",
+        "published"
+      ],
+      "status": "partiallyFailed"
+    },
+    {
+      "name": "one failed, one still scheduled",
+      "is_draft": false,
+      "targets": [
+        "scheduled",
+        "failed"
+      ],
+      "status": "partiallyFailed"
+    },
+    {
+      "name": "a failure wins over one in progress",
+      "is_draft": false,
+      "targets": [
+        "failed",
+        "uploading"
+      ],
+      "status": "partiallyFailed"
+    },
+    {
+      "name": "one uploading",
+      "is_draft": false,
+      "targets": [
+        "uploading",
+        "scheduled"
+      ],
+      "status": "publishing"
+    },
+    {
+      "name": "one processing",
+      "is_draft": false,
+      "targets": [
+        "published",
+        "processing"
+      ],
+      "status": "publishing"
+    },
+    {
+      "name": "one waiting for the creator",
+      "is_draft": false,
+      "targets": [
+        "published",
+        "awaitingUser"
+      ],
+      "status": "publishing"
+    },
+    {
+      "name": "every target published",
+      "is_draft": false,
+      "targets": [
+        "published",
+        "published"
+      ],
+      "status": "published"
+    },
+    {
+      "name": "published, and removed on one platform",
+      "is_draft": false,
+      "targets": [
+        "published",
+        "removed"
+      ],
+      "status": "published"
+    },
+    {
+      "name": "one published, one to come",
+      "is_draft": false,
+      "targets": [
+        "published",
+        "scheduled"
+      ],
+      "status": "scheduled"
+    }
+  ]
+}
