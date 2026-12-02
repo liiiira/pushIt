@@ -25,8 +25,6 @@ final class Plan extends Equatable {
   final bool hasX;
   final bool hasCaptionVariants;
 
-  bool get hasUnlimitedPosts => monthlyPostLimit == null;
-
   Plan copyWith({
     PlanTier? tier,
     int? monthlyPriceUsd,

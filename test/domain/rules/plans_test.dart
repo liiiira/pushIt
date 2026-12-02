@@ -52,11 +52,6 @@ void main() {
     test('allPlans lists the tiers in order', () {
       expect(allPlans.map((p) => p.tier), PlanTier.values);
     });
-
-    test('a null post limit means unlimited', () {
-      expect(planFor(PlanTier.free).hasUnlimitedPosts, isFalse);
-      expect(planFor(PlanTier.pro).hasUnlimitedPosts, isTrue);
-    });
   });
 
   group('limits', () {
