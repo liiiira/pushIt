@@ -28,7 +28,7 @@ enum EditOutcome { applied, notSupported, failed }
 ```
 User(id, name, email, isEmailVerified)
 ConnectedAccount(id, platform, handle, label, accountType, mode, health, signInExpiresAt?)
-GalleryItem(id, fileName, duration, sizeBytes, width, height)
+GalleryItem(id, uri, fileName, duration, sizeBytes, width, height)   // uri: the local file, content:// or file:// (a String, so items stay const)
 VideoAsset(id, fileName, duration, sizeBytes, width, height)
 TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false)
 PlatformCopy(platform, title?, text)                 // per-platform caption override
@@ -71,6 +71,7 @@ NotificationSettingsRepository: load(), save(preferences)
 ReferralRepository: referral()
 FeedbackRepository: send(kind, message, includeDeviceDetails)
 ConnectivityRepository: watchOnline() -> Stream<bool>
+PushTokenRepository: register(token)   // the device's FCM token; Dependencies.pushTokens, the fake keeps lastToken
 ```
 `AppFailure` (sealed, in `lib/core`, written by A): `NetworkFailure`, `NotFoundFailure`, `LimitReachedFailure`, `ValidationFailure`, `UnknownFailure`. Cubits catch these and map them to state.
 
@@ -90,7 +91,7 @@ ConnectivityRepository: watchOnline() -> Stream<bool>
 | X | automatic, **Pro or Studio only** | automatic | no |
 
 **Video limits:**
-- 300 MB maximum file size.
+- 300,000,000 bytes maximum file size (Bluesky's limit, the strictest; v1 default in `docs/API.md` §6). Sizes are shown in decimal megabytes, so the app still says 300 MB.
 - Facebook Reels: 90 s maximum.
 - Every platform's maximum duration is in `lib/domain/rules/video_limits.dart`, each with its official source, checked on 2 Dec 2026 (#87). YouTube 3 min, Instagram 15 min, TikTok 10 min (the API's maximum; each creator's own limit comes from `creator_info`), Threads 5 min, LinkedIn 10 min, Bluesky 10 min, X 20 min.
 
