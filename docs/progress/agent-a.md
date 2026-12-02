@@ -265,3 +265,9 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - `AppDurations.fakeLatency` and `fakeLatencySlow` are gone: only their own test used them. The fakes set their own latency in B's `FakeDatabase.defaultLatencyFor` (none, or 2 s in `slow`), so DESIGN_TOKENS.md no longer lists a 400 ms latency.
 - `UsageSummary.isVideoLimitReached` and `isAccountLimitReached` are gone: only their test used them, and they repeated the domain rules `isPostLimitReached` and `isAccountLimitReached` (`lib/domain/rules/plans.dart`).
 - `RoutePaths.libraryPostEdit` stays although nothing reads it: `RoutePaths` lists every route of the app, and navigation uses `libraryPostEditFor`.
+2026-12-02 · #90 · feat(design-system): FooterPageBody (#84, item 5) · Decisions:
+- `FooterPageBody(children:, footer:)` is the layout that B found repeated in 8 of its views: a `SingleChildScrollView` with `AppSpacing.pageBody` and a stretched `Column`, over a `BottomActionBar`.
+- A's H6 uses it in place of its `ListView`.
+- H5 keeps its `ListView`. Outside one, the 48 dp tap-target check flags H5's selectable code: the code's text is a long-press target only 22 dp tall. A `ListView` hides this from the check. That is a separate accessibility question, left as a known nit.
+- B switches its 8 views (#84).
+- Not in the `/dev/components` gallery: it needs a bounded height, and `BottomActionBar`, the part that shows, is already there.
