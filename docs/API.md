@@ -92,6 +92,8 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 | `POST accounts/{id}/reconnect` | → `{authorization_url}` | |
 | `DELETE accounts/{id}` | — | Revokes the platform token |
 
+`health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). An `expired` account fails its automatic targets with `signInExpired`.
+
 ### 4.3 Plans, subscription, usage, referral (A, `SubscriptionRepository`, `ReferralRepository`)
 
 | Method and path | Body or result |
