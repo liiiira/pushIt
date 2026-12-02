@@ -290,3 +290,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-12-03 · #99 · feat(be-core): error envelope and handler (JSON 404/500 too), `EncryptedTextField` (MultiFernet rotation), S3 storage client, committed `openapi.yaml` checked by a test · Decisions:
 - moto stores 0 bytes for a form-urlencoded body: uploads must send the video's Content-Type (told to B in the PR).
 - Prod refuses to start without `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `FIELD_ENCRYPTION_KEYS`.
+2026-12-03 · #100 · ci: the backend job (`tool/check.sh backend` against Postgres, Redis and moto service containers; uv 0.13.12), not path-filtered so it can be required. The repo owner adds "Backend lint, migrations, test" to the required checks.
+2026-12-03 · #101 · feat(be-users): custom `User` (first migration; email unique also case-insensitively; `time_zone`), minimal `ConnectedAccount` (encrypted tokens, one per platform per user), `core.choices` kept equal to the Dart enums by a test, `BaseModel` · Decisions:
+- `Platform` and `AccountMode` live in `core`, so B's `platforms` app (below `accounts`) can use them. `tests/dart_enums.py` reads the app's enums for parity tests.
+- Prod silences only `security.W004`/`W008`: Caddy redirects to HTTPS and sends HSTS (Phase 4).
