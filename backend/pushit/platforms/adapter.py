@@ -1,0 +1,125 @@
+"""What pushIt asks of a platform (docs/BACKEND.md §5).
+
+Adapters get credentials as arguments and never read the database. Every method
+that talks to the platform raises PlatformError when it fails.
+"""
+
+import datetime as dt
+import enum
+from dataclasses import dataclass
+from typing import Protocol
+
+from pushit.platforms.capabilities import PlatformCapability
+from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
+
+
+@dataclass(frozen=True)
+class Credentials:
+    """What an adapter needs to act on the platform; never sent to the app (R7)."""
+
+    access_token: str
+    refresh_token: str | None
+    expires_at: dt.datetime | None
+
+
+@dataclass(frozen=True)
+class Connection:
+    """A newly approved account."""
+
+    handle: str
+    label: str
+    # A key such as "channel", "page" or "creator", not display text.
+    account_type: str
+    credentials: Credentials
+
+
+@dataclass(frozen=True)
+class TikTokOptions:
+    privacy: TikTokPrivacy
+    allow_comments: bool = False
+    allow_duet: bool = False
+    allow_stitch: bool = False
+    is_commercial: bool = False
+
+
+@dataclass(frozen=True)
+class PublishRequest:
+    # pushIt's id for this post on this platform, the same on every attempt, so
+    # exists() can find a post whose answer was lost.
+    reference: str
+    video_url: str
+    caption: str
+    title: str | None = None
+    cover_at: dt.timedelta = dt.timedelta()
+    tiktok: TikTokOptions | None = None
+
+
+class RemoteStatus(enum.Enum):
+    PROCESSING = "processing"
+    PUBLISHED = "published"
+    # Deleted, through pushIt or directly on the platform.
+    REMOVED = "removed"
+
+
+@dataclass(frozen=True)
+class RemotePost:
+    post_id: str
+    status: RemoteStatus
+    url: str | None = None
+
+
+@dataclass(frozen=True)
+class RemoteStats:
+    views: int
+    likes: int
+    comments: int
+
+
+class PlatformError(Exception):
+    """The platform refused or could not be reached; reason is shown on the target."""
+
+    def __init__(self, reason: TargetFailureReason, message: str = "") -> None:
+        self.reason = reason
+        super().__init__(message or reason.value)
+
+
+class PlatformAdapter(Protocol):
+    @property
+    def capabilities(self) -> PlatformCapability: ...
+
+    def authorization_url(
+        self, *, state: str, redirect_uri: str, code_challenge: str
+    ) -> str:
+        """Where the creator approves pushIt. code_challenge is PKCE S256."""
+        ...
+
+    def exchange_code(
+        self, *, code: str, redirect_uri: str, code_verifier: str
+    ) -> Connection: ...
+
+    def refresh(self, credentials: Credentials) -> Credentials: ...
+
+    def revoke(self, credentials: Credentials) -> None: ...
+
+    def publish(self, credentials: Credentials, request: PublishRequest) -> RemotePost:
+        """Not idempotent: ask exists() first when an earlier attempt was lost."""
+        ...
+
+    def status(self, credentials: Credentials, post_id: str) -> RemotePost: ...
+
+    def exists(self, credentials: Credentials, reference: str) -> RemotePost | None: ...
+
+    def edit(
+        self,
+        credentials: Credentials,
+        post_id: str,
+        *,
+        title: str | None,
+        caption: str | None,
+    ) -> None: ...
+
+    def delete(self, credentials: Credentials, post_id: str) -> None:
+        """Deleting a post that is already gone succeeds."""
+        ...
+
+    def stats(self, credentials: Credentials, post_id: str) -> RemoteStats: ...
