@@ -163,4 +163,6 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - For the backend: TikTok's limit is per creator (`creator_info`), and Bluesky's 300 MB is 300,000,000 bytes, below `maxVideoSizeBytes`.
 
 2026-12-02 · #88 · Cleanup (#84): B's repeated messages use `commonActionFailed` and `commonSeePlans` (#85); four keys deleted · Decisions:
-- Kept: the "scrolling body, then `BottomActionBar`" layout in 8 views. It is the same thing in three features, so a shared widget would belong in `lib/core` (A's).
+- Kept: the "scrolling body, then `BottomActionBar`" layout in 8 views. It is the same thing in three features, so a shared widget would belong in `lib/core` (A's). No longer kept: A added `FooterPageBody` (#90), used since #92.
+
+2026-12-02 · #92 · Cleanup (#84, item 5): A's `FooterPageBody` (#90) in B's eight pages with a scrolling body over a `BottomActionBar`. The four other composer pages with a footer have a different body and stay.
