@@ -92,7 +92,7 @@ ConnectivityRepository: watchOnline() -> Stream<bool>
 **Video limits:**
 - 300 MB maximum file size.
 - Facebook Reels: 90 s maximum.
-- Other platforms' maximum durations: put them in a single constants file, marked `// ASSUMPTION: verify against official docs before the backend phase`.
+- Every platform's maximum duration is in `lib/domain/rules/video_limits.dart`, each with its official source, checked on 2 Dec 2026 (#87). YouTube 3 min, Instagram 15 min, TikTok 10 min (the API's maximum; each creator's own limit comes from `creator_info`), Threads 5 min, LinkedIn 10 min, Bluesky 10 min, X 20 min.
 
 **Plans:**
 

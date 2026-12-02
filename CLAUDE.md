@@ -51,5 +51,5 @@ git config core.hooksPath .githooks          # once per clone
 flutter pub get && flutter gen-l10n
 tool/check.sh                                 # local gate
 flutter run --dart-define=SCENARIO=populated  # or firstUse | freeLimit | offline | error | slow
-flutter build apk --release
+flutter build apk --release                   # or appbundle for Google Play
 ```

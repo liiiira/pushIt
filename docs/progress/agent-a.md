@@ -271,3 +271,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - H5 keeps its `ListView`. Outside one, the 48 dp tap-target check flags H5's selectable code: the code's text is a long-press target only 22 dp tall. A `ListView` hides this from the check. That is a separate accessibility question, left as a known nit.
 - B switches its 8 views (#84).
 - Not in the `/dev/components` gallery: it needs a bounded height, and `BottomActionBar`, the part that shows, is already there.
+2026-12-02 · #? · docs: app bundle build and sourced video limits (#84) · Decisions:
+- The README and CLAUDE.md add `flutter build appbundle --release`, which is what Google Play takes.
+- The README says both builds are still signed with the debug key; an upload key is needed before the first Play upload.
+- DOMAIN.md §2 lists the duration limits that B checked against official docs in #87, in place of the `ASSUMPTION` note.
+- Not changed: `maxVideoSizeBytes` is 300 MiB (314,572,800 bytes), against Bluesky's 300,000,000. That is a product decision for the humans.
