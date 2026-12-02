@@ -9,7 +9,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Entities keep `const` constructors and expose collections through unmodifiable views; callers must not mutate what they pass in.
 - `confirmAssisted` also confirms an assisted deletion (G3) while a post is being deleted.
 - An expired account counts as `NotConnected` in the platform check; `expiringSoon` still counts as connected.
-- Durations other than Facebook's 90 s are marked `ASSUMPTION` in `rules/video_limits.dart`.
+- Durations other than Facebook's 90 s are marked `ASSUMPTION` in `rules/video_limits.dart`. Resolved: checked against official sources in #87.
 
 2026-11-28 · #7 · Fake data: `Dependencies` + `Dependencies.fake`, one shared `FakeDatabase`, fixtures, the six scenarios, upload and deletion simulations · Decisions:
 - Fixtures follow B1, E1, E2 and the docs. Where mock-ups disagree, the data wins:
@@ -154,3 +154,13 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-11-29 · #80 · Review pass (#60): A's `AppSpacing.pageBody` (#69) replaces the page body padding copied in 10 B views. My side of #60 is done.
 
 2026-11-30 · #83 · Deleted the unused `FakeConnectivityRepository.setOnline` and its `// ignore:`, the last one outside generated code (#82; A's router test uses its own double since #81).
+
+2026-12-02 · #86 · Cleanup (#84): deleted `Plan.hasUnlimitedPosts` and `PlatformCapability.canEditAfterPosting`, which only tests used.
+
+2026-12-02 · #87 · Cleanup (#84): every platform's video limit checked and sourced in `rules/video_limits.dart` · Decisions:
+- Changed: Instagram 3 to 15 min, Bluesky 3 to 10 min, X 2:20 to 20 min. Facebook, YouTube, TikTok, Threads and LinkedIn stay.
+- LinkedIn's official pages disagree (10 or 30 min); kept the lower. Bluesky's limit comes from its app's source code.
+- For the backend: TikTok's limit is per creator (`creator_info`), and Bluesky's 300 MB is 300,000,000 bytes, below `maxVideoSizeBytes`.
+
+2026-12-02 · #88 · Cleanup (#84): B's repeated messages use `commonActionFailed` and `commonSeePlans` (#85); four keys deleted · Decisions:
+- Kept: the "scrolling body, then `BottomActionBar`" layout in 8 views. It is the same thing in three features, so a shared widget would belong in `lib/core` (A's).

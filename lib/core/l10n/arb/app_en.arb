@@ -541,10 +541,6 @@
   "@activityYesterday": {
     "description": "B3: heading of yesterday's activity."
   },
-  "assistedActionFailed": "That did not work. Try again.",
-  "@assistedActionFailed": {
-    "description": "G2/G3: confirming or snoozing failed."
-  },
   "assistedCaptionCopied": "Caption copied to the clipboard",
   "@assistedCaptionCopied": {
     "description": "G2 step 1."
@@ -888,10 +884,6 @@
   "calendarActionFailed": "Publishing has started, so this post can no longer change.",
   "@calendarActionFailed": {
     "description": "E4: reschedule or cancel was refused."
-  },
-  "calendarActionFailedOther": "That did not work. Try again.",
-  "@calendarActionFailedOther": {
-    "description": "E4: reschedule or cancel failed for another reason than publishing having started."
   },
   "calendarAssistedMany": "{count, plural, other{Assisted · {count} platforms}}",
   "@calendarAssistedMany": {
@@ -1880,10 +1872,6 @@
   "@composerVariantsProOnly": {
     "description": "D11 on a plan without variants."
   },
-  "composerVariantsSeePlans": "See plans",
-  "@composerVariantsSeePlans": {
-    "description": "D11: opens the plans (H2)."
-  },
   "composerVariantsTitle": "Suggested captions",
   "@composerVariantsTitle": {
     "description": "D11: sheet title."
@@ -2304,10 +2292,6 @@
   "libraryDeletingTitle": "Deleting",
   "@libraryDeletingTitle": {
     "description": "F7: top bar title."
-  },
-  "libraryDetailActionFailed": "That did not work. Try again.",
-  "@libraryDetailActionFailed": {
-    "description": "F3/F4: a retry or reconnect failed."
   },
   "libraryDetailComments": "Comments",
   "@libraryDetailComments": {
