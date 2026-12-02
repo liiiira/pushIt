@@ -40,7 +40,7 @@ extension CalendarLabels on BuildContext {
   /// started, or anything else.
   String actionFailureLabel(AppFailure failure) => failure is ValidationFailure
       ? l10n.calendarActionFailed
-      : l10n.calendarActionFailedOther;
+      : l10n.commonActionFailed;
 
   String entryLabel(EntrySummary summary) => switch (summary) {
     EntryPublished(:final platformCount) => l10n.calendarPublished(

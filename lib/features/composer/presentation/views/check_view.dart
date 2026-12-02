@@ -283,7 +283,7 @@ class _CheckRow extends StatelessWidget {
           () => unawaited(_reconnect(context)),
         ),
         PaidPlanRequired() => action(
-          l10n.composerVariantsSeePlans,
+          l10n.commonSeePlans,
           () => unawaited(context.push(RoutePaths.plans)),
         ),
       },

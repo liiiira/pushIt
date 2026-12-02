@@ -39,9 +39,8 @@ class PostDetailView extends StatelessWidget {
           current.actionFailure != null &&
           previous.actionFailure != current.actionFailure,
       listener: (context, state) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.libraryDetailActionFailed)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.commonActionFailed)));
         context.read<PostDetailCubit>().actionFailureShown();
       },
       child: Scaffold(

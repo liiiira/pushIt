@@ -66,9 +66,8 @@ class AssistedView extends StatelessWidget {
               current.actionFailure != null &&
               previous.actionFailure != current.actionFailure,
           listener: (context, state) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(l10n.assistedActionFailed)));
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l10n.commonActionFailed)));
             context.read<AssistedCubit>().actionFailureShown();
           },
         ),

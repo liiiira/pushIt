@@ -71,7 +71,7 @@ class CaptionVariantsSheet extends StatelessWidget {
             EmptyStateView(
               icon: LucideIcons.sparkles,
               title: l10n.composerVariantsProOnly,
-              actionLabel: l10n.composerVariantsSeePlans,
+              actionLabel: l10n.commonSeePlans,
               onAction: () {
                 Navigator.pop(context);
                 unawaited(context.push(RoutePaths.plans));
