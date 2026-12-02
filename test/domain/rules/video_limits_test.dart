@@ -6,13 +6,19 @@ void main() {
     expect(maxVideoSizeBytes, 300 * 1024 * 1024);
   });
 
-  test('Facebook Reels allow at most 90 seconds', () {
-    expect(maxDurationFor(PlatformId.facebook), const Duration(seconds: 90));
-  });
-
-  test('every platform has a positive maximum duration', () {
-    for (final platform in PlatformId.values) {
-      expect(maxDurationFor(platform) > Duration.zero, isTrue);
-    }
+  test("each platform's longest video, from its official docs", () {
+    expect(
+      {for (final p in PlatformId.values) p: maxDurationFor(p)},
+      const {
+        PlatformId.youtube: Duration(minutes: 3),
+        PlatformId.instagram: Duration(minutes: 15),
+        PlatformId.facebook: Duration(seconds: 90),
+        PlatformId.tiktok: Duration(minutes: 10),
+        PlatformId.threads: Duration(minutes: 5),
+        PlatformId.linkedin: Duration(minutes: 10),
+        PlatformId.bluesky: Duration(minutes: 10),
+        PlatformId.x: Duration(minutes: 20),
+      },
+    );
   });
 }
