@@ -294,3 +294,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-12-03 · #101 · feat(be-users): custom `User` (first migration; email unique also case-insensitively; `time_zone`), minimal `ConnectedAccount` (encrypted tokens, one per platform per user), `core.choices` kept equal to the Dart enums by a test, `BaseModel` · Decisions:
 - `Platform` and `AccountMode` live in `core`, so B's `platforms` app (below `accounts`) can use them. `tests/dart_enums.py` reads the app's enums for parity tests.
 - Prod silences only `security.W004`/`W008`: Caddy redirects to HTTPS and sends HSTS (Phase 4).
+2026-12-03 · tag `backend-v0` at #101: Phase 0 done (skeleton, core, `User` and `ConnectedAccount`, CI backend job). B told on #95.
+2026-12-03 · #102 · feat(be-billing): plan catalogue (twin of `plans.dart`), `entitlements_for`, `consume_post` and `release_post` on a locked `MonthlyUsage` row in the user's own month · Decisions:
+- Billing keeps its own counter and never counts posts, so `posts` → `billing` stays one-way.
+- `docs/api/cases/plans.json` is the first shared case file; `test/contract/` holds the Dart side.
+- `Subscription.period` is `""` on Free (Django style); the API sends `null`.
