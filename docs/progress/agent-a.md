@@ -302,3 +302,4 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-12-03 · #103 · docs(domain): `GalleryItem.uri`, `PushTokenRepository`, 300,000,000-byte limit from B's #98; closes #96.
 2026-12-03 · #104 · feat(be-activity): `ActivityItem`, `record` and `notify` (logs until A6) · Decision: `post_id` and `post_title` are copied, not a foreign key, since activity sits below posts and a line outlives its post.
 2026-12-03 · #105 · feat(be-accounts): `credentials_for` and `health_of` · Decision: "expiring soon" is within 7 days, owned by the server (API.md §4.2). B's #106 moves `Credentials` into `platforms` (agreed).
+2026-12-03 · #107 · build(deps): `djangorestframework-simplejwt` and `google-auth[requests]` for A1.
