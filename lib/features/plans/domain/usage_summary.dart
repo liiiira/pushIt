@@ -36,13 +36,6 @@ final class UsageSummary extends Equatable {
     return limit <= 0 ? 1 : math.min(1, used / limit);
   }
 
-  bool get isVideoLimitReached {
-    final videoLimit = this.videoLimit;
-    return videoLimit != null && videosUsed >= videoLimit;
-  }
-
-  bool get isAccountLimitReached => accountsUsed >= accountLimit;
-
   @override
   List<Object?> get props => [
     videosUsed,

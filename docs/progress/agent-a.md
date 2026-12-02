@@ -261,3 +261,7 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - A's six copies are gone: `accountsSeePlans`, `settingsSeePlans`, `accountsReconnectFailed`, `homeReconnectFailed`, `authErrorUnknown` and `settingsActionFailed`.
 - `commonActionFailed` and `commonSeePlans` are also for B's four copies (#84, item 3).
 - Single words such as "Failed" or "Cancel" keep their per-feature keys, as another language may need different words there.
+2026-12-02 · #89 · refactor(core): remove unused tokens and getters (#84) · Decisions:
+- `AppDurations.fakeLatency` and `fakeLatencySlow` are gone: only their own test used them. The fakes set their own latency in B's `FakeDatabase.defaultLatencyFor` (none, or 2 s in `slow`), so DESIGN_TOKENS.md no longer lists a 400 ms latency.
+- `UsageSummary.isVideoLimitReached` and `isAccountLimitReached` are gone: only their test used them, and they repeated the domain rules `isPostLimitReached` and `isAccountLimitReached` (`lib/domain/rules/plans.dart`).
+- `RoutePaths.libraryPostEdit` stays although nothing reads it: `RoutePaths` lists every route of the app, and navigation uses `libraryPostEditFor`.

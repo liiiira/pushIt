@@ -151,4 +151,4 @@ ConnectivityRepository: watchOnline() -> Stream<bool>
 | `validateEmail`, `validatePassword` (minimum 8 characters), `validateName` | auth | Form validation results (enums, not text) |
 | `BuildDashboard` | home | Next scheduled post and the countdown `Duration` from `Clock`; last-7-days totals from post stats; accounts needing reconnection; first-use flag |
 | `GroupActivityByDay` | activity | Activity items grouped into today, yesterday and earlier |
-| `UsageSummary` | plans / settings | Usage against plan limits; whether the limit is reached |
+| `UsageSummary` | plans / settings | Usage against plan limits, and the plan card's progress (H1) |

@@ -110,4 +110,3 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 | `fast` | 150 ms |
 | `normal` | 250 ms |
 | `slow` | 400 ms |
-| `fakeLatency` | 400 ms (`slow` scenario: 2 s) |
