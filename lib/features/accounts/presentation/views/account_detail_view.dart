@@ -39,7 +39,7 @@ class AccountDetailView extends StatelessWidget {
       listener: (context, state) {
         if (state.isDisconnected) return context.pop();
         final message = switch (state.failedAction) {
-          AccountAction.reconnect => l10n.accountsReconnectFailed,
+          AccountAction.reconnect => l10n.commonReconnectFailed,
           AccountAction.disconnect || null => l10n.accountsDisconnectFailed,
         };
         ScaffoldMessenger.of(context)

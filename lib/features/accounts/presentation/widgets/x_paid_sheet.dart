@@ -23,7 +23,7 @@ Future<bool> showXPaidSheet({required BuildContext context}) async {
         ),
         const SizedBox(height: AppSpacing.xl),
         PrimaryButton(
-          label: l10n.accountsSeePlans,
+          label: l10n.commonSeePlans,
           onPressed: () => Navigator.pop(context, true),
         ),
         const SizedBox(height: AppSpacing.xxs),

@@ -285,10 +285,6 @@
       }
     }
   },
-  "accountsReconnectFailed": "Could not reconnect. Please try again.",
-  "@accountsReconnectFailed": {
-    "description": "C1, C4: the reconnect failed."
-  },
   "accountsReconnectLater": "Later",
   "@accountsReconnectLater": {
     "description": "C5: closes the reconnect prompt without reconnecting."
@@ -330,10 +326,6 @@
         "example": "Assisted"
       }
     }
-  },
-  "accountsSeePlans": "See plans",
-  "@accountsSeePlans": {
-    "description": "C2, C6: opens the plans (H2)."
   },
   "accountsSessionExpired": "Session expired",
   "@accountsSessionExpired": {
@@ -729,10 +721,6 @@
   "@authErrorNetwork": {
     "description": "A5–A8: the request could not reach pushIt."
   },
-  "authErrorUnknown": "Something went wrong. Please try again.",
-  "@authErrorUnknown": {
-    "description": "A5–A8: any other failure."
-  },
   "authGoogle": "Continue with Google",
   "@authGoogle": {
     "description": "A5, A6: signs in with a Google account."
@@ -1058,6 +1046,10 @@
       }
     }
   },
+  "commonActionFailed": "That did not work. Try again.",
+  "@commonActionFailed": {
+    "description": "Snackbar when an action on a post failed for a reason other than a validation (G2, E4, F3, F5)."
+  },
   "commonAppName": "pushIt",
   "@commonAppName": {
     "description": "The product name, shown on the splash screen and in the app switcher."
@@ -1164,9 +1156,21 @@
   "@commonPlatformYouTube": {
     "description": "Platform name."
   },
+  "commonReconnectFailed": "Could not reconnect. Please try again.",
+  "@commonReconnectFailed": {
+    "description": "Snackbar when reconnecting an account failed (B1, C1, C4)."
+  },
   "commonRetry": "Try again",
   "@commonRetry": {
     "description": "Retry button of the error state (I3)."
+  },
+  "commonSeePlans": "See plans",
+  "@commonSeePlans": {
+    "description": "Button that opens the plans (H2), from C2, C6, D11 and H1."
+  },
+  "commonUnknownError": "Something went wrong. Please try again.",
+  "@commonUnknownError": {
+    "description": "Message for a failure with no more specific text: A5–A8, and signing out or deleting the account on H1."
   },
   "commonWhenDate": "{date}, {time}",
   "@commonWhenDate": {
@@ -2178,10 +2182,6 @@
       }
     }
   },
-  "homeReconnectFailed": "Could not reconnect. Please try again.",
-  "@homeReconnectFailed": {
-    "description": "B1: the reconnect failed."
-  },
   "homeReconnectNeeded": "{platform} needs reconnecting",
   "@homeReconnectNeeded": {
     "description": "B1: an account was signed out.",
@@ -2922,10 +2922,6 @@
   "@plansYearly": {
     "description": "H2: shows yearly prices."
   },
-  "settingsActionFailed": "Something went wrong. Please try again.",
-  "@settingsActionFailed": {
-    "description": "H1: signing out or deleting the account failed."
-  },
   "settingsAppearance": "Appearance",
   "@settingsAppearance": {
     "description": "H1: opens the theme choice (a deviation: not on the PDF)."
@@ -3145,10 +3141,6 @@
   "settingsSaveFailed": "Could not save. Please try again.",
   "@settingsSaveFailed": {
     "description": "H4: saving a switch failed."
-  },
-  "settingsSeePlans": "See plans",
-  "@settingsSeePlans": {
-    "description": "H1: opens H2."
   },
   "settingsSignOut": "Sign out",
   "@settingsSignOut": {

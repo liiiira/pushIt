@@ -41,7 +41,7 @@ class PlanCard extends StatelessWidget {
                 ),
               ),
               PrimaryButton(
-                label: l10n.settingsSeePlans,
+                label: l10n.commonSeePlans,
                 size: AppButtonSize.small,
                 onPressed: () => context.push(RoutePaths.plans),
               ),

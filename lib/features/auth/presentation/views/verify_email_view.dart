@@ -37,7 +37,10 @@ class VerifyEmailView extends StatelessWidget {
           fields: [
             if (failure != null)
               InlineError(
-                l10n.authFailureText(failure, rejected: l10n.authErrorUnknown),
+                l10n.authFailureText(
+                  failure,
+                  rejected: l10n.commonUnknownError,
+                ),
               ),
           ],
           actions: [

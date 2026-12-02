@@ -54,7 +54,7 @@ class AddAccountView extends StatelessWidget {
                     ),
                   ),
                   action: SnackBarAction(
-                    label: l10n.accountsSeePlans,
+                    label: l10n.commonSeePlans,
                     onPressed: () => context.push(RoutePaths.plans),
                   ),
                 )

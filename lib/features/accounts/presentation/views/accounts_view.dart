@@ -30,7 +30,7 @@ class AccountsView extends StatelessWidget {
           current.actionFailure != null &&
           previous.actionFailure != current.actionFailure,
       listener: (context, state) => ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.accountsReconnectFailed))),
+          .showSnackBar(SnackBar(content: Text(l10n.commonReconnectFailed))),
       child: Scaffold(
         backgroundColor: colors.bg,
         body: SafeArea(

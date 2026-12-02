@@ -26,6 +26,6 @@ extension AuthLabels on AppLocalizations {
       switch (failure) {
         ValidationFailure() => rejected,
         NetworkFailure() => authErrorNetwork,
-        _ => authErrorUnknown,
+        _ => commonUnknownError,
       };
 }
