@@ -5,3 +5,6 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include("pushit.core.urls")),
 ]
+
+handler404 = "pushit.core.views.not_found_view"
+handler500 = "pushit.core.views.server_error_view"
