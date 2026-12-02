@@ -171,3 +171,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - `GalleryItem.uri` is a `String`: `Uri` has no `const` constructor, and the fixtures are `const`.
 - Megabytes are 1,000,000 bytes in the composer and the fixtures. Otherwise the limit would read "286 MB", and the "Studio tour" fixture would be over it.
 - One line in A's `app_router_test.dart`, approved in #96.
+
+2026-12-03 · #108 · Backend phase 0 (#95): the media, posts and captions contract (`docs/API.md` §4.5–§4.7), 13 examples and 64 shared cases, each run against `lib/domain/rules` · Decisions:
+- `GET posts` returns `{ids, posts, as_of}`: `ids` lists every post, so the app learns about cancelled and deleted ones without the server remembering them.
+- `GET …/deletion` answers for 24 hours after the post is gone, so the last poll can show every step `removed`.
+- Stricter than the fakes: a target still `scheduled` is removed at once in a deletion; `PUT drafts` refuses a post that is not a draft; `POST posts` ignores a `draft_id` that is not a draft; snooze checks the status and the delay; edit needs a field.
