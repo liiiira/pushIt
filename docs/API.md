@@ -45,6 +45,7 @@ The app maps it to `AppFailure`. `AppFailure` has no payload, so `message` and `
 | `403`, code `limit_reached`: account limit, videos this month, or a plan feature (X, caption variants) | `LimitReachedFailure` |
 | `400`, code `validation` | `ValidationFailure` |
 | `401` | Refresh the access token once and repeat the request. If the refresh fails, clear the tokens; `watchUser` emits `null`. |
+| `429`, code `throttled`: `auth/verification/resend` again within 60 s | `UnknownFailure`; the app's own 60 s cooldown keeps it from happening |
 | `5xx` or anything else | `UnknownFailure(cause)` |
 
 `watchUser` never emits an error. It starts from the user stored on the device, because `AppAccessNotifier` treats an error as signed out.
@@ -70,17 +71,17 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 
 | Method and path | Body or result | Notes |
 |---|---|---|
-| `POST auth/register` | `{name, email, password, time_zone}` → tokens + user | Validation: empty field, invalid email, password under 8 characters, email taken |
+| `POST auth/register` | `{name, email, password, time_zone}` → `201` tokens + user | Validation: empty name, invalid email, password under 8 characters, unknown IANA time zone, email taken (in any case). Sends the verification email. |
 | `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation` |
-| `POST auth/token/refresh` | `{refresh}` → tokens | Rotates the refresh token |
+| `POST auth/token/refresh` | `{refresh}` → `{access, refresh}` | Rotates: the used refresh token then answers `401`. Access tokens last 15 minutes, refresh tokens 30 days. |
 | `POST auth/google` | `{id_token, time_zone}` → tokens + user | Google ID token checked on the server |
-| `POST auth/sign-out` | `{refresh}` | Blacklists the refresh token |
-| `POST auth/verification/resend` | — | The app enforces a 60 s cooldown; the server limits the rate too |
-| `POST auth/password-reset` | `{email}` | Always `204`, whether or not the email exists |
+| `POST auth/sign-out` | `{refresh}` → `204` | Blacklists the refresh token; an invalid one is ignored |
+| `POST auth/verification/resend` | — → `204` | Sends nothing once verified. Again within 60 s → `429 throttled`; the app waits 60 s too. |
+| `POST auth/password-reset` | `{email}` → `204` | Always `204`, whether or not the email exists. At most one email per address per minute. |
 | `GET me` | → user `{id, name, email, is_email_verified}` | |
-| `PATCH me` | `{time_zone}` | |
+| `PATCH me` | `{time_zone}` → user | An unknown IANA time zone → `validation` |
 | `DELETE me` | — | Deletes the account, its videos, posts and tokens (spec F1, R12) |
-| Web pages | `/verify-email/<token>`, `/reset-password/<token>` | Server-rendered pages, opened from the emails |
+| Web pages | `GET /verify-email/<uid>/<token>/`; `GET` and `POST {password}` `/reset-password/<uid>/<token>/` | Server-rendered pages opened from the emails, outside `/api/v1/`. Each link works once; a new password signs the user out everywhere. |
 
 ### 4.2 Connected accounts (A, `AccountsRepository`)
 

@@ -2,10 +2,12 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from pushit.users import services
 from pushit.users.serializers import (
+    PasswordResetSerializer,
     RefreshSerializer,
     RegisterSerializer,
     SignInSerializer,
@@ -66,4 +68,26 @@ class MeView(APIView):
     @extend_schema(responses={204: None})
     def delete(self, request: Request) -> Response:
         services.delete_account(request.user)
+        return Response(status=204)
+
+
+class ResendVerificationView(APIView):
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "verification"
+
+    @extend_schema(request=None, responses={204: None})
+    def post(self, request: Request) -> Response:
+        services.resend_verification(request.user)
+        return Response(status=204)
+
+
+class PasswordResetView(APIView):
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+
+    @extend_schema(request=PasswordResetSerializer, responses={204: None})
+    def post(self, request: Request) -> Response:
+        data = PasswordResetSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.request_password_reset(data.validated_data["email"])
         return Response(status=204)

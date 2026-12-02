@@ -37,3 +37,7 @@ class TokensSerializer(serializers.Serializer):
 
 class UpdateMeSerializer(serializers.Serializer):
     time_zone = serializers.CharField(required=False)
+
+
+class PasswordResetSerializer(serializers.Serializer):
+    email = serializers.CharField()

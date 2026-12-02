@@ -1,15 +1,24 @@
 """Sign-up, sign-in and the account itself (spec F1)."""
 
 import contextlib
+import datetime as dt
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from django.core.cache import cache
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import (
+    BlacklistedToken,
+    OutstandingToken,
+)
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from pushit.core.errors import ValidationFailed
+from pushit.users import emails
 from pushit.users.models import User
 
 MIN_PASSWORD_LENGTH = 8  # the app's validatePassword
+# One reset email per address per minute, so nobody can flood an inbox.
+RESET_EMAIL_COOLDOWN = dt.timedelta(minutes=1)
 
 
 def register(*, name: str, email: str, password: str, time_zone: str) -> User:
@@ -25,9 +34,39 @@ def register(*, name: str, email: str, password: str, time_zone: str) -> User:
     if fields:
         message = "The account could not be created."
         raise ValidationFailed(message, fields=fields)
-    return User.objects.create_user(
+    user = User.objects.create_user(
         email=email, name=name.strip(), password=password, time_zone=time_zone
     )
+    emails.send_verification(user)
+    return user
+
+
+def resend_verification(user: User) -> None:
+    if not user.is_email_verified:
+        emails.send_verification(user)
+
+
+def mark_email_verified(user: User) -> None:
+    user.is_email_verified = True
+    user.save(update_fields=["is_email_verified", "updated_at"])
+
+
+def request_password_reset(email: str) -> None:
+    """Emails a reset link if the address has an account; says nothing either way."""
+    user = User.objects.filter(email__iexact=email, is_active=True).first()
+    if user is None:
+        return
+    cooldown = int(RESET_EMAIL_COOLDOWN.total_seconds())
+    if cache.add(f"users:reset-email:{user.pk}", value=True, timeout=cooldown):
+        emails.send_password_reset(user)
+
+
+def set_new_password(user: User, password: str) -> None:
+    """Sets the password and signs the user out everywhere."""
+    user.set_password(password)
+    user.save(update_fields=["password", "updated_at"])
+    for token in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=token)
 
 
 def authenticate(*, email: str, password: str) -> User:

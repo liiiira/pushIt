@@ -12,6 +12,7 @@ x-app: &app
     DJANGO_SETTINGS_MODULE: config.settings.dev
     DATABASE_URL: postgres://pushit:pushit@db:5432/pushit
     REDIS_URL: redis://redis:6379/0
+    CACHE_URL: redis://redis:6379/1
     S3_ENDPOINT_URL: http://s3:5000
   depends_on:
     db:
