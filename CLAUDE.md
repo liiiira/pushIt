@@ -62,7 +62,7 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 Backend (from `backend/`, once the tag `backend-v0` exists):
 
 ```sh
-docker compose up -d db redis minio           # or podman compose
+docker compose up -d --wait db redis s3       # Podman: DOCKER_HOST=unix:///run/user/$UID/podman/podman.sock
 uv sync && uv run python manage.py migrate
 uv run python manage.py runserver 0.0.0.0:8000
 uv run pytest

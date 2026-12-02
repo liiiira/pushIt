@@ -49,3 +49,12 @@ app.*.map.json
 
 # gen-l10n output
 lib/core/l10n/generated/
+
+# Backend (Python)
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+backend/.venv/
+backend/.env
+backend/staticfiles/

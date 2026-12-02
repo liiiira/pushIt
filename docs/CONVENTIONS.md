@@ -194,7 +194,7 @@ Architecture and layout: `docs/BACKEND.md`. Wire contract: `docs/API.md`. The ru
 - Python 3.13 and `uv`. Run every command as `uv run …`, from `backend/`.
 - Formatting: `ruff format`. CI fails on unformatted code.
 - Lints: `ruff check`, with the rules set in `pyproject.toml`, and zero warnings.
-- Imports: `lint-imports` (import-linter) enforces the app order in `docs/BACKEND.md` §4.
+- Imports: `PYTHONPATH=. uv run lint-imports` (import-linter) enforces the app order in `docs/BACKEND.md` §4.
 - Migrations: `manage.py makemigrations --check` must find nothing missing. Migrations are committed with the model change that needs them.
 - Schema: `manage.py spectacular --file openapi.yaml`. CI fails if the committed `openapi.yaml` is stale.
 
@@ -210,7 +210,7 @@ Architecture and layout: `docs/BACKEND.md`. Wire contract: `docs/API.md`. The ru
 **Testing**
 - `pytest` with `pytest-django` and `factory_boy`. Test files mirror `pushit/` under `tests/` and start with `test_`.
 - Unit tests freeze time with `time-machine`, at 2026-11-12 15:48, the app's test instant.
-- Tests run against PostgreSQL, Redis and MinIO from `compose.yaml`, never SQLite.
+- Tests run against PostgreSQL, Redis and the S3 stand-in (moto) from `compose.yaml`, never SQLite.
 - Every endpoint test asserts the response against its file in `docs/api/examples/`. Every rule shared with the app runs the cases in `docs/api/cases/`.
 - Mock only at the edge of the system: platform HTTP calls, FCM, Google APIs, the storage client. Never mock another app's service; call it.
 
