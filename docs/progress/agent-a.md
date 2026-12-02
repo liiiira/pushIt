@@ -276,3 +276,6 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - The README says both builds are still signed with the debug key; an upload key is needed before the first Play upload.
 - DOMAIN.md §2 lists the duration limits that B checked against official docs in #87, in place of the `ASSUMPTION` note.
 - Not changed: `maxVideoSizeBytes` is 300 MiB (314,572,800 bytes), against Bluesky's 300,000,000. That is a product decision for the humans.
+2026-12-02 · #93 · build(deps): minor and patch upgrades (#84) · Decisions:
+- `flutter pub upgrade` within the current constraints: go_router 18.1.5, material_ui 1.12.0, very_good_analysis 11.1.0, plus four transitive packages. Only `pubspec.lock` changes.
+- very_good_analysis 11.1.0 raises no new lint.
