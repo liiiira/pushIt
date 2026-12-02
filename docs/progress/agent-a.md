@@ -279,3 +279,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-12-02 · #93 · build(deps): minor and patch upgrades (#84) · Decisions:
 - `flutter pub upgrade` within the current constraints: go_router 18.1.5, material_ui 1.12.0, very_good_analysis 11.1.0, plus four transitive packages. Only `pubspec.lock` changes.
 - very_good_analysis 11.1.0 raises no new lint.
+2026-12-02 · #94 · docs: backend phase planned and split (BACKEND.md, API.md, PLAN.md §Backend phase, CONVENTIONS.md §11, ARCHITECTURE.md remote layer, CLAUDE.md) · Decisions:
+- With the humans: the backend lives in `backend/` of this repo; the split is by domain, full stack (A: core, users, accounts, billing, activity, `lib/data/remote/http`; B: platforms, media, posts, publishing, captions, `Dependencies.remote`); platforms are sandbox first, then real adapters that need no app review.
+- Enum values on the wire are the Dart enum names; keys are snake_case; times UTC; durations in ms.
+- v1 defaults (API.md §6): one account per platform, 300,000,000-byte videos, the user's time zone for "this month", X on the sandbox only, template captions.
+- C3 collects no handle, so assisted accounts have none on the server; B's domain-delta PR settles the type.

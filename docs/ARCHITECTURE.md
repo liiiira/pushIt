@@ -11,7 +11,8 @@
         │ uses
  Repository interfaces (lib/domain/repositories)   contracts
         ▲ implemented by
- Fake repositories (lib/data/fake)   in-memory now; lib/data/remote later (Django REST)
+ Fake repositories (lib/data/fake)   in-memory (tests, scenarios, DATA_SOURCE=fake)
+ Remote repositories (lib/data/remote)   the Django REST API (DATA_SOURCE=remote, backend phase)
 ```
 
 **Dependency rules:**
@@ -94,7 +95,32 @@ tool/check.sh                          local gate
 - The debug-only Developer menu (`/settings/developer`) can switch the scenario at runtime.
   - `AppRoot` builds each scenario's `Dependencies`, `AppAccessNotifier` and router together. It rebuilds `PushItApp` under a new key, signed in again if the user was.
   - Features reach this through the `DevTools` interface in `lib/core/dev_tools.dart`. `PushItApp` provides it as `DevTools?` in debug builds, so features never import `lib/data`.
-- **Later:** `Dependencies.remote(...)` will implement the same interfaces. No cubit or widget changes.
+- **Backend phase:** `Dependencies.remote(...)` implements the same interfaces over `lib/data/remote` (see "Remote data layer" below). No cubit or widget changes.
+
+## Remote data layer (backend phase)
+
+The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md` and `docs/PLAN.md` §Backend phase.
+
+**Choosing the data source**
+- `main.dart` reads `DATA_SOURCE` (`fake` by default, or `remote`) and `API_BASE_URL` as dart-defines.
+- `remote` builds `Dependencies.remote(...)`.
+- The scenario switcher in the Developer menu exists only with `fake`.
+
+**`lib/data/remote/http/` (A)**
+- `ApiClient` (dio): base URL, bearer token, one refresh on a 401, the error envelope mapped to `AppFailure` (`docs/API.md` §2)
+- the token store (secure storage)
+- JSON helpers: UTC to local times, milliseconds to `Duration`, enums by name
+- `RefreshBus`: app foreground, push and polling signals
+
+**Repositories**
+- `lib/data/remote/<name>_repository.dart` (`RemoteXRepository`), each owned like its feature (`docs/PLAN.md`).
+- A `watch…` stream is a cache that refreshes on the first listen, after each change, and on `RefreshBus` signals.
+- `watchUser` never emits an error.
+
+**On the device only**
+- `ConnectivityRepository`
+- the device gallery
+- Google sign-in, Play Billing and the OAuth browser round trip. Each runs inside its repository method, then hands its token or code to the API.
 
 ## Navigation
 
