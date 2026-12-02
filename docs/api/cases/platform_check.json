@@ -1,0 +1,822 @@
+{
+  "description": "D8. Issues come in order: file size, then each selected platform in PlatformId order (connection, TikTok privacy, duration, plan). An empty list means ready. Owner: Agent B.",
+  "cases": [
+    {
+      "name": "every platform ready",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube",
+        "instagram",
+        "tiktok",
+        "facebook",
+        "threads",
+        "linkedin",
+        "bluesky",
+        "x"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": []
+    },
+    {
+      "name": "no platform selected",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": []
+    },
+    {
+      "name": "no video yet: only the platforms are checked",
+      "video": null,
+      "platforms": [
+        "youtube"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": []
+    },
+    {
+      "name": "a file of exactly the limit is accepted",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 300000000
+      },
+      "platforms": [
+        "youtube"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": []
+    },
+    {
+      "name": "one byte over the limit, reported once for every platform",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 300000001
+      },
+      "platforms": [
+        "youtube",
+        "instagram"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": [
+        {
+          "type": "fileTooLarge",
+          "limit_bytes": 300000000,
+          "actual_bytes": 300000001
+        }
+      ]
+    },
+    {
+      "name": "a video of exactly the duration limit is accepted",
+      "video": {
+        "duration_ms": 90000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "facebook"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": []
+    },
+    {
+      "name": "over 90 s is too long for Facebook only",
+      "video": {
+        "duration_ms": 102000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube",
+        "facebook"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": [
+        {
+          "type": "durationTooLong",
+          "platform": "facebook",
+          "limit_ms": 90000,
+          "actual_ms": 102000
+        }
+      ]
+    },
+    {
+      "name": "one millisecond over is too long",
+      "video": {
+        "duration_ms": 90001,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "facebook"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": [
+        {
+          "type": "durationTooLong",
+          "platform": "facebook",
+          "limit_ms": 90000,
+          "actual_ms": 90001
+        }
+      ]
+    },
+    {
+      "name": "11 minutes: too long everywhere but Instagram and X",
+      "video": {
+        "duration_ms": 660000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube",
+        "instagram",
+        "tiktok",
+        "facebook",
+        "threads",
+        "linkedin",
+        "bluesky",
+        "x"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": [
+        {
+          "type": "durationTooLong",
+          "platform": "youtube",
+          "limit_ms": 180000,
+          "actual_ms": 660000
+        },
+        {
+          "type": "durationTooLong",
+          "platform": "tiktok",
+          "limit_ms": 600000,
+          "actual_ms": 660000
+        },
+        {
+          "type": "durationTooLong",
+          "platform": "facebook",
+          "limit_ms": 90000,
+          "actual_ms": 660000
+        },
+        {
+          "type": "durationTooLong",
+          "platform": "threads",
+          "limit_ms": 300000,
+          "actual_ms": 660000
+        },
+        {
+          "type": "durationTooLong",
+          "platform": "linkedin",
+          "limit_ms": 600000,
+          "actual_ms": 660000
+        },
+        {
+          "type": "durationTooLong",
+          "platform": "bluesky",
+          "limit_ms": 600000,
+          "actual_ms": 660000
+        }
+      ]
+    },
+    {
+      "name": "a platform without an account",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube",
+        "threads"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": [
+        {
+          "type": "notConnected",
+          "platform": "threads"
+        }
+      ]
+    },
+    {
+      "name": "an expired account counts as not connected",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "tiktok"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "tiktok",
+          "health": "expired"
+        }
+      ],
+      "plan": "pro",
+      "issues": [
+        {
+          "type": "notConnected",
+          "platform": "tiktok"
+        }
+      ]
+    },
+    {
+      "name": "an account that expires soon is still connected",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "expiringSoon"
+        }
+      ],
+      "plan": "pro",
+      "issues": []
+    },
+    {
+      "name": "TikTok needs a privacy choice",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "tiktok"
+      ],
+      "tiktok_privacy": null,
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": [
+        {
+          "type": "privacyNotChosen"
+        }
+      ]
+    },
+    {
+      "name": "no privacy choice matters without TikTok",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube"
+      ],
+      "tiktok_privacy": null,
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "issues": []
+    },
+    {
+      "name": "X needs Pro or Studio",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube",
+        "x"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "free",
+      "issues": [
+        {
+          "type": "paidPlanRequired",
+          "platform": "x"
+        }
+      ]
+    },
+    {
+      "name": "X on Studio",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "x"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "instagram",
+          "health": "connected"
+        },
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        },
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "threads",
+          "health": "connected"
+        },
+        {
+          "platform": "linkedin",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "studio",
+      "issues": []
+    },
+    {
+      "name": "every kind of issue, in order",
+      "video": {
+        "duration_ms": 1260000,
+        "size_bytes": 400000000
+      },
+      "platforms": [
+        "tiktok",
+        "facebook",
+        "x"
+      ],
+      "tiktok_privacy": null,
+      "accounts": [
+        {
+          "platform": "facebook",
+          "health": "connected"
+        },
+        {
+          "platform": "x",
+          "health": "connected"
+        }
+      ],
+      "plan": "free",
+      "issues": [
+        {
+          "type": "fileTooLarge",
+          "limit_bytes": 300000000,
+          "actual_bytes": 400000000
+        },
+        {
+          "type": "notConnected",
+          "platform": "tiktok"
+        },
+        {
+          "type": "privacyNotChosen"
+        },
+        {
+          "type": "durationTooLong",
+          "platform": "tiktok",
+          "limit_ms": 600000,
+          "actual_ms": 1260000
+        },
+        {
+          "type": "durationTooLong",
+          "platform": "facebook",
+          "limit_ms": 90000,
+          "actual_ms": 1260000
+        },
+        {
+          "type": "durationTooLong",
+          "platform": "x",
+          "limit_ms": 1200000,
+          "actual_ms": 1260000
+        },
+        {
+          "type": "paidPlanRequired",
+          "platform": "x"
+        }
+      ]
+    }
+  ]
+}

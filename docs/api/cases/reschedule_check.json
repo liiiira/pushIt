@@ -1,0 +1,82 @@
+{
+  "description": "Reschedule and cancel are allowed only until publishing starts. targets lists the target statuses. Owner: Agent B.",
+  "cases": [
+    {
+      "name": "every target scheduled",
+      "is_draft": false,
+      "targets": [
+        "scheduled",
+        "scheduled"
+      ],
+      "can_reschedule": true
+    },
+    {
+      "name": "a draft",
+      "is_draft": true,
+      "targets": [
+        "scheduled"
+      ],
+      "can_reschedule": false
+    },
+    {
+      "name": "no target",
+      "is_draft": false,
+      "targets": [],
+      "can_reschedule": false
+    },
+    {
+      "name": "one target uploading",
+      "is_draft": false,
+      "targets": [
+        "scheduled",
+        "uploading"
+      ],
+      "can_reschedule": false
+    },
+    {
+      "name": "one target processing",
+      "is_draft": false,
+      "targets": [
+        "scheduled",
+        "processing"
+      ],
+      "can_reschedule": false
+    },
+    {
+      "name": "one target published",
+      "is_draft": false,
+      "targets": [
+        "scheduled",
+        "published"
+      ],
+      "can_reschedule": false
+    },
+    {
+      "name": "one target failed",
+      "is_draft": false,
+      "targets": [
+        "scheduled",
+        "failed"
+      ],
+      "can_reschedule": false
+    },
+    {
+      "name": "one target awaitingUser",
+      "is_draft": false,
+      "targets": [
+        "scheduled",
+        "awaitingUser"
+      ],
+      "can_reschedule": false
+    },
+    {
+      "name": "one target removed",
+      "is_draft": false,
+      "targets": [
+        "scheduled",
+        "removed"
+      ],
+      "can_reschedule": false
+    }
+  ]
+}

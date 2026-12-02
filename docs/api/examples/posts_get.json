@@ -1,0 +1,49 @@
+{
+  "id": "6a1d8b9e-3333-4c4d-8e5f-7a6b5c4d3e2f",
+  "video": {
+    "id": "d3b5c7e9-5555-4e6f-8a7b-5c4d3e2f1a0b",
+    "file_name": "morning_broll.mp4",
+    "duration_ms": 38000,
+    "size_bytes": 74000000,
+    "width": 1080,
+    "height": 1920
+  },
+  "caption": "First light.",
+  "copies": [],
+  "cover_at_ms": 0,
+  "tiktok": {
+    "privacy": "everyone",
+    "allow_comments": true,
+    "allow_duet": false,
+    "allow_stitch": false,
+    "is_commercial": false
+  },
+  "targets": [
+    {
+      "platform": "youtube",
+      "account_id": "10000000-aaaa-4bbb-8ccc-000000000001",
+      "scheduled_at": "2026-11-12T08:00:00Z",
+      "status": "published",
+      "url": "https://www.youtube.com/shorts/example",
+      "stats": {
+        "views": 5120,
+        "likes": 702,
+        "comments": 41,
+        "refreshed_at": "2026-11-12T12:48:00Z"
+      },
+      "failure_reason": null
+    },
+    {
+      "platform": "tiktok",
+      "account_id": "30000000-aaaa-4bbb-8ccc-000000000003",
+      "scheduled_at": "2026-11-12T08:00:00Z",
+      "status": "failed",
+      "url": null,
+      "stats": null,
+      "failure_reason": "signInExpired"
+    }
+  ],
+  "is_draft": false,
+  "created_at": "2026-11-11T18:00:00Z",
+  "updated_at": "2026-11-12T08:02:00Z"
+}
