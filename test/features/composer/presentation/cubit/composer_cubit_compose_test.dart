@@ -26,6 +26,7 @@ const _video = VideoAsset(
 
 const _item = GalleryItem(
   id: 'g1',
+  uri: 'content://media/g1',
   fileName: 'studio_tour_p2.mp4',
   duration: Duration(minutes: 1, seconds: 42),
   sizeBytes: 300,

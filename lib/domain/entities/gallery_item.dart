@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 final class GalleryItem extends Equatable {
   const new({
     required this.id,
+    required this.uri,
     required this.fileName,
     required this.duration,
     required this.sizeBytes,
@@ -12,6 +13,10 @@ final class GalleryItem extends Equatable {
   });
 
   final String id;
+
+  /// Where the file is on the device, to upload it: a `content://` or
+  /// `file://` URI. A string, so the entity keeps its `const` constructor.
+  final String uri;
   final String fileName;
   final Duration duration;
   final int sizeBytes;
@@ -20,6 +25,7 @@ final class GalleryItem extends Equatable {
 
   GalleryItem copyWith({
     String? id,
+    String? uri,
     String? fileName,
     Duration? duration,
     int? sizeBytes,
@@ -27,6 +33,7 @@ final class GalleryItem extends Equatable {
     int? height,
   }) => GalleryItem(
     id: id ?? this.id,
+    uri: uri ?? this.uri,
     fileName: fileName ?? this.fileName,
     duration: duration ?? this.duration,
     sizeBytes: sizeBytes ?? this.sizeBytes,
@@ -35,5 +42,13 @@ final class GalleryItem extends Equatable {
   );
 
   @override
-  List<Object?> get props => [id, fileName, duration, sizeBytes, width, height];
+  List<Object?> get props => [
+    id,
+    uri,
+    fileName,
+    duration,
+    sizeBytes,
+    width,
+    height,
+  ];
 }

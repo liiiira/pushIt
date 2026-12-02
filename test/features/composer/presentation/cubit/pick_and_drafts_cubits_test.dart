@@ -16,6 +16,7 @@ class _MockPosts extends Mock implements PostsRepository;
 const _items = [
   GalleryItem(
     id: 'g1',
+    uri: 'content://media/g1',
     fileName: 'a.mp4',
     duration: Duration(seconds: 10),
     sizeBytes: 1,
@@ -24,6 +25,7 @@ const _items = [
   ),
   GalleryItem(
     id: 'g2',
+    uri: 'content://media/g2',
     fileName: 'b.mp4',
     duration: Duration(seconds: 20),
     sizeBytes: 1,

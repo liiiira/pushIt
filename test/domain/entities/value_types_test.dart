@@ -122,6 +122,7 @@ void main() {
     test('GalleryItem and VideoAsset', () {
       const item = GalleryItem(
         id: 'g1',
+        uri: 'content://media/external/video/media/1',
         fileName: 'a.mp4',
         duration: Duration(seconds: 3),
         sizeBytes: 10,
@@ -129,6 +130,12 @@ void main() {
         height: 1920,
       );
       expect(item.copyWith(fileName: 'b.mp4').fileName, 'b.mp4');
+      final moved = item.copyWith(
+        uri: 'content://media/external/video/media/2',
+      );
+      expect(moved.uri, 'content://media/external/video/media/2');
+      expect(moved, isNot(item));
+      expect(item.copyWith(), item);
       const asset = VideoAsset(
         id: 'v1',
         fileName: 'a.mp4',

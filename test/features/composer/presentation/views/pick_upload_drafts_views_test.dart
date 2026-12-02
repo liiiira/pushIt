@@ -24,7 +24,7 @@ class _MockPick extends MockCubit<PickVideoState> implements PickVideoCubit;
 
 class _MockDrafts extends MockCubit<DraftsState> implements DraftsCubit;
 
-const int _mb = 1024 * 1024;
+const int _mb = 1000 * 1000;
 final GalleryItem _studio = fixtureGallery.first;
 final List<Post> _drafts = fixturePosts(testNow)
     .where((p) => p.isDraft)
