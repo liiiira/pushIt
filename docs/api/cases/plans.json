@@ -1,0 +1,24 @@
+{
+  "description": "Plans and their limits (spec §7.1). Read by backend/tests/billing and test/contract. Owner: Agent A.",
+  "plans": [
+    {"tier": "free", "monthly_price_usd": 0, "yearly_price_usd": 0, "account_limit": 3, "monthly_post_limit": 10, "has_statistics": false, "has_x": false, "has_caption_variants": false},
+    {"tier": "pro", "monthly_price_usd": 6, "yearly_price_usd": 48, "account_limit": 10, "monthly_post_limit": null, "has_statistics": true, "has_x": true, "has_caption_variants": true},
+    {"tier": "studio", "monthly_price_usd": 15, "yearly_price_usd": 120, "account_limit": 30, "monthly_post_limit": null, "has_statistics": true, "has_x": true, "has_caption_variants": true}
+  ],
+  "account_limit_reached": [
+    {"tier": "free", "connected_accounts": 2, "reached": false},
+    {"tier": "free", "connected_accounts": 3, "reached": true},
+    {"tier": "pro", "connected_accounts": 9, "reached": false},
+    {"tier": "pro", "connected_accounts": 10, "reached": true},
+    {"tier": "studio", "connected_accounts": 29, "reached": false},
+    {"tier": "studio", "connected_accounts": 30, "reached": true}
+  ],
+  "post_limit_reached": [
+    {"tier": "free", "posts_this_month": 0, "reached": false},
+    {"tier": "free", "posts_this_month": 9, "reached": false},
+    {"tier": "free", "posts_this_month": 10, "reached": true},
+    {"tier": "free", "posts_this_month": 11, "reached": true},
+    {"tier": "pro", "posts_this_month": 1000, "reached": false},
+    {"tier": "studio", "posts_this_month": 1000, "reached": false}
+  ]
+}

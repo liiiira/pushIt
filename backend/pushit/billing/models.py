@@ -1,0 +1,50 @@
+from typing import ClassVar
+
+from django.conf import settings
+from django.db import models
+
+from pushit.billing.plans import BillingPeriod, PlanTier
+from pushit.core.models import BaseModel
+
+
+class Subscription(BaseModel):
+    """The creator's plan. No row means Free."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="subscription"
+    )
+    tier = models.CharField(
+        max_length=16, choices=PlanTier.choices, default=PlanTier.FREE
+    )
+    # Empty on Free; the API sends null (docs/API.md §4.3).
+    period = models.CharField(
+        max_length=16, choices=BillingPeriod.choices, blank=True, default=""
+    )
+    renews_on = models.DateField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return f"{self.user_id}:{self.tier}"
+
+
+class MonthlyUsage(BaseModel):
+    """Videos scheduled in one month of the user's own time zone.
+
+    Billing's own counter: posts consume and release it, billing never counts
+    posts (docs/BACKEND.md §4).
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="usage"
+    )
+    month = models.DateField(help_text="The first day of the month.")
+    posts = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(
+                fields=("user", "month"), name="billing_usage_one_per_month"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id}:{self.month:%Y-%m}={self.posts}"

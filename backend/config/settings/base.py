@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "pushit.core",
     "pushit.users",
     "pushit.accounts",
+    "pushit.billing",
 ]
 
 AUTH_USER_MODEL = "users.User"
