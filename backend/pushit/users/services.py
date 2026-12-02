@@ -13,7 +13,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from pushit.core.errors import ValidationFailed
-from pushit.users import emails
+from pushit.users import emails, google
 from pushit.users.models import User
 
 MIN_PASSWORD_LENGTH = 8  # the app's validatePassword
@@ -74,6 +74,35 @@ def authenticate(*, email: str, password: str) -> User:
     if user is None or not user.check_password(password):
         message = "That email and password do not match."
         raise ValidationFailed(message)
+    return user
+
+
+def continue_with_google(*, id_token: str, time_zone: str) -> User:
+    """Signs in, or creates a verified account, from a Google ID token.
+
+    An existing account that never verified its email loses its password: whoever
+    registered it did not prove they own the address, and Google just did.
+    """
+    identity = google.verify(id_token)
+    user = User.objects.filter(email__iexact=identity.email).first()
+    if user is None:
+        if not is_time_zone(time_zone):
+            message = "Unknown time zone."
+            raise ValidationFailed(message, fields={"time_zone": ["unknown"]})
+        return User.objects.create_user(
+            email=identity.email,
+            name=identity.name,
+            password=None,
+            time_zone=time_zone,
+            is_email_verified=True,
+        )
+    if not user.is_active:
+        message = "This account is deactivated."
+        raise ValidationFailed(message)
+    if not user.is_email_verified:
+        user.is_email_verified = True
+        user.set_unusable_password()
+        user.save(update_fields=["is_email_verified", "password", "updated_at"])
     return user
 
 

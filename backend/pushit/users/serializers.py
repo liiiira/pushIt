@@ -41,3 +41,8 @@ class UpdateMeSerializer(serializers.Serializer):
 
 class PasswordResetSerializer(serializers.Serializer):
     email = serializers.CharField()
+
+
+class GoogleSignInSerializer(serializers.Serializer):
+    id_token = serializers.CharField()
+    time_zone = serializers.CharField()

@@ -111,6 +111,10 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
 }
 
+# OAuth client ids whose Google ID tokens we accept (web, and Android if used as
+# audience). Empty turns "Continue with Google" off.
+GOOGLE_CLIENT_IDS = env.list("GOOGLE_CLIENT_IDS", default=[])
+
 # Links in emails point here (verify-email, reset-password pages).
 PUBLIC_BASE_URL = env.str("PUBLIC_BASE_URL", default="http://localhost:8000")
 EMAIL_CONFIG = env.email_url("EMAIL_URL", default="consolemail://")

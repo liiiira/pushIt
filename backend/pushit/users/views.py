@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from pushit.users import services
 from pushit.users.serializers import (
+    GoogleSignInSerializer,
     PasswordResetSerializer,
     RefreshSerializer,
     RegisterSerializer,
@@ -42,6 +43,17 @@ class SignInView(APIView):
         data = SignInSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         return _signed_in(services.authenticate(**data.validated_data))
+
+
+class GoogleSignInView(APIView):
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+
+    @extend_schema(request=GoogleSignInSerializer, responses={200: TokensSerializer})
+    def post(self, request: Request) -> Response:
+        data = GoogleSignInSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return _signed_in(services.continue_with_google(**data.validated_data))
 
 
 class SignOutView(APIView):
