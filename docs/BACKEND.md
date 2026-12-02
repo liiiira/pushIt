@@ -1,0 +1,178 @@
+# Backend — pushIt API
+
+The backend replaces the fake data layer.
+- A Django REST API in `backend/`.
+- Its Flutter clients in `lib/data/remote/`, behind the same repository interfaces.
+- Cubits and widgets do not change.
+- The fakes, scenarios and Developer menu stay: tests and `DATA_SOURCE=fake` still use them.
+
+Ownership and phases are in `docs/PLAN.md` §Backend phase. The wire contract is in `docs/API.md`.
+
+## 1. Choices fixed by the spec (§5.4)
+
+| Area | Choice |
+|---|---|
+| API | Django and Django REST Framework. The admin site is used to inspect posts, failed jobs and accounts. |
+| Database | PostgreSQL. There is one row per video per platform (`PostTarget`), with its own state and the platform's post id. This row is the source of truth for publishing, editing and deleting. |
+| Jobs | Celery workers and Celery Beat, on Redis. The schedule lives in the database, not in delayed queue jobs. |
+| Video storage | Cloudflare R2 (S3 API); MinIO stands in for it locally and in CI. The phone uploads straight to storage through short-lived signed links, never through the API. A video is deleted 7 days after its last platform publishes it. |
+| Platform tokens | Encrypted in the database, exchanged on the server and never sent to the phone. Disconnecting revokes the token. |
+| Push | Firebase Cloud Messaging. |
+| Payments | Google Play Billing. The server verifies each purchase with the Google Play Developer API and receives renewals and cancellations as real-time developer notifications. |
+| Plan rules | Enforced by the server. The app's own rules (`lib/domain/rules`) give instant feedback; the server's answer wins. |
+| Hosting | One server running Docker Compose, with automatic HTTPS (Caddy). |
+
+## 2. Stack and tooling
+
+- **Python 3.13 and `uv`.** `uv` pins the interpreter (`.python-version`) and the dependencies (`uv.lock`) on both machines.
+- **Django and DRF.** The version is pinned in Phase 0: the current LTS.
+- **API tooling:**
+  - `drf-spectacular`: the OpenAPI schema is committed as `backend/openapi.yaml`, and CI fails when it is stale.
+  - `djangorestframework-simplejwt`: access and refresh tokens, with refresh rotation and a blacklist.
+- **Security and jobs:**
+  - `cryptography` (MultiFernet) for the platform tokens; the key comes from the environment and can be rotated.
+  - `celery[redis]` and `django-celery-beat`.
+- **Outside services:**
+  - `boto3` for R2.
+  - `firebase-admin` for FCM.
+  - `google-auth` and `google-api-python-client` for Google ID tokens and the Play Developer API.
+- **Tests:** `pytest`, `pytest-django`, `factory_boy` and `time-machine`.
+- **Lint and structure:** `ruff` (format and lint) and `import-linter` (§4).
+- **No version, OAuth scope, quota or price is assumed.** Each is checked against the official documentation when the code that needs it is written, and the source goes in a comment.
+
+## 3. Layout
+
+```
+backend/
+  pyproject.toml  uv.lock  .python-version  manage.py  Dockerfile  .env.example  openapi.yaml
+  compose.yaml          db (Postgres), redis, minio, api, worker, beat
+  compose.prod.yaml     production: adds caddy, uses R2 instead of minio (Phase 4)
+  config/               settings (base, dev, test, prod), urls, celery, wsgi, asgi
+  pushit/
+    core/        (A) base model (UUID id, created_at, updated_at), error envelope and exception
+                     handler, pagination, EncryptedTextField, storage client, permissions
+    users/       (A) custom User (email login), JWT, Google sign-in, verify-email and
+                     reset-password pages, account deletion
+    accounts/    (A) ConnectedAccount, OAuth state and callback, encrypted tokens, health,
+                     token refresh and reconnect reminders
+    billing/     (A) plan catalogue, Subscription, MonthlyUsage, Play verification, notifications, referral
+    activity/    (A) ActivityItem (kept 30 days), notification preferences, Device (FCM),
+                     push sender, feedback
+    platforms/   (B) PlatformAdapter protocol, capabilities and video limits (server twins),
+                     sandbox adapter, registry
+    media/       (B) VideoAsset, multipart upload sessions, metadata probe (ffprobe), cleanup
+    posts/       (B) Post, PostTarget, PlatformCopy, TikTokSettings, drafts, schedule, edit,
+                     deletion job, assisted confirm and snooze
+    publishing/  (B) Beat tick, due-target locking, per-target state machine, idempotent
+                     retries, statistics refresh
+    captions/    (B) caption suggestions: templates now, a language model later (F16)
+  tests/                mirrors pushit/
+```
+
+## 4. Dependency direction
+
+Apps depend one way only. `import-linter` checks this in CI; it is the backend twin of `test/architecture`.
+
+```
+core < users < {platforms, billing, activity, media} < accounts < posts < {publishing, captions}
+```
+
+**Rules:**
+- **Imports go down only.** An app imports only apps to its left, never one at its own level or to its right.
+- **Adapters get credentials as arguments.** `platforms` imports only `core`. `accounts.services.credentials_for(account)` returns fresh tokens, so an adapter never reads the database.
+- **The video count is billing's own counter.** `billing` keeps a `MonthlyUsage` counter; it never counts posts.
+  - `posts` calls `billing.services.consume_post(user)` inside the schedule transaction, which raises `LimitReached`.
+  - It calls `release_post(user)` inside the cancel transaction.
+  - Both lock the counter row (`select_for_update`), so two requests cannot pass the limit together.
+- **Deleting a user cascades.** Each app cleans its own side effects in a delete receiver on its own model: `media` deletes the stored objects, `accounts` revokes the tokens. `users` imports neither.
+- **Foreign keys across owners point only to A's models.** These are `users.User` and `accounts.ConnectedAccount`, which A creates in Phase 0. A field that B needs on them is requested in a `for-agent-a` issue.
+
+**Inside an app:**
+
+| Module | Holds |
+|---|---|
+| `models.py` | Fields, constraints, `TextChoices`. No business rules. |
+| `services.py` | Every write and every rule, as plain functions taking the user first. Raise `core.errors` exceptions. |
+| `selectors.py` | Reads, as plain functions returning querysets or values |
+| `serializers.py` | Shape and type validation only |
+| `views.py` | Thin: authenticate, parse with a serializer, call one service or selector, serialize |
+| `tasks.py` | Celery tasks; each one calls a service |
+| `admin.py` | Admin registration |
+
+## 5. Key mechanisms
+
+**Publishing (spec F6, R4)**
+- Beat runs `publishing.tick` every minute. It selects due targets with `select_for_update(skip_locked=True)`, so two workers never take the same target.
+- A target moves through `scheduled`, `uploading`, `processing`, then `published` or `failed`. Each move is a service call that records why.
+- Before a retry after a timeout, the worker asks the adapter whether the post already exists (`exists`). A post is never published twice.
+- An expired account fails the target with `signInExpired`.
+- `retry` requeues a failed target; it does not publish inline.
+- **Assisted targets:**
+  - At their time, they become `awaitingUser`, an `assistedReminder` activity item is recorded, and a push is sent.
+  - The app's G1 listener reacts to the target's change in `watchPosts`.
+  - The creator confirms or snoozes the target.
+- **Statistics** refresh every few hours in the first week, then daily (spec F12). A post deleted directly on the platform is marked `removed` at the next refresh (spec F8).
+
+**Upload (spec F3)**
+- The phone uploads with S3 multipart:
+  1. create a session
+  2. ask for signed part URLs
+  3. `PUT` each part, reporting progress
+  4. complete
+- Pause stops after the current part. Resume asks the server which parts are done. Cancel aborts the session.
+- **Completion:** the server checks the size against the limit and probes the duration and dimensions with `ffprobe` over a signed GET. It then creates the `VideoAsset`.
+- **Cleanup:** sessions left unfinished for 24 hours are aborted. Videos are deleted 7 days after their last publish.
+
+**Delete everywhere**
+- A persisted `DeletionJob` holds one step per platform: method `automatic` or `assisted`, outcome `pending`, `removed`, `awaitingUser` or `failed`.
+- Automatic steps run in Celery. Assisted steps wait for the creator's confirmation.
+- Starting the job again retries the failed steps (F7's Retry).
+- When every step is `removed`, the post and its stored video are deleted.
+
+**Accounts**
+- **Connecting.** An automatic account is connected by OAuth:
+  1. the API returns the platform's authorization URL
+  2. the app opens it in the browser
+  3. the platform calls the API's callback
+  4. the API stores the tokens and redirects to the app's deep link
+- An assisted account is created without sign-in (C3).
+- **Health.** `health` and `sign_in_expires_at` are computed by the server, which owns the `expiringSoon` threshold.
+- **v1 default:** one account per platform. Connecting a platform that is already connected reconnects it.
+
+**Sandbox platforms**
+- Until a platform's real adapter exists, and in tests and local runs, a sandbox adapter stands in for it:
+  - a consent page that approves at once
+  - deterministic outcomes that reproduce the fakes' behaviour
+  - failure injection through the environment
+- Real adapters follow in Phase 3.
+
+## 6. Running locally
+
+These commands work once the tag `backend-v0` exists.
+
+```sh
+cd backend
+cp .env.example .env
+docker compose up -d db redis minio      # Podman works too: podman compose, or the Docker API socket
+uv sync
+uv run python manage.py migrate
+uv run python manage.py runserver 0.0.0.0:8000
+uv run celery -A config worker -B -l info  # worker and beat, in another terminal
+uv run pytest
+```
+
+The app talks to it from the emulator with:
+
+```sh
+flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://10.0.2.2:8000
+```
+
+`DATA_SOURCE=fake` (the default) keeps the scenarios.
+
+## 7. Testing
+
+- **TDD**, as in `docs/CONVENTIONS.md` §7: write the failing test first.
+- **Tests run against PostgreSQL, Redis and MinIO** from `compose.yaml`, never SQLite. Row locking with `skip_locked` behaves differently there.
+- **Celery runs eagerly in unit tests.** One smoke test runs a real worker: schedule, tick, then published on the sandbox.
+- **Time is frozen with `time-machine`.** The reference instant matches the app's tests: Thu 12 Nov 2026, 15:48.
+- **The shared contract files** in `docs/api/` are read by both pytest and `flutter test` (`docs/API.md` §5).

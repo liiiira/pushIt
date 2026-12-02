@@ -1,10 +1,12 @@
 # pushIt — instructions for Claude Code (both agents)
 
-pushIt is a Flutter (Android) app that schedules one short vertical video to several platforms and keeps one record per video, so it can be edited or deleted everywhere. This repo is the **MVP**: all 54 designed screens, in light (Fog, the default) and dark mode, running on **fake in-memory data**, with no backend.
+pushIt is a Flutter (Android) app that schedules one short vertical video to several platforms and keeps one record per video, so it can be edited or deleted everywhere. The **MVP** is done: all 54 designed screens, in light (Fog, the default) and dark mode, running on **fake in-memory data**. The **backend phase** adds a Django REST API in `backend/` and `lib/data/remote`, behind the same repository interfaces (`docs/BACKEND.md`).
 
 Two agents work on this repo from two machines:
 - **Agent A** owns the foundation, design system, app shell and the screens A, B, C, H and I.
+  - Backend: the Django foundation, `core`, `users`, `accounts`, `billing`, `activity`, CI, deployment, and their remote repositories with `lib/data/remote/http`.
 - **Agent B** owns the domain and fake data layers and the screens D, E, F and G.
+  - Backend: `platforms`, `media`, `posts`, `publishing`, `captions`, and their remote repositories with `Dependencies.remote`.
 
 ## Read before any change
 
@@ -14,6 +16,8 @@ Two agents work on this repo from two machines:
 | `docs/ARCHITECTURE.md` | Layers, folders, DI, router, scenarios |
 | `docs/CONVENTIONS.md` | Code style, naming, immutability, l10n, tests, git, automated checks |
 | `docs/DOMAIN.md` | Entities, enums, repository interfaces, business rules |
+| `docs/BACKEND.md` | Backend: stack, apps, dependency direction, jobs, local run |
+| `docs/API.md` | Wire contract: conventions, errors, endpoints, shared contract files, v1 defaults |
 | `docs/DESIGN_TOKENS.md` | Colours (light and dark), type, radii, spacing, sizes |
 | `docs/SCREENS.md` | Every screen: route, owner, states, PDF pages |
 | `docs/design/pushIt_UI_Light_and_Dark.pdf` | The design. Light page n is screen n in `SCREENS.md`; dark is page n + 54. Read only the pages you need. |
@@ -38,7 +42,7 @@ Figma (optional): https://www.figma.com/design/XrhR9MSOlAIvHqvaBGIz8X. Use the p
    - No hardcoded user-visible strings (`context.l10n`).
    - No hardcoded colours, text styles or sizes (design tokens).
    - `const` and `final` by default; immutable state.
-6. **Before every push,** run `tool/check.sh` (format check, `gen-l10n`, `flutter analyze --fatal-infos`, `flutter test`).
+6. **Before every push,** run `tool/check.sh` (Flutter: format check, `gen-l10n`, `flutter analyze --fatal-infos`, `flutter test`; backend: `docs/CONVENTIONS.md` §11).
 7. **Progress:** after each merge, add one line to your own `docs/progress/agent-a.md` or `docs/progress/agent-b.md`, never the other one.
 8. **When the design and the docs disagree,** the docs win for behaviour and the PDF wins for visuals. Record any deviation in your progress file.
 
@@ -52,4 +56,15 @@ flutter pub get && flutter gen-l10n
 tool/check.sh                                 # local gate
 flutter run --dart-define=SCENARIO=populated  # or firstUse | freeLimit | offline | error | slow
 flutter build apk --release                   # or appbundle for Google Play
+flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://10.0.2.2:8000
+```
+
+Backend (from `backend/`, once the tag `backend-v0` exists):
+
+```sh
+docker compose up -d db redis minio           # or podman compose
+uv sync && uv run python manage.py migrate
+uv run python manage.py runserver 0.0.0.0:8000
+uv run pytest
+../tool/check.sh backend                      # backend gate; no argument runs both gates
 ```

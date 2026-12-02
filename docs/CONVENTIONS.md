@@ -156,7 +156,7 @@ The rules live in `test/architecture/conventions.dart` as pure functions, and ea
 
 **Commits:** Conventional Commits, enforced by `.githooks/commit-msg`.
 - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`, `style`, `perf`.
-- Scope = feature folder or layer: `library`, `composer`, `domain`, `data`, `design-system`, `router`, …
+- Scope = feature folder or layer: `library`, `composer`, `domain`, `data`, `design-system`, `router`, …; `be-<app>` for a Django app (`be-posts`), `remote` for `lib/data/remote`.
 - Subject in the imperative, at most 72 characters.
 
 **No AI attribution:** no `Co-Authored-By: Claude…`, `Claude-Session:` or "Generated with Claude Code" anywhere. The hook and CI reject them.
@@ -185,3 +185,36 @@ flutter test
 `gen-l10n` runs first, so the analyzer and the tests see the generated localizations. To fix formatting, run `dart format .`.
 
 CI (`.github/workflows/ci.yml`) runs the same on every PR and on every push to `main`, with Flutter 3.50.0, plus an **attribution check** (checkout with `fetch-depth: 0`; range `base.sha..HEAD`): it fails if any commit message in the PR, or the PR body, matches `co-authored-by:.*(claude|anthropic)`, `claude-session:` or `generated with \[?claude` (case-insensitive).
+
+## 11. Backend (`backend/`, Python)
+
+Architecture and layout: `docs/BACKEND.md`. Wire contract: `docs/API.md`. The rules in §2 (logic outside the edges), §7 (TDD) and §9 (git) apply as they are.
+
+**Tooling**
+- Python 3.13 and `uv`. Run every command as `uv run …`, from `backend/`.
+- Formatting: `ruff format`. CI fails on unformatted code.
+- Lints: `ruff check`, with the rules set in `pyproject.toml`, and zero warnings.
+- Imports: `lint-imports` (import-linter) enforces the app order in `docs/BACKEND.md` §4.
+- Migrations: `manage.py makemigrations --check` must find nothing missing. Migrations are committed with the model change that needs them.
+- Schema: `manage.py spectacular --file openapi.yaml`. CI fails if the committed `openapi.yaml` is stale.
+
+**Code**
+- **Layers.** Views are thin; serializers validate shape only; rules and writes live in `services.py`, reads in `selectors.py`; tasks call services (`docs/BACKEND.md` §4).
+- **Type hints** on every function signature. Prefer `dataclass(frozen=True)` for values passed between apps.
+- **Enum values** are the Dart enum names (`TextChoices` with `"awaitingUser"`), as `docs/API.md` §1 requires.
+- **Errors.** Services raise `core.errors` exceptions (`NotFound`, `LimitReached`, `ValidationFailed`). Only the exception handler turns them into the envelope; views never build error responses.
+- **Time.** Use `django.utils.timezone.now()`, never `datetime.now()`. Store UTC.
+- **Secrets** come from the environment (`.env`, never committed); `.env.example` lists every key with a harmless value.
+- **Platform rules** (limits, capabilities, quotas) are constants in `pushit/platforms/`, each with its official source in a comment.
+
+**Testing**
+- `pytest` with `pytest-django` and `factory_boy`. Test files mirror `pushit/` under `tests/` and start with `test_`.
+- Unit tests freeze time with `time-machine`, at 2026-11-12 15:48, the app's test instant.
+- Tests run against PostgreSQL, Redis and MinIO from `compose.yaml`, never SQLite.
+- Every endpoint test asserts the response against its file in `docs/api/examples/`. Every rule shared with the app runs the cases in `docs/api/cases/`.
+- Mock only at the edge of the system: platform HTTP calls, FCM, Google APIs, the storage client. Never mock another app's service; call it.
+
+**Local gate**
+- `tool/check.sh backend` runs the format check, lint, import contracts, migrations check, schema check and tests.
+- `tool/check.sh` with no argument runs both the Flutter and the backend gates.
+- CI always runs both.
