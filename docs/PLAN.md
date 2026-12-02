@@ -80,6 +80,7 @@ Each agent builds the Django apps **and** the Flutter remote repositories for th
 | Each app's `migrations/` | That app's owner | B's models may foreign-key only to `users.User` and `accounts.ConnectedAccount`; a new field on them is a `for-agent-a` issue |
 | `docs/API.md` §1–§3, §6 | A | — |
 | `docs/API.md` §4.x, `docs/api/examples/*`, `docs/api/cases/*` | The owner of that domain | — |
+| `test/contract/<rule>_cases_test.dart` (Dart side of `docs/api/cases`), `backend/tests/` helpers (`contract.py`, `dart_enums.py`), `test/contract/contract_cases.dart` | Test files: the owner of the case file's domain. Helpers: A | — |
 | `lib/data/remote/http/**` and A's remote repositories | A | — |
 | B's remote repositories | B | — |
 | `lib/data/dependencies.dart`, `lib/domain/**`, `lib/data/fake/**` | B (unchanged) | A requests constructor fields or interface changes in an issue |
