@@ -1,7 +1,6 @@
 """Accounts' seam for other apps (docs/PLAN.md §Cross-agent seams)."""
 
 import datetime as dt
-from dataclasses import dataclass
 
 from django.db import models
 from django.utils import timezone
@@ -9,6 +8,7 @@ from django.utils import timezone
 from pushit.accounts.models import ConnectedAccount
 from pushit.core.choices import AccountMode
 from pushit.core.errors import ValidationFailed
+from pushit.platforms.adapter import Credentials
 
 # The server owns this threshold; the app shows what it is sent (docs/API.md §4.2).
 EXPIRING_SOON_WITHIN = dt.timedelta(days=7)
@@ -20,15 +20,6 @@ class AccountHealth(models.TextChoices):
     CONNECTED = "connected"
     EXPIRING_SOON = "expiringSoon"
     EXPIRED = "expired"
-
-
-@dataclass(frozen=True)
-class Credentials:
-    """What an adapter needs to act on the platform; never sent to the app (R7)."""
-
-    access_token: str
-    refresh_token: str | None
-    expires_at: dt.datetime | None
 
 
 def credentials_for(account: ConnectedAccount) -> Credentials:
