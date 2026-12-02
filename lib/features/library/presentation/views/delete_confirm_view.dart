@@ -9,7 +9,7 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
-import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
+import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
@@ -51,69 +51,55 @@ class _Content extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final plan = deletionPlanFor(post);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: AppSpacing.pageBody,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.libraryDeleteIntro(post.title),
-                  style: context.textStyles.body.copyWith(color: colors.text),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppCard(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Column(
-                    children: [
-                      for (final row in plan)
-                        AppListRow(
-                          leading: PlatformLogo(
-                            platform: row.platform,
-                            size: PlatformLogoSize.small,
-                          ),
-                          title: l10n.platformName(row.platform),
-                          subtitle: switch (row.method) {
-                            DeleteMethod.automatic =>
-                              l10n.libraryDeleteAutomatic,
-                            DeleteMethod.assisted => l10n.libraryDeleteAssisted(
-                              l10n.platformName(row.platform),
-                            ),
-                          },
-                          trailing: Icon(
-                            switch (row.method) {
-                              DeleteMethod.automatic => LucideIcons.check,
-                              DeleteMethod.assisted => LucideIcons.eye,
-                            },
-                            size: AppSizes.iconSmall,
-                            color: colors.text,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+    return FooterPageBody(
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PrimaryButton(
+            label: l10n.libraryDeleteConfirm(plan.length),
+            onPressed: () => context.pushReplacement(
+              RoutePaths.libraryPostDeleteResultFor(post.id),
             ),
           ),
+          const SizedBox(height: AppSpacing.xs),
+          TextActionButton(
+            label: l10n.libraryDeleteCancel,
+            onPressed: () => Navigator.maybePop(context),
+          ),
+        ],
+      ),
+      children: [
+        Text(
+          l10n.libraryDeleteIntro(post.title),
+          style: context.textStyles.body.copyWith(color: colors.text),
         ),
-        BottomActionBar(
+        const SizedBox(height: AppSpacing.lg),
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PrimaryButton(
-                label: l10n.libraryDeleteConfirm(plan.length),
-                onPressed: () => context.pushReplacement(
-                  RoutePaths.libraryPostDeleteResultFor(post.id),
+              for (final row in plan)
+                AppListRow(
+                  leading: PlatformLogo(
+                    platform: row.platform,
+                    size: PlatformLogoSize.small,
+                  ),
+                  title: l10n.platformName(row.platform),
+                  subtitle: switch (row.method) {
+                    DeleteMethod.automatic => l10n.libraryDeleteAutomatic,
+                    DeleteMethod.assisted => l10n.libraryDeleteAssisted(
+                      l10n.platformName(row.platform),
+                    ),
+                  },
+                  trailing: Icon(
+                    switch (row.method) {
+                      DeleteMethod.automatic => LucideIcons.check,
+                      DeleteMethod.assisted => LucideIcons.eye,
+                    },
+                    size: AppSizes.iconSmall,
+                    color: colors.text,
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              TextActionButton(
-                label: l10n.libraryDeleteCancel,
-                onPressed: () => Navigator.maybePop(context),
-              ),
             ],
           ),
         ),

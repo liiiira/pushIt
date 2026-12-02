@@ -11,8 +11,8 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_button_size.dart';
 import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_progress_bar.dart';
-import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
+import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
@@ -63,80 +63,65 @@ class _Content extends StatelessWidget {
       if (context.mounted) context.pop();
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FooterPageBody(
+      footer: PrimaryButton(
+        label: l10n.composerContinue,
+        onPressed: upload is UploadFailed
+            ? null
+            : () => unawaited(context.push(RoutePaths.composePost)),
+      ),
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: AppSpacing.pageBody,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: VideoThumbnail(
-                    width: AppSizes.composerPreview.width,
-                    duration: item.duration,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _ProgressCard(item: item, upload: upload),
-                if (upload is Uploading) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    l10n.composerUploadHint,
-                    style: context.textStyles.small.copyWith(
-                      color: context.colors.sub,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    ...switch (upload) {
-                      Uploading() => [
-                        SecondaryButton(
-                          label: l10n.composerUploadPause,
-                          size: AppButtonSize.small,
-                          onPressed: () => unawaited(cubit.pauseTapped()),
-                        ),
-                      ],
-                      Paused() => [
-                        PrimaryButton(
-                          label: l10n.composerUploadRetryNow,
-                          size: AppButtonSize.small,
-                          onPressed: () => unawaited(cubit.resumeTapped()),
-                        ),
-                      ],
-                      UploadFailed() => [
-                        PrimaryButton(
-                          label: l10n.commonRetry,
-                          size: AppButtonSize.small,
-                          onPressed: cubit.retryUploadTapped,
-                        ),
-                      ],
-                      Uploaded() => <Widget>[],
-                    },
-                    if (upload is! Uploaded)
-                      SecondaryButton(
-                        label: l10n.composerUploadCancel,
-                        size: AppButtonSize.small,
-                        onPressed: () => unawaited(cancel()),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+        Center(
+          child: VideoThumbnail(
+            width: AppSizes.composerPreview.width,
+            duration: item.duration,
           ),
         ),
-        BottomActionBar(
-          child: PrimaryButton(
-            label: l10n.composerContinue,
-            onPressed: upload is UploadFailed
-                ? null
-                : () => unawaited(context.push(RoutePaths.composePost)),
+        const SizedBox(height: AppSpacing.md),
+        _ProgressCard(item: item, upload: upload),
+        if (upload is Uploading) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.composerUploadHint,
+            style: context.textStyles.small.copyWith(color: context.colors.sub),
           ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            ...switch (upload) {
+              Uploading() => [
+                SecondaryButton(
+                  label: l10n.composerUploadPause,
+                  size: AppButtonSize.small,
+                  onPressed: () => unawaited(cubit.pauseTapped()),
+                ),
+              ],
+              Paused() => [
+                PrimaryButton(
+                  label: l10n.composerUploadRetryNow,
+                  size: AppButtonSize.small,
+                  onPressed: () => unawaited(cubit.resumeTapped()),
+                ),
+              ],
+              UploadFailed() => [
+                PrimaryButton(
+                  label: l10n.commonRetry,
+                  size: AppButtonSize.small,
+                  onPressed: cubit.retryUploadTapped,
+                ),
+              ],
+              Uploaded() => <Widget>[],
+            },
+            if (upload is! Uploaded)
+              SecondaryButton(
+                label: l10n.composerUploadCancel,
+                size: AppButtonSize.small,
+                onPressed: () => unawaited(cancel()),
+              ),
+          ],
         ),
       ],
     );

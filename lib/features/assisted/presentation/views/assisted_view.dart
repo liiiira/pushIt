@@ -11,8 +11,8 @@ import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_checkbox.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
-import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
+import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
 import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
@@ -137,70 +137,57 @@ class _Content extends StatelessWidget {
           ]
         : [l10n.assistedDeleteOpens(name), l10n.assistedDeleteMenu];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return FooterPageBody(
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PrimaryButton(
+            label: l10n.assistedOpen(name),
+            onPressed: () => unawaited(_open(context)),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          SecondaryButton(
+            label: isPost ? l10n.assistedPosted : l10n.assistedDeleted,
+            onPressed: () => unawaited(cubit.confirmTapped()),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TextActionButton(
+            label: isPost ? l10n.assistedRemind : l10n.assistedKeep(name),
+            onPressed: isPost
+                ? () => unawaited(cubit.remindTapped())
+                : () => _leave(context),
+          ),
+        ],
+      ),
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: AppSpacing.pageBody,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: VideoThumbnail(
-                    width: AppSizes.composerPreview.width,
-                    duration: post.video.duration,
-                    hasPlayIcon: isPost,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  isPost
-                      ? l10n.assistedPostHeading(post.title, name)
-                      : l10n.assistedDeleteHeading(post.title, name),
-                  style: context.textStyles.title.copyWith(color: colors.text),
-                ),
-                if (!isPost) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    l10n.assistedDeleteBody(name),
-                    style: context.textStyles.body.copyWith(color: colors.sub),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.sm),
-                for (final (index, label) in steps.indexed)
-                  AppCheckbox(
-                    value: state.ticked.contains(index),
-                    label: label,
-                    onChanged: (_) => cubit.stepToggled(index),
-                  ),
-              ],
-            ),
+        Center(
+          child: VideoThumbnail(
+            width: AppSizes.composerPreview.width,
+            duration: post.video.duration,
+            hasPlayIcon: isPost,
           ),
         ),
-        BottomActionBar(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PrimaryButton(
-                label: l10n.assistedOpen(name),
-                onPressed: () => unawaited(_open(context)),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              SecondaryButton(
-                label: isPost ? l10n.assistedPosted : l10n.assistedDeleted,
-                onPressed: () => unawaited(cubit.confirmTapped()),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              TextActionButton(
-                label: isPost ? l10n.assistedRemind : l10n.assistedKeep(name),
-                onPressed: isPost
-                    ? () => unawaited(cubit.remindTapped())
-                    : () => _leave(context),
-              ),
-            ],
-          ),
+        const SizedBox(height: AppSpacing.lg),
+        Text(
+          isPost
+              ? l10n.assistedPostHeading(post.title, name)
+              : l10n.assistedDeleteHeading(post.title, name),
+          style: context.textStyles.title.copyWith(color: colors.text),
         ),
+        if (!isPost) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.assistedDeleteBody(name),
+            style: context.textStyles.body.copyWith(color: colors.sub),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        for (final (index, label) in steps.indexed)
+          AppCheckbox(
+            value: state.ticked.contains(index),
+            label: label,
+            onChanged: (_) => cubit.stepToggled(index),
+          ),
       ],
     );
   }
