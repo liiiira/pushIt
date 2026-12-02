@@ -63,10 +63,13 @@ It runs `flutter gen-l10n`, the format check, `flutter analyze --fatal-infos` an
 ## Build
 
 ```sh
-flutter build apk --release
+flutter build apk --release        # an APK to install by hand
+flutter build appbundle --release  # what Google Play takes
 ```
 
-The APK is written to `build/app/outputs/flutter-apk/app-release.apk`.
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`, and the bundle to `build/app/outputs/bundle/release/app-release.aab`.
+
+Both are signed with the debug key for now (`android/app/build.gradle.kts`). Before the first Google Play upload, create an upload key and give the release build its own signing config.
 
 ## Project layout
 
