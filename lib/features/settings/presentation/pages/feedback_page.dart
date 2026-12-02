@@ -8,7 +8,7 @@ import 'package:pushit/core/design_system/widgets/app_segmented_control.dart';
 import 'package:pushit/core/design_system/widgets/app_switch.dart';
 import 'package:pushit/core/design_system/widgets/app_text_field.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
-import 'package:pushit/core/design_system/widgets/bottom_action_bar.dart';
+import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/inline_error.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
@@ -71,75 +71,63 @@ class _FeedbackView extends StatelessWidget {
                 l10n.settingsFeedbackHintOther,
               ),
             };
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            return FooterPageBody(
+              footer: PrimaryButton(
+                label: l10n.settingsFeedbackSend,
+                onPressed: state.isSending ? null : cubit.sendTapped,
+              ),
               children: [
-                Expanded(
-                  child: ListView(
-                    padding: AppSpacing.pageBody,
-                    children: [
-                      AppSegmentedControl<FeedbackKind>(
-                        segments: [
-                          AppSegment(
-                            value: FeedbackKind.problem,
-                            label: l10n.settingsFeedbackProblem,
-                          ),
-                          AppSegment(
-                            value: FeedbackKind.idea,
-                            label: l10n.settingsFeedbackIdea,
-                          ),
-                          AppSegment(
-                            value: FeedbackKind.other,
-                            label: l10n.settingsFeedbackOther,
-                          ),
-                        ],
-                        selected: state.kind,
-                        onChanged: cubit.kindChanged,
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      AppTextField(
-                        label: label,
-                        hint: hint,
-                        isMultiline: true,
-                        onChanged: cubit.messageChanged,
-                        errorText: state.showsEmptyError
-                            ? l10n.settingsFeedbackEmpty
-                            : null,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      AppListRow(
-                        padding: EdgeInsets.zero,
-                        title: l10n.settingsFeedbackDeviceDetails,
-                        subtitle: l10n.settingsFeedbackDeviceDetailsBody,
-                        trailing: AppSwitch(
-                          value: state.includesDeviceDetails,
-                          onChanged: (include) =>
-                              cubit.deviceDetailsChanged(include: include),
-                        ),
-                        onTap: () => cubit.deviceDetailsChanged(
-                          include: !state.includesDeviceDetails,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        l10n.settingsFeedbackNote,
-                        style: context.textStyles.small.copyWith(
-                          color: colors.sub,
-                        ),
-                      ),
-                      if (state.failure != null) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        InlineError(l10n.settingsFeedbackFailed),
-                      ],
-                    ],
+                AppSegmentedControl<FeedbackKind>(
+                  segments: [
+                    AppSegment(
+                      value: FeedbackKind.problem,
+                      label: l10n.settingsFeedbackProblem,
+                    ),
+                    AppSegment(
+                      value: FeedbackKind.idea,
+                      label: l10n.settingsFeedbackIdea,
+                    ),
+                    AppSegment(
+                      value: FeedbackKind.other,
+                      label: l10n.settingsFeedbackOther,
+                    ),
+                  ],
+                  selected: state.kind,
+                  onChanged: cubit.kindChanged,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppTextField(
+                  label: label,
+                  hint: hint,
+                  isMultiline: true,
+                  onChanged: cubit.messageChanged,
+                  errorText: state.showsEmptyError
+                      ? l10n.settingsFeedbackEmpty
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppListRow(
+                  padding: EdgeInsets.zero,
+                  title: l10n.settingsFeedbackDeviceDetails,
+                  subtitle: l10n.settingsFeedbackDeviceDetailsBody,
+                  trailing: AppSwitch(
+                    value: state.includesDeviceDetails,
+                    onChanged: (include) =>
+                        cubit.deviceDetailsChanged(include: include),
+                  ),
+                  onTap: () => cubit.deviceDetailsChanged(
+                    include: !state.includesDeviceDetails,
                   ),
                 ),
-                BottomActionBar(
-                  child: PrimaryButton(
-                    label: l10n.settingsFeedbackSend,
-                    onPressed: state.isSending ? null : cubit.sendTapped,
-                  ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  l10n.settingsFeedbackNote,
+                  style: context.textStyles.small.copyWith(color: colors.sub),
                 ),
+                if (state.failure != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  InlineError(l10n.settingsFeedbackFailed),
+                ],
               ],
             );
           },

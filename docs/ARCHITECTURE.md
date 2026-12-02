@@ -128,7 +128,7 @@ tool/check.sh                          local gate
 
 | Area | Widgets |
 |---|---|
-| Bars and navigation | `AppTopBar` (title, back, close; trailing slot), `AppBottomNav` (4 tabs + centre create), `BottomActionBar` (a page's footer actions: screen margin, `xs` above, `md` above the gesture inset) |
+| Bars and navigation | `AppTopBar` (title, back, close; trailing slot), `AppBottomNav` (4 tabs + centre create), `BottomActionBar` (a page's footer actions: screen margin, `xs` above, `md` above the gesture inset), `FooterPageBody` (a scrolling `pageBody` over a `BottomActionBar`) |
 | Buttons | `PrimaryButton`, `SecondaryButton`, `TextActionButton` (full 56, small 40) |
 | Platforms and media | `PlatformLogo` (8 platforms × selected or unselected × 48 or 28), `VideoThumbnail` (9:16, duration, play icon, selected ring) |
 | Containers and rows | `AppCard`, `AppListRow` (leading, title, subtitle, trailing) |
