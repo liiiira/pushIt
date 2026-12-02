@@ -2,7 +2,7 @@
 
 from config.settings.base import *
 
-SECRET_KEY = SECRET_KEY or "test-only-insecure-key"
+SECRET_KEY = SECRET_KEY or "test-only-insecure-key-not-for-production-use"
 ALLOWED_HOSTS = ["testserver"]
 S3_ENDPOINT_URL = S3_ENDPOINT_URL or "http://localhost:9000"
 S3_REGION = "us-east-1"
