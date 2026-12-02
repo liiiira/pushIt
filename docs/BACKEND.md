@@ -15,7 +15,7 @@ Ownership and phases are in `docs/PLAN.md` §Backend phase. The wire contract is
 | API | Django and Django REST Framework. The admin site is used to inspect posts, failed jobs and accounts. |
 | Database | PostgreSQL. There is one row per video per platform (`PostTarget`), with its own state and the platform's post id. This row is the source of truth for publishing, editing and deleting. |
 | Jobs | Celery workers and Celery Beat, on Redis. The schedule lives in the database, not in delayed queue jobs. |
-| Video storage | Cloudflare R2 (S3 API); MinIO stands in for it locally and in CI. The phone uploads straight to storage through short-lived signed links, never through the API. A video is deleted 7 days after its last platform publishes it. |
+| Video storage | Cloudflare R2 (S3 API); moto's S3 server (service `s3`) stands in for it locally and in CI, since MinIO no longer publishes public images. The phone uploads straight to storage through short-lived signed links, never through the API. A video is deleted 7 days after its last platform publishes it. |
 | Platform tokens | Encrypted in the database, exchanged on the server and never sent to the phone. Disconnecting revokes the token. |
 | Push | Firebase Cloud Messaging. |
 | Payments | Google Play Billing. The server verifies each purchase with the Google Play Developer API and receives renewals and cancellations as real-time developer notifications. |
@@ -45,8 +45,8 @@ Ownership and phases are in `docs/PLAN.md` §Backend phase. The wire contract is
 ```
 backend/
   pyproject.toml  uv.lock  .python-version  manage.py  Dockerfile  .env.example  openapi.yaml
-  compose.yaml          db (Postgres), redis, minio, api, worker, beat
-  compose.prod.yaml     production: adds caddy, uses R2 instead of minio (Phase 4)
+  compose.yaml          db (Postgres), redis, s3 (moto), api, worker, beat
+  compose.prod.yaml     production: adds caddy, uses R2 instead of s3 (Phase 4)
   config/               settings (base, dev, test, prod), urls, celery, wsgi, asgi
   pushit/
     core/        (A) base model (UUID id, created_at, updated_at), error envelope and exception
@@ -153,7 +153,7 @@ These commands work once the tag `backend-v0` exists.
 ```sh
 cd backend
 cp .env.example .env
-docker compose up -d db redis minio      # Podman works too: podman compose, or the Docker API socket
+docker compose up -d --wait db redis s3   # Podman: export DOCKER_HOST=unix:///run/user/$UID/podman/podman.sock
 uv sync
 uv run python manage.py migrate
 uv run python manage.py runserver 0.0.0.0:8000
@@ -172,7 +172,7 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 ## 7. Testing
 
 - **TDD**, as in `docs/CONVENTIONS.md` §7: write the failing test first.
-- **Tests run against PostgreSQL, Redis and MinIO** from `compose.yaml`, never SQLite. Row locking with `skip_locked` behaves differently there.
+- **Tests run against PostgreSQL, Redis and the S3 stand-in** from `compose.yaml`, never SQLite. Row locking with `skip_locked` behaves differently there.
 - **Celery runs eagerly in unit tests.** One smoke test runs a real worker: schedule, tick, then published on the sandbox.
 - **Time is frozen with `time-machine`.** The reference instant matches the app's tests: Thu 12 Nov 2026, 15:48.
 - **The shared contract files** in `docs/api/` are read by both pytest and `flutter test` (`docs/API.md` §5).

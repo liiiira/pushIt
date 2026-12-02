@@ -1,0 +1,75 @@
+# Local development and tests. Works with Docker, or Podman through its Docker API socket.
+#   docker compose up -d --wait db redis s3     # what the tests need
+#   docker compose up -d                        # the whole stack, API on :8000
+name: pushit
+
+x-app: &app
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.dev
+    DATABASE_URL: postgres://pushit:pushit@db:5432/pushit
+    REDIS_URL: redis://redis:6379/0
+    S3_ENDPOINT_URL: http://s3:5000
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_USER: pushit
+      POSTGRES_PASSWORD: pushit
+      POSTGRES_DB: pushit
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pushit -d pushit"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: docker.io/library/redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # S3 stand-in for Cloudflare R2 (in memory). MinIO no longer publishes public images.
+  s3:
+    image: docker.io/motoserver/moto:5.2.6
+    ports:
+      - "9000:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/moto-api/')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *app
+    command: ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
+    ports:
+      - "8000:8000"
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "-l", "info"]
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "-l", "info"]
+
+volumes:
+  db-data:
