@@ -256,3 +256,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - CONVENTIONS §7 now records two rules:
   - B's fake-async finding: never await a stream's cancellation in widget tests.
   - Use a test double rather than adding test-only hooks to the `lib/data` fakes.
+2026-12-02 · #85 · refactor(l10n): shared keys for repeated messages (#84) · Decisions:
+- Four `common…` keys replace sentences that several features repeated: `commonActionFailed`, `commonReconnectFailed`, `commonSeePlans` and `commonUnknownError`.
+- A's six copies are gone: `accountsSeePlans`, `settingsSeePlans`, `accountsReconnectFailed`, `homeReconnectFailed`, `authErrorUnknown` and `settingsActionFailed`.
+- `commonActionFailed` and `commonSeePlans` are also for B's four copies (#84, item 3).
+- Single words such as "Failed" or "Cancel" keep their per-feature keys, as another language may need different words there.

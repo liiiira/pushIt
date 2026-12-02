@@ -31,9 +31,9 @@ class HomeView extends StatelessWidget {
       listenWhen: (previous, current) =>
           current.actionFailure != null &&
           previous.actionFailure != current.actionFailure,
-      listener: (context, state) => ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.homeReconnectFailed))),
+      listener: (context, state) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.commonReconnectFailed)),
+      ),
       child: Scaffold(
         backgroundColor: context.colors.bg,
         body: SafeArea(

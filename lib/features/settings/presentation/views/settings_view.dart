@@ -40,7 +40,7 @@ class SettingsView extends StatelessWidget {
           previous.actionFailure != current.actionFailure,
       listener: (context, state) =>
           ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(l10n.settingsActionFailed))),
+              .showSnackBar(SnackBar(content: Text(l10n.commonUnknownError))),
       child: Scaffold(
         backgroundColor: colors.bg,
         appBar: AppTopBar(title: l10n.settingsTitle),
