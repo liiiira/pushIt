@@ -65,6 +65,11 @@ def set_new_password(user: User, password: str) -> None:
     """Sets the password and signs the user out everywhere."""
     user.set_password(password)
     user.save(update_fields=["password", "updated_at"])
+    sign_out_everywhere(user)
+
+
+def sign_out_everywhere(user: User) -> None:
+    """Ends every refresh token of the user; access tokens expire within minutes."""
     for token in OutstandingToken.objects.filter(user=user):
         BlacklistedToken.objects.get_or_create(token=token)
 
@@ -103,6 +108,7 @@ def continue_with_google(*, id_token: str, time_zone: str) -> User:
         user.is_email_verified = True
         user.set_unusable_password()
         user.save(update_fields=["is_email_verified", "password", "updated_at"])
+        sign_out_everywhere(user)
     return user
 
 

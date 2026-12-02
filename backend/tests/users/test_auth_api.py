@@ -171,3 +171,17 @@ def test_delete_me_deletes_the_account(api_client) -> None:
     assert response.status_code == 204
     assert not User.objects.exists()
     assert authed(APIClient(), access).get("/api/v1/me").status_code == 401
+
+
+@pytest.mark.django_db
+def test_sign_out_needs_only_the_refresh_token(api_client) -> None:
+    """The access token may have expired; the refresh token is the credential."""
+    UserFactory(email="lyes@example.com")
+    refresh = sign_in(api_client, "lyes@example.com").json()["refresh"]
+    body = {"refresh": refresh}
+
+    out = APIClient().post("/api/v1/auth/sign-out", body, format="json")
+    after = api_client.post("/api/v1/auth/token/refresh", body, format="json")
+
+    assert out.status_code == 204
+    assert after.status_code == 401

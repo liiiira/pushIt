@@ -74,8 +74,8 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 | `POST auth/register` | `{name, email, password, time_zone}` → `201` tokens + user | Validation: empty name, invalid email, password under 8 characters, unknown IANA time zone, email taken (in any case). Sends the verification email. |
 | `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation` |
 | `POST auth/token/refresh` | `{refresh}` → `{access, refresh}` | Rotates: the used refresh token then answers `401`. Access tokens last 15 minutes, refresh tokens 30 days. |
-| `POST auth/google` | `{id_token, time_zone}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password. Otherwise → `validation`. |
-| `POST auth/sign-out` | `{refresh}` → `204` | Blacklists the refresh token; an invalid one is ignored |
+| `POST auth/google` | `{id_token, time_zone}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password and is signed out everywhere. Otherwise → `validation`. |
+| `POST auth/sign-out` | `{refresh}` → `204` | No access token needed: the refresh token is the credential (refreshing first would rotate it). Blacklists it; an invalid one is ignored. |
 | `POST auth/verification/resend` | — → `204` | Sends nothing once verified. Again within 60 s → `429 throttled`; the app waits 60 s too. |
 | `POST auth/password-reset` | `{email}` → `204` | Always `204`, whether or not the email exists. At most one email per address per minute. |
 | `GET me` | → user `{id, name, email, is_email_verified}` | |

@@ -63,6 +63,9 @@ paths:
   /api/v1/auth/sign-out:
     post:
       operationId: auth_sign_out_create
+      description: |-
+        The refresh token in the body is the credential: the access token may have
+        expired, and refreshing first would rotate the token being signed out.
       tags:
       - auth
       requestBody:
@@ -72,7 +75,7 @@ paths:
               $ref: '#/components/schemas/RefreshRequest'
         required: true
       security:
-      - jwtAuth: []
+      - {}
       responses:
         '204':
           description: No response body

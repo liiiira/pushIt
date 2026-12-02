@@ -139,3 +139,21 @@ def test_without_client_ids_google_sign_in_is_off(
 
     assert response.status_code == 400
     assert not User.objects.exists()
+
+
+@pytest.mark.django_db
+def test_the_takeover_signs_the_old_holder_out(api_client: APIClient) -> None:
+    UserFactory(email="lyes@example.com", is_email_verified=False)
+    squatter = APIClient().post(
+        "/api/v1/auth/token",
+        {"email": "lyes@example.com", "password": "correct horse"},
+        format="json",
+    )
+    refresh = squatter.json()["refresh"]
+
+    continue_with_google(api_client)
+    after = APIClient().post(
+        "/api/v1/auth/token/refresh", {"refresh": refresh}, format="json"
+    )
+
+    assert after.status_code == 401

@@ -57,6 +57,12 @@ class GoogleSignInView(APIView):
 
 
 class SignOutView(APIView):
+    """The refresh token in the body is the credential: the access token may have
+    expired, and refreshing first would rotate the token being signed out."""
+
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+
     @extend_schema(request=RefreshSerializer, responses={204: None})
     def post(self, request: Request) -> Response:
         data = RefreshSerializer(data=request.data)
