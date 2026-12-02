@@ -17,3 +17,6 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# Caddy (Phase 4) redirects HTTP to HTTPS and sends HSTS, so Django does neither.
+SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]
