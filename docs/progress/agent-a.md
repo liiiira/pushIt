@@ -284,3 +284,9 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Enum values on the wire are the Dart enum names; keys are snake_case; times UTC; durations in ms.
 - v1 defaults (API.md §6): one account per platform, 300,000,000-byte videos, the user's time zone for "this month", X on the sandbox only, template captions.
 - C3 collects no handle, so assisted accounts have none on the server; B's domain-delta PR settles the type.
+2026-12-03 · #97 · build(be-core): Django backend skeleton (uv, Python 3.13, Django 5.2 LTS, DRF, Celery), Compose, Dockerfile, health endpoint, ruff and import-linter, `tool/check.sh [all|flutter|backend]` · Decisions:
+- moto (`motoserver/moto:5.2.6`) replaces MinIO as the S3 stand-in: MinIO's images are no longer public (Docker Hub denied, Quay unauthorized). Docs updated.
+- The gate uses the Podman socket when there is no Docker daemon, and skips Compose under `CI`.
+2026-12-03 · #99 · feat(be-core): error envelope and handler (JSON 404/500 too), `EncryptedTextField` (MultiFernet rotation), S3 storage client, committed `openapi.yaml` checked by a test · Decisions:
+- moto stores 0 bytes for a form-urlencoded body: uploads must send the video's Content-Type (told to B in the PR).
+- Prod refuses to start without `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `FIELD_ENCRYPTION_KEYS`.
