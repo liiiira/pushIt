@@ -17,10 +17,12 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "factory-boy>=3.3.3",
     "import-linter>=2.17",
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",
     "ruff>=0.17.6",
+    "time-machine>=3.6.0",
 ]
 
 [tool.uv]
@@ -43,7 +45,7 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004", "S106"]
+"tests/**" = ["S101", "PLR2004", "S105", "S106"]
 "config/settings/*.py" = ["F403", "F405"]
 # Names mirror the app's AppFailure cases (docs/CONVENTIONS.md §11).
 "pushit/core/errors.py" = ["N818"]
