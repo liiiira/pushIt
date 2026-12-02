@@ -54,11 +54,6 @@ void main() {
         expect(capability.publishMethod, publish, reason: '$platform publish');
         expect(capability.deleteMethod, delete, reason: '$platform delete');
         expect(capability.editableFields, editable, reason: '$platform edit');
-        expect(
-          capability.canEditAfterPosting,
-          editable.isNotEmpty,
-          reason: '$platform canEdit',
-        );
       }
     });
 

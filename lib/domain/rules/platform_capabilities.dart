@@ -22,8 +22,6 @@ final class PlatformCapability extends Equatable {
   final Set<EditableField> editableFields;
   final bool requiresPaidPlan;
 
-  bool get canEditAfterPosting => editableFields.isNotEmpty;
-
   @override
   List<Object?> get props => [
     platform,
