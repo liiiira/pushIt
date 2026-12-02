@@ -1,7 +1,11 @@
 import 'package:pushit/domain/enums/platform_id.dart';
 
-/// The largest video pushIt accepts: 300 MB.
-const int maxVideoSizeBytes = 300 * 1024 * 1024;
+/// The largest video pushIt accepts: 300 MB, counted in powers of ten.
+///
+/// Bluesky's limit (`VIDEO_MAX_SIZE` in its app, checked on 2 Dec 2026), the
+/// strictest of the platforms. The server enforces the same value.
+/// https://github.com/bluesky-social/social-app/blob/main/src/lib/constants.ts
+const int maxVideoSizeBytes = 300000000;
 
 /// The longest video each platform accepts as a short.
 ///

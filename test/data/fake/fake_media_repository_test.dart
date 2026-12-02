@@ -31,7 +31,14 @@ void main() {
           65,
         ]);
         expect(items.first.fileName, 'studio_tour_p2.mp4');
-        expect(items.first.sizeBytes, 300 * 1024 * 1024);
+        expect(items.first.sizeBytes, 300000000);
+        expect(
+          items.every((i) => i.sizeBytes <= maxVideoSizeBytes),
+          isTrue,
+          reason: 'the platform check accepts every fixture',
+        );
+        expect(items.map((i) => i.uri).toSet(), hasLength(items.length));
+        expect(items.every((i) => i.uri.startsWith('content://')), isTrue);
       });
 
       if (scenario == Scenario.offline) {

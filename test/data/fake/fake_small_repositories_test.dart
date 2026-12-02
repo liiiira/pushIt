@@ -3,6 +3,7 @@ import 'package:pushit/core/failures.dart';
 import 'package:pushit/data/fake/fake_connectivity_repository.dart';
 import 'package:pushit/data/fake/fake_feedback_repository.dart';
 import 'package:pushit/data/fake/fake_notification_settings_repository.dart';
+import 'package:pushit/data/fake/fake_push_token_repository.dart';
 import 'package:pushit/data/fake/fake_referral_repository.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
@@ -47,6 +48,14 @@ void main() {
         } else {
           expect((referral.joinedCount, referral.monthsEarned), (2, 2));
         }
+      });
+
+      test('the last push token registered is kept', () async {
+        final repository = FakePushTokenRepository(fakeDatabase(scenario));
+        expect(repository.lastToken, isNull);
+        await repository.register('token-1');
+        await repository.register('token-2');
+        expect(repository.lastToken, 'token-2');
       });
 
       test('feedback is recorded, and an empty message rejected', () async {

@@ -9,6 +9,7 @@ import 'package:pushit/data/fake/fake_feedback_repository.dart';
 import 'package:pushit/data/fake/fake_media_repository.dart';
 import 'package:pushit/data/fake/fake_notification_settings_repository.dart';
 import 'package:pushit/data/fake/fake_posts_repository.dart';
+import 'package:pushit/data/fake/fake_push_token_repository.dart';
 import 'package:pushit/data/fake/fake_referral_repository.dart';
 import 'package:pushit/data/fake/fake_subscription_repository.dart';
 import 'package:pushit/data/fake/scenario.dart';
@@ -33,6 +34,7 @@ final class Dependencies {
     required this.referral,
     required this.feedback,
     required this.connectivity,
+    required this.pushTokens,
     this.scenario,
   });
 
@@ -64,6 +66,7 @@ final class Dependencies {
       referral: FakeReferralRepository(database),
       feedback: FakeFeedbackRepository(database),
       connectivity: FakeConnectivityRepository(database),
+      pushTokens: FakePushTokenRepository(database),
     );
   }
 
@@ -82,4 +85,5 @@ final class Dependencies {
   final ReferralRepository referral;
   final FeedbackRepository feedback;
   final ConnectivityRepository connectivity;
+  final PushTokenRepository pushTokens;
 }

@@ -1,11 +1,12 @@
 import 'package:pushit/domain/domain.dart';
 
-const int _mb = 1024 * 1024;
+const int _mb = 1000 * 1000;
 
 /// The device gallery of D1, in the order shown.
 const List<GalleryItem> fixtureGallery = [
   GalleryItem(
     id: 'gallery-studio-tour',
+    uri: 'content://fake/gallery-studio-tour',
     fileName: 'studio_tour_p2.mp4',
     duration: Duration(minutes: 1, seconds: 42),
     sizeBytes: 300 * _mb,
@@ -14,6 +15,7 @@ const List<GalleryItem> fixtureGallery = [
   ),
   GalleryItem(
     id: 'gallery-broll',
+    uri: 'content://fake/gallery-broll',
     fileName: 'morning_broll.mp4',
     duration: Duration(seconds: 38),
     sizeBytes: 74 * _mb,
@@ -22,6 +24,7 @@ const List<GalleryItem> fixtureGallery = [
   ),
   GalleryItem(
     id: 'gallery-unboxing',
+    uri: 'content://fake/gallery-unboxing',
     fileName: 'unboxing_lav_mic.mp4',
     duration: Duration(seconds: 59),
     sizeBytes: 118 * _mb,
@@ -30,6 +33,7 @@ const List<GalleryItem> fixtureGallery = [
   ),
   GalleryItem(
     id: 'gallery-qa',
+    uri: 'content://fake/gallery-qa',
     fileName: 'qa_short_cut.mp4',
     duration: Duration(minutes: 2, seconds: 10),
     sizeBytes: 246 * _mb,
@@ -38,6 +42,7 @@ const List<GalleryItem> fixtureGallery = [
   ),
   GalleryItem(
     id: 'gallery-mic-test',
+    uri: 'content://fake/gallery-mic-test',
     fileName: 'mic_test.mp4',
     duration: Duration(seconds: 21),
     sizeBytes: 38 * _mb,
@@ -46,6 +51,7 @@ const List<GalleryItem> fixtureGallery = [
   ),
   GalleryItem(
     id: 'gallery-desk-cable',
+    uri: 'content://fake/gallery-desk-cable',
     fileName: 'desk_cable_fix.mp4',
     duration: Duration(minutes: 1, seconds: 5),
     sizeBytes: 131 * _mb,

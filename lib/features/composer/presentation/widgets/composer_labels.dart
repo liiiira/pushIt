@@ -72,5 +72,6 @@ extension ComposerLabels on BuildContext {
   }
 }
 
-/// Whole megabytes, rounded down.
-int megabytesOf(int bytes) => bytes ~/ (1024 * 1024);
+/// Whole megabytes of 1,000,000 bytes, like [maxVideoSizeBytes], rounded
+/// down.
+int megabytesOf(int bytes) => bytes ~/ 1000000;

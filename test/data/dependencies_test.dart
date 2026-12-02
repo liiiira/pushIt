@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/data/dependencies.dart';
+import 'package:pushit/data/fake/fake_push_token_repository.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
 
@@ -34,6 +35,8 @@ void main() {
         'hi',
         includeDeviceDetails: false,
       );
+      await deps.pushTokens.register('token');
+      expect((deps.pushTokens as FakePushTokenRepository).lastToken, 'token');
       expect(deps.media, isA<MediaRepository>());
       expect(deps.posts, isA<PostsRepository>());
       expect(deps.activity, isA<ActivityRepository>());

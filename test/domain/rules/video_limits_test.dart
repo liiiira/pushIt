@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/domain/domain.dart';
 
 void main() {
-  test('the maximum file size is 300 MB', () {
-    expect(maxVideoSizeBytes, 300 * 1024 * 1024);
+  test('the maximum file size is 300 MB, counted in powers of ten', () {
+    expect(maxVideoSizeBytes, 300000000);
   });
 
   test("each platform's longest video, from its official docs", () {

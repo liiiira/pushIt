@@ -166,3 +166,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - Kept: the "scrolling body, then `BottomActionBar`" layout in 8 views. It is the same thing in three features, so a shared widget would belong in `lib/core` (A's). No longer kept: A added `FooterPageBody` (#90), used since #92.
 
 2026-12-02 · #92 · Cleanup (#84, item 5): A's `FooterPageBody` (#90) in B's eight pages with a scrolling body over a `BottomActionBar`. The four other composer pages with a footer have a different body and stay.
+
+2026-12-03 · #98 · Backend phase 0 (#95): remote-ready contracts: `GalleryItem.uri`, `PushTokenRepository` with its fake and `Dependencies.pushTokens`, `maxVideoSizeBytes` = 300,000,000 · Decisions:
+- `GalleryItem.uri` is a `String`: `Uri` has no `const` constructor, and the fixtures are `const`.
+- Megabytes are 1,000,000 bytes in the composer and the fixtures. Otherwise the limit would read "286 MB", and the "Studio tour" fixture would be over it.
+- One line in A's `app_router_test.dart`, approved in #96.

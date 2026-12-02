@@ -47,6 +47,7 @@ export 'repositories/feedback_repository.dart';
 export 'repositories/media_repository.dart';
 export 'repositories/notification_settings_repository.dart';
 export 'repositories/posts_repository.dart';
+export 'repositories/push_token_repository.dart';
 export 'repositories/referral_repository.dart';
 export 'repositories/subscription_repository.dart';
 export 'rules/check_platforms.dart';

@@ -60,6 +60,7 @@ Dependencies _withConnectivity(
   referral: dependencies.referral,
   feedback: dependencies.feedback,
   connectivity: connectivity,
+  pushTokens: dependencies.pushTokens,
   scenario: dependencies.scenario,
 );
 
