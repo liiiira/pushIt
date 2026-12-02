@@ -184,7 +184,7 @@ flutter test
 
 `gen-l10n` runs first, so the analyzer and the tests see the generated localizations. To fix formatting, run `dart format .`.
 
-CI (`.github/workflows/ci.yml`) runs the same on every PR and on every push to `main`, with Flutter 3.50.0, plus an **attribution check** (checkout with `fetch-depth: 0`; range `base.sha..HEAD`): it fails if any commit message in the PR, or the PR body, matches `co-authored-by:.*(claude|anthropic)`, `claude-session:` or `generated with \[?claude` (case-insensitive).
+CI (`.github/workflows/ci.yml`) runs the same on every PR and on every push to `main`, with Flutter 3.50.0, plus the **backend job** (`tool/check.sh backend` against Postgres, Redis and moto service containers; both jobs run on every PR, never path-filtered, as both are required checks) and an **attribution check** (checkout with `fetch-depth: 0`; range `base.sha..HEAD`): it fails if any commit message in the PR, or the PR body, matches `co-authored-by:.*(claude|anthropic)`, `claude-session:` or `generated with \[?claude` (case-insensitive).
 
 ## 11. Backend (`backend/`, Python)
 

@@ -30,6 +30,52 @@ jobs:
       - run: flutter analyze --fatal-infos
       - run: flutter test --coverage
 
+  backend:
+    name: Backend lint, migrations, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: pushit
+          POSTGRES_PASSWORD: pushit
+          POSTGRES_DB: pushit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pushit -d pushit"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+      # S3 stand-in for Cloudflare R2, as in backend/compose.yaml.
+      s3:
+        image: motoserver/moto:5.2.6
+        ports:
+          - 9000:5000
+    env:
+      DATABASE_URL: postgres://pushit:pushit@localhost:5432/pushit
+      REDIS_URL: redis://localhost:6379/0
+      S3_ENDPOINT_URL: http://localhost:9000
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        run: pipx install uv==0.13.12
+
+      # CI is set, so the gate uses the service containers above, not Compose.
+      - name: Backend gate
+        run: tool/check.sh backend
+
   attribution:
     name: No AI attribution
     if: github.event_name == 'pull_request'
