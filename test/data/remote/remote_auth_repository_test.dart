@@ -48,14 +48,17 @@ void main() {
   late RefreshBus bus;
   late RemoteAuthRepository repository;
 
-  RemoteAuthRepository build({GoogleIdTokenSource? google}) =>
-      RemoteAuthRepository(
-        api: api,
-        session: session,
-        refreshBus: bus,
-        timeZone: () async => 'Africa/Algiers',
-        google: google ?? const GoogleSignInUnavailable(),
-      );
+  RemoteAuthRepository build({
+    GoogleIdTokenSource? google,
+    Future<String?> Function()? pushToken,
+  }) => RemoteAuthRepository(
+    api: api,
+    session: session,
+    refreshBus: bus,
+    timeZone: () async => 'Africa/Algiers',
+    google: google ?? const GoogleSignInUnavailable(),
+    pushToken: pushToken ?? () async => null,
+  );
 
   setUp(() {
     session = MemorySessionStore();
@@ -247,6 +250,19 @@ void main() {
       });
       expect(await session.readTokens(), isNull);
       expect(await repository.watchUser().first, isNull);
+    });
+
+    test('stops this device getting the creator pushes', () async {
+      repository = build(pushToken: () async => 'phone-token');
+      await signedInAs(_userJson());
+      server.handle = (_) => (204, null);
+
+      await repository.signOut();
+
+      expect(FakeServer.bodyOf(server.to('auth/sign-out').single), {
+        'refresh': 'refresh-1',
+        'fcm_token': 'phone-token',
+      });
     });
 
     test(

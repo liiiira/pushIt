@@ -94,6 +94,9 @@ abstract final class RoutePaths {
   static const developer = '$settings/${RouteSegments.developer}';
   static const devComponents = '/dev/components';
 
+  /// The four tabs' own screens.
+  static const Set<String> tabRoots = {home, calendar, library, accounts};
+
   static String accountDetailFor(String accountId) =>
       '$accounts/${_encode(accountId)}';
 

@@ -126,6 +126,11 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - Closing the OAuth browser throws `CanceledFailure`. Cubits treat it as no failure: they stop and show nothing.
 - Play Billing sits behind `PurchaseTokenSource`. Until Phase 3, debug builds use `SandboxPurchases` (`sandbox-…` tokens, accepted only by a server with `BILLING_SANDBOX`), and release builds use `PurchasesUnavailable`.
 - `watchUser` gives each caller its own stream. A repository with several caches shares one with `asBroadcastStream`.
+- **Push** sits behind `PushMessages`: Firebase Cloud Messaging with a Firebase project (Phase 3), `PushUnavailable` until then. `PushCoordinator` (`lib/app/push`):
+  - registers the device token at each sign-in, and a new token while signed in
+  - signals `RefreshBus` (`pushed`) on any push
+  - opens a tapped push's screen, including the one that launched the app (`docs/API.md` §4.4, Push)
+- **`openFromOutside`:** a push tap and a held navigation both use it. A tab root is gone to; any other screen is pushed over the current one.
 
 ## Navigation
 

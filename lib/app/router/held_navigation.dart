@@ -1,9 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pushit/app/router/app_redirect.dart';
+import 'package:pushit/app/router/open_from_outside.dart';
 import 'package:pushit/app/router/route_paths.dart';
 
 /// Holds a navigation that the access rules block, and replays it with its
@@ -18,10 +17,8 @@ import 'package:pushit/app/router/route_paths.dart';
 ///   screen after an access change (signing out on Settings) is not.
 /// - Only an app screen is held, never the splash, onboarding or an auth
 ///   screen.
-/// - The replay is a push on top of where the redirects lead (home), so
-///   closing the screen goes back there, as when Home opens it. A tab's
-///   own root is gone to instead: pushed, it would show over Home while
-///   the bottom bar still highlights Home.
+/// - The replay is [openFromOutside] where the redirects lead (home): a
+///   screen is pushed over Home, a tab's own root is gone to.
 final class HeldNavigation {
   new(this._access);
 
@@ -37,13 +34,6 @@ final class HeldNavigation {
     RoutePaths.register,
     RoutePaths.resetPassword,
     RoutePaths.verifyEmail,
-  };
-
-  static const Set<String> _tabRoots = {
-    RoutePaths.home,
-    RoutePaths.calendar,
-    RoutePaths.library,
-    RoutePaths.accounts,
   };
 
   /// The router's top-level redirect: [appRedirect], remembering a new
@@ -71,14 +61,9 @@ final class HeldNavigation {
     if (_entryScreens.contains(here) || _isBlocked(here)) return;
     if (_isBlocked(held.uri.path)) return;
     _held = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final location = held.uri.toString();
-      if (_tabRoots.contains(held.uri.path)) {
-        router.go(location, extra: held.extra);
-      } else {
-        unawaited(router.push<Object?>(location, extra: held.extra));
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => openFromOutside(router, held.uri.toString(), extra: held.extra),
+    );
   }
 
   /// Whether [uri] is the redirects re-running on where the user already
