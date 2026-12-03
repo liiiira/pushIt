@@ -1,0 +1,228 @@
+import datetime as dt
+import logging
+
+import pytest
+import time_machine
+from django.conf import settings
+
+from pushit.accounts.models import ConnectedAccount
+from pushit.accounts.renewal import RENEW_AHEAD, fresh_credentials_for
+from pushit.accounts.services import AccountHealth, health_of
+from pushit.accounts.tasks import keep_sign_ins_fresh
+from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.core.choices import AccountMode, Platform
+from pushit.core.errors import ValidationFailed
+from pushit.platforms.adapter import Credentials
+from pushit.platforms.sandbox import SandboxAdapter
+from tests.users.factories import UserFactory
+
+NOW = dt.datetime(2026, 11, 12, 14, 48, tzinfo=dt.UTC)
+# Due for renewal, but the app does not show it expiring yet (7 days).
+DUE = NOW + dt.timedelta(days=7, hours=12)
+SOON = NOW + dt.timedelta(days=3)
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def _frozen():
+    with time_machine.travel(NOW, tick=False):
+        yield
+
+
+@pytest.fixture
+def renewals(monkeypatch: pytest.MonkeyPatch) -> list[str | None]:
+    """The refresh tokens the platforms were asked to renew."""
+    calls: list[str | None] = []
+    renew = SandboxAdapter.refresh
+
+    def spy(adapter: SandboxAdapter, credentials: Credentials) -> Credentials:
+        calls.append(credentials.refresh_token)
+        return renew(adapter, credentials)
+
+    monkeypatch.setattr(SandboxAdapter, "refresh", spy)
+    return calls
+
+
+def account(**fields) -> ConnectedAccount:
+    defaults = {
+        "platform": Platform.YOUTUBE,
+        "mode": AccountMode.AUTOMATIC,
+        "access_token": "ya29.access",
+        "refresh_token": "1//refresh",
+        "sign_in_expires_at": NOW + dt.timedelta(days=60),
+    }
+    user = fields.pop("user", None) or UserFactory()
+    return ConnectedAccount.objects.create(user=user, **defaults | fields)
+
+
+def assisted(**fields) -> ConnectedAccount:
+    return account(
+        mode=AccountMode.ASSISTED,
+        access_token=None,
+        refresh_token=None,
+        sign_in_expires_at=None,
+        **fields,
+    )
+
+
+def run() -> None:
+    """One run of the beat task."""
+    keep_sign_ins_fresh()
+
+
+class TestRenewal:
+    def test_renews_a_sign_in_before_the_app_shows_it_expiring(self, renewals) -> None:
+        due = account(sign_in_expires_at=DUE)
+
+        run()
+
+        due.refresh_from_db()
+        assert renewals == ["1//refresh"]
+        assert due.access_token.startswith("sandbox-access-")
+        assert due.sign_in_expires_at > NOW + RENEW_AHEAD
+        assert not ActivityItem.objects.exists()
+
+    def test_leaves_alone_what_is_not_due_or_cannot_be_renewed(self, renewals) -> None:
+        later = NOW + dt.timedelta(days=30)
+        account(sign_in_expires_at=later)
+        account(platform=Platform.LINKEDIN, sign_in_expires_at=None)
+        account(platform=Platform.BLUESKY, refresh_token=None, sign_in_expires_at=later)
+        assisted(platform=Platform.INSTAGRAM)
+
+        run()
+
+        assert renewals == []
+
+    def test_a_second_run_does_not_renew_again(self, renewals) -> None:
+        account(sign_in_expires_at=DUE)
+
+        run()
+        run()
+
+        assert len(renewals) == 1
+
+    def test_keeps_the_refresh_token_when_the_platform_sends_none(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        renewed = Credentials(
+            access_token="new-access",
+            refresh_token=None,
+            expires_at=NOW + dt.timedelta(days=60),
+        )
+        monkeypatch.setattr(SandboxAdapter, "refresh", lambda _a, _c: renewed)
+        due = account(sign_in_expires_at=DUE)
+
+        run()
+
+        due.refresh_from_db()
+        assert (due.access_token, due.refresh_token) == ("new-access", "1//refresh")
+
+    def test_an_outage_waits_for_the_next_run(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("PUSHIT_SANDBOX_FAILURES", "youtube:refresh:network")
+        due = account(sign_in_expires_at=DUE)
+
+        run()
+
+        due.refresh_from_db()
+        assert (due.access_token, due.refresh_token, due.sign_in_expires_at) == (
+            "ya29.access",
+            "1//refresh",
+            DUE,
+        )
+        assert not ActivityItem.objects.exists()
+
+    @pytest.mark.parametrize("reason", ["signInExpired", "rejectedByPlatform"])
+    def test_a_refused_renewal_ends_the_sign_in_and_reminds(
+        self, monkeypatch: pytest.MonkeyPatch, reason: str
+    ) -> None:
+        monkeypatch.setenv("PUSHIT_SANDBOX_FAILURES", f"youtube:refresh:{reason}")
+        due = account(sign_in_expires_at=DUE)
+
+        run()
+
+        due.refresh_from_db()
+        assert due.refresh_token is None
+        assert health_of(due) == AccountHealth.EXPIRED
+        assert ActivityItem.objects.get().kind == ActivityKind.RECONNECT_NEEDED
+
+
+class TestFreshCredentials:
+    """What publishing signs in with (B's slice)."""
+
+    def test_renews_first_when_due(self, renewals) -> None:
+        due = account(sign_in_expires_at=DUE)
+
+        credentials = fresh_credentials_for(due.id)
+
+        assert renewals == ["1//refresh"]
+        assert credentials.access_token.startswith("sandbox-access-")
+
+    def test_otherwise_the_stored_ones(self, renewals) -> None:
+        later = account()
+
+        assert fresh_credentials_for(later.id).access_token == "ya29.access"
+        assert renewals == []
+
+    def test_an_assisted_account_has_none(self) -> None:
+        with pytest.raises(ValidationFailed):
+            fresh_credentials_for(assisted().id)
+
+
+class TestReminders:
+    def test_reminds_once_about_a_sign_in_that_cannot_be_renewed(
+        self, caplog: pytest.LogCaptureFixture, django_capture_on_commit_callbacks
+    ) -> None:
+        soon = account(refresh_token=None, sign_in_expires_at=SOON)
+
+        with (
+            caplog.at_level(logging.INFO, logger="pushit.activity"),
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            run()
+            run()
+
+        item = ActivityItem.objects.get()
+        assert (item.user, item.kind, item.platform) == (
+            soon.user,
+            ActivityKind.RECONNECT_NEEDED,
+            Platform.YOUTUBE,
+        )
+        assert (
+            len([r for r in caplog.records if r.getMessage().startswith("push")]) == 1
+        )
+
+    def test_an_expired_sign_in_is_reminded(self) -> None:
+        account(refresh_token=None, sign_in_expires_at=NOW - dt.timedelta(days=1))
+
+        run()
+
+        assert ActivityItem.objects.count() == 1
+
+    def test_a_new_sign_in_rearms_the_reminder(self) -> None:
+        soon = account(refresh_token=None, sign_in_expires_at=SOON)
+        run()
+        # Reconnected since, and that sign-in ends soon too.
+        soon.sign_in_expires_at = NOW + dt.timedelta(days=2)
+        soon.save()
+
+        run()
+
+        assert ActivityItem.objects.count() == 2
+
+    def test_connected_and_assisted_accounts_are_not_reminded(self) -> None:
+        account()
+        assisted(platform=Platform.TIKTOK)
+
+        run()
+
+        assert not ActivityItem.objects.exists()
+
+
+def test_the_beat_runs_it_every_hour() -> None:
+    entry = settings.CELERY_BEAT_SCHEDULE["accounts-keep-sign-ins-fresh"]
+
+    assert entry["task"] == keep_sign_ins_fresh.name
+    assert entry["schedule"] == dt.timedelta(hours=1)

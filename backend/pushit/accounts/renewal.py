@@ -1,0 +1,119 @@
+"""Keeping automatic sign-ins alive, and reminding when that fails (spec F2).
+
+One path renews a sign-in, for the hourly task and for publishing alike, under
+the account's row lock: a platform that rotates refresh tokens accepts each
+one once, so two renewals racing on one token would end the sign-in.
+"""
+
+import datetime as dt
+import logging
+import uuid
+
+from django.db import transaction
+from django.utils import timezone
+
+from pushit.accounts.models import ConnectedAccount
+from pushit.accounts.services import EXPIRING_SOON_WITHIN, credentials_for
+from pushit.activity.models import ActivityKind
+from pushit.activity.services import notify, record
+from pushit.core.choices import AccountMode, Platform
+from pushit.platforms.adapter import Credentials, PlatformError
+from pushit.platforms.choices import TargetFailureReason
+from pushit.platforms.registry import adapter_for
+
+logger = logging.getLogger(__name__)
+
+# Before the app shows a sign-in as expiring soon (7 days), so a sign-in that
+# renews never does.
+RENEW_AHEAD = dt.timedelta(days=8)
+
+# Worth another try at the next run; any other refusal ends the sign-in.
+_TRANSIENT = frozenset({TargetFailureReason.NETWORK, TargetFailureReason.UNKNOWN})
+
+
+def fresh_credentials_for(account_id: uuid.UUID) -> Credentials:
+    """What to publish with: renewed first when due, waiting for a renewal
+    already running. Raises ValidationFailed for an account without sign-in."""
+    with transaction.atomic():
+        account = ConnectedAccount.objects.select_for_update().get(pk=account_id)
+        _renew_if_due(account)
+        return credentials_for(account)
+
+
+def renew_due_sign_ins() -> None:
+    """Renews every sign-in that ends within RENEW_AHEAD and can be renewed."""
+    due = ConnectedAccount.objects.filter(
+        mode=AccountMode.AUTOMATIC,
+        refresh_token__isnull=False,
+        sign_in_expires_at__lt=timezone.now() + RENEW_AHEAD,
+    ).values_list("pk", flat=True)
+    for account_id in list(due):
+        with transaction.atomic():
+            # One that publishing is renewing right now is left to it.
+            account = (
+                ConnectedAccount.objects.select_for_update(skip_locked=True)
+                .filter(pk=account_id)
+                .first()
+            )
+            if account is not None:
+                _renew_if_due(account)
+
+
+def remind_to_reconnect() -> None:
+    """Puts reconnectNeeded on the activity screen, with a push, once per
+    sign-in that ends within 7 days or has ended."""
+    ending = ConnectedAccount.objects.filter(
+        mode=AccountMode.AUTOMATIC,
+        sign_in_expires_at__lte=timezone.now() + EXPIRING_SOON_WITHIN,
+    ).select_related("user")
+    for account in ending:
+        if account.reminded_expiry == account.sign_in_expires_at:
+            continue
+        with transaction.atomic():
+            record(
+                account.user, ActivityKind.RECONNECT_NEEDED, platform=account.platform
+            )
+            account.reminded_expiry = account.sign_in_expires_at
+            account.save(update_fields=["reminded_expiry"])
+            transaction.on_commit(
+                lambda account=account: notify(
+                    account.user,
+                    ActivityKind.RECONNECT_NEEDED,
+                    platform=account.platform,
+                )
+            )
+
+
+def _renew_if_due(account: ConnectedAccount) -> None:
+    """Called with the row locked. Due-ness is read again here: another
+    holder of the lock may have renewed it meanwhile."""
+    now = timezone.now()
+    expires_at = account.sign_in_expires_at
+    if (
+        account.mode != AccountMode.AUTOMATIC
+        or not account.access_token
+        or not account.refresh_token
+        or expires_at is None
+        or expires_at >= now + RENEW_AHEAD
+    ):
+        return
+    try:
+        renewed = adapter_for(Platform(account.platform)).refresh(
+            credentials_for(account)
+        )
+    except PlatformError as error:
+        if error.reason in _TRANSIENT:
+            logger.info("Renewing account %s failed for now: %s", account.pk, error)
+            return
+        logger.info(
+            "%s refused to renew account %s: %s", account.platform, account.pk, error
+        )
+        account.refresh_token = None
+        account.sign_in_expires_at = min(expires_at, now)
+        account.save(update_fields=["refresh_token", "sign_in_expires_at"])
+        return
+    account.access_token = renewed.access_token
+    # Some platforms keep the refresh token and send none back.
+    account.refresh_token = renewed.refresh_token or account.refresh_token
+    account.sign_in_expires_at = renewed.expires_at
+    account.save(update_fields=["access_token", "refresh_token", "sign_in_expires_at"])
