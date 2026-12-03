@@ -176,3 +176,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - `GET posts` returns `{ids, posts, as_of}`: `ids` lists every post, so the app learns about cancelled and deleted ones without the server remembering them.
 - `GET …/deletion` answers for 24 hours after the post is gone, so the last poll can show every step `removed`.
 - Stricter than the fakes: a target still `scheduled` is removed at once in a deletion; `PUT drafts` refuses a post that is not a draft; `POST posts` ignores a `draft_id` that is not a draft; snooze checks the status and the delay; edit needs a field.
+
+2026-12-03 · #110 · Backend phase 1 (#95): `pushit/platforms`: the `PlatformAdapter` protocol, the capability and video-limit twins, the registry, and a sandbox for every platform · Decisions:
+- The sandbox keeps its posts in Redis, so every process sees them, and publishes twice when asked twice: publishing must call `exists()` before a retry.
+- `Credentials` lives in `platforms`; A's `accounts` imports it (#106).
+- Open: the registry must refuse the sandbox in production (Phase 3 or 4).
