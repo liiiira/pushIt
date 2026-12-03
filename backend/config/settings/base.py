@@ -148,3 +148,10 @@ CACHES = {
 CELERY_TIMEZONE = "UTC"
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_BEAT_SCHEDULE = {
+    # Renews sign-ins before they expire; reminds when one cannot be renewed.
+    "accounts-keep-sign-ins-fresh": {
+        "task": "pushit.accounts.tasks.keep_sign_ins_fresh",
+        "schedule": dt.timedelta(hours=1),
+    },
+}

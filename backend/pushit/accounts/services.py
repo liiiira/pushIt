@@ -26,7 +26,8 @@ def credentials_for(account: ConnectedAccount) -> Credentials:
     """The tokens to publish with on this account.
 
     Raises ValidationFailed for an assisted account or one never signed in.
-    Refreshing tokens before they expire arrives with the accounts slice (A3).
+    To publish, use renewal.fresh_credentials_for, which renews them first
+    when they end soon.
     """
     if account.mode != AccountMode.AUTOMATIC or not account.access_token:
         message = "This account has no sign-in to publish with."

@@ -11,8 +11,8 @@ from pushit.core.models import BaseModel
 class ConnectedAccount(BaseModel):
     """A creator's account on one platform (spec F2).
 
-    Tokens are encrypted and never leave the server (spec R7). Health and the
-    OAuth flow come with the accounts slice (A3). v1: one account per platform.
+    Tokens are encrypted and never leave the server (spec R7). v1: one account
+    per platform.
     """
 
     user = models.ForeignKey(
@@ -30,6 +30,9 @@ class ConnectedAccount(BaseModel):
     access_token = EncryptedTextField(null=True, blank=True)
     refresh_token = EncryptedTextField(null=True, blank=True)
     sign_in_expires_at = models.DateTimeField(null=True, blank=True)
+    # The sign_in_expires_at the creator was last reminded about: one reminder
+    # per sign-in; a new sign-in brings a new expiry and re-arms it.
+    reminded_expiry = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints: ClassVar[list] = [

@@ -130,13 +130,19 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - When every step is `removed`, the post and its stored video are deleted.
 
 **Accounts**
-- **Connecting.** An automatic account is connected by OAuth:
+- **Connecting.** An automatic account is connected by OAuth (`docs/API.md` §4.2):
   1. the API returns the platform's authorization URL
   2. the app opens it in the browser
-  3. the platform calls the API's callback
-  4. the API stores the tokens and redirects to the app's deep link
+  3. the platform calls the API's callback, which redirects to the app's deep link with a one-time result
+  4. the signed-in app sends the result to the API, which exchanges the code and stores the tokens
 - An assisted account is created without sign-in (C3).
 - **Health.** `health` and `sign_in_expires_at` are computed by the server, which owns the `expiringSoon` threshold.
+- **Renewal** (`accounts/renewal.py`, hourly beat task `keep_sign_ins_fresh`):
+  - The server renews a sign-in 8 days before it ends, ahead of the 7-day `expiringSoon`, so a sign-in that renews never shows as expiring.
+  - It renews under the account's row lock, and so does `fresh_credentials_for`, which publishing calls. A platform that rotates refresh tokens accepts each one once.
+  - When a platform sends no new refresh token, the old one is kept.
+  - An outage (`network`, `unknown`) waits for the next run. Any other refusal ends the sign-in at once.
+- **Reminders:** a sign-in that ends within 7 days, or has ended, gets one `reconnectNeeded` activity item with a push. A new sign-in brings a new expiry and re-arms the reminder.
 - **v1 default:** one account per platform. Connecting a platform that is already connected reconnects it.
 
 **Sandbox platforms**
