@@ -5,7 +5,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from pushit.accounts import connect as accounts
-from pushit.accounts.serializers import AccountSerializer, ConnectSerializer
+from pushit.accounts.serializers import (
+    AccountSerializer,
+    ConnectSerializer,
+    OAuthCompleteSerializer,
+)
 
 _STARTED = inline_serializer(
     "AuthorizationUrl", fields={"authorization_url": serializers.URLField()}
@@ -44,3 +48,12 @@ class AccountView(APIView):
     def delete(self, request: Request, account_id: str) -> Response:
         accounts.disconnect(request.user, str(account_id))
         return Response(status=204)
+
+
+class OAuthCompleteView(APIView):
+    @extend_schema(request=OAuthCompleteSerializer, responses=AccountSerializer)
+    def post(self, request: Request) -> Response:
+        data = OAuthCompleteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        account = accounts.finish(request.user, data.validated_data["result"])
+        return Response(AccountSerializer(account).data)

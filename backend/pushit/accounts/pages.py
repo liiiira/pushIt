@@ -38,7 +38,7 @@ def sandbox_consent(request: HttpRequest) -> HttpResponse:
 @require_GET
 def oauth_callback(request: HttpRequest, platform: str) -> HttpResponse:
     return AppRedirect(
-        accounts.complete(
+        accounts.come_back(
             platform=platform,
             state=request.GET.get("state", ""),
             code=request.GET.get("code"),

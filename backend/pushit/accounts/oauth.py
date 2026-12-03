@@ -3,6 +3,11 @@
 An attempt lives in the cache for ten minutes, keyed by its state, and works
 once. The server keeps the PKCE verifier and the exact redirect_uri, which
 the platform needs again when the code is exchanged.
+
+The callback has no signed-in caller: whoever started an attempt knows its
+state and could send the consent link to someone else. So the callback links
+nothing. It keeps the code under a new one-time result, which only the device
+that approved ever sees, and the signed-in app finishes the connection with it.
 """
 
 import base64
@@ -15,6 +20,7 @@ from django.conf import settings
 from django.core.cache import cache
 
 ATTEMPT_LIFETIME = dt.timedelta(minutes=10)
+RESULT_LIFETIME = dt.timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -54,11 +60,29 @@ def peek(state: str) -> Attempt | None:
 
 def take(state: str) -> Attempt | None:
     """The attempt, used up: of two callbacks racing on one state, one wins."""
-    key = _key(state)
-    data = cache.get(key)
-    if data is None or not cache.delete(key):
+    data = _take(_key(state))
+    return None if data is None else Attempt(**data)
+
+
+def hand_back(attempt: Attempt, code: str) -> str:
+    """Keeps the approved attempt and its code; returns the result the browser
+    carries back into the app."""
+    result = secrets.token_urlsafe(32)
+    cache.set(
+        _result_key(result),
+        asdict(attempt) | {"code": code},
+        timeout=int(RESULT_LIFETIME.total_seconds()),
+    )
+    return result
+
+
+def take_result(result: str) -> tuple[Attempt, str] | None:
+    """The approved attempt and its code, used up."""
+    data = _take(_result_key(result))
+    if data is None:
         return None
-    return Attempt(**data)
+    code = data.pop("code")
+    return Attempt(**data), code
 
 
 def redirect_uri_for(platform: str) -> str:
@@ -68,5 +92,18 @@ def redirect_uri_for(platform: str) -> str:
     return f"{base}/oauth/{platform}/callback"
 
 
+def _take(key: str) -> dict | None:
+    """Of two requests racing on one key, only the one whose delete succeeds
+    gets the value."""
+    data = cache.get(key)
+    if data is None or not cache.delete(key):
+        return None
+    return data
+
+
 def _key(state: str) -> str:
     return f"accounts:oauth:{state}"
+
+
+def _result_key(result: str) -> str:
+    return f"accounts:oauth-result:{result}"

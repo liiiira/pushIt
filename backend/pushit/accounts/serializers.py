@@ -36,3 +36,9 @@ class ConnectSerializer(serializers.Serializer):
 
     def validate_mode(self, value: str) -> AccountMode:
         return AccountMode(value)
+
+
+class OAuthCompleteSerializer(serializers.Serializer):
+    """The one-time result the callback sent back into the app."""
+
+    result = serializers.CharField(max_length=128)

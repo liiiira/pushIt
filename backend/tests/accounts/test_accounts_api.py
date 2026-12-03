@@ -69,6 +69,17 @@ def approve(client: APIClient, authorization_url: str):
     return client.get(approved["Location"])
 
 
+def finish(client: APIClient, back):
+    """The app hands the callback's one-time result to the API."""
+    assert back.status_code == 302
+    assert back["Location"].startswith(f"{APP}?result=")
+    return client.post(
+        "/api/v1/accounts/oauth/complete",
+        {"result": query_of(back["Location"])["result"]},
+        format="json",
+    )
+
+
 def automatic_account(user, platform=Platform.YOUTUBE, **fields) -> ConnectedAccount:
     defaults = {
         "mode": AccountMode.AUTOMATIC,
@@ -113,7 +124,7 @@ class TestList:
 
 @pytest.mark.django_db
 class TestConnectAutomatic:
-    def test_returns_the_consent_page_then_the_callback_opens_the_app(
+    def test_returns_the_consent_page_then_the_app_finishes_it(
         self, client, user
     ) -> None:
         response = connect(client, "youtube")
@@ -122,10 +133,13 @@ class TestConnectAutomatic:
         url = response.json()["authorization_url"]
         assert url.startswith("http://localhost:8000/oauth/sandbox/consent?")
         back = approve(client, url)
+        assert not ConnectedAccount.objects.exists()
+        finished = finish(client, back)
 
         account = ConnectedAccount.objects.get(user=user)
-        assert back.status_code == 302
-        assert back["Location"] == f"{APP}?account_id={account.id}"
+        assert finished.status_code == 200
+        assert_shape(finished.json(), "accounts_oauth_complete.json")
+        assert finished.json()["id"] == str(account.id)
         assert (account.platform, account.mode) == (
             Platform.YOUTUBE,
             AccountMode.AUTOMATIC,
@@ -141,11 +155,39 @@ class TestConnectAutomatic:
             urlsplit(url).path, {"state": state, "answer": "approve"}
         )
 
-        client.get(approved["Location"])
+        first = client.get(approved["Location"])
         again = client.get(approved["Location"])
 
+        assert first["Location"].startswith(f"{APP}?result=")
         assert again["Location"] == f"{APP}?error=expired"
-        assert ConnectedAccount.objects.count() == 1
+
+    def test_a_result_works_once(self, client) -> None:
+        back = approve(client, connect(client, "youtube").json()["authorization_url"])
+
+        assert finish(client, back).status_code == 200
+        again = finish(client, back)
+
+        assert again.status_code == 400
+        assert again.json()["error"]["code"] == "validation"
+
+    def test_only_the_creator_who_started_can_finish(self, client) -> None:
+        """Someone who sends their own consent link to a victim never gets the
+        victim's account: the callback links nothing, its result reaches only
+        the device that approved, and that app is signed in as someone else."""
+        url = connect(client, "youtube").json()["authorization_url"]
+        back = approve(APIClient(), url)
+        victim = APIClient()
+        victim.force_authenticate(UserFactory())
+
+        refused = finish(victim, back)
+
+        assert refused.status_code == 400
+        assert not ConnectedAccount.objects.exists()
+
+    def test_finishing_needs_a_signed_in_user(self, client) -> None:
+        back = approve(client, connect(client, "youtube").json()["authorization_url"])
+
+        assert finish(APIClient(), back).status_code == 401
 
     def test_denying_opens_the_app_with_denied(self, client, user) -> None:
         url = connect(client, "youtube").json()["authorization_url"]
@@ -165,7 +207,10 @@ class TestConnectAutomatic:
         )
         url = connect(client, "youtube").json()["authorization_url"]
 
-        assert approve(client, url)["Location"] == f"{APP}?error=rejected"
+        refused = finish(client, approve(client, url))
+
+        assert refused.status_code == 400
+        assert refused.json()["error"]["fields"] == {"result": ["rejected"]}
         assert not ConnectedAccount.objects.exists()
 
     def test_the_callback_of_another_platform_is_refused(self, client) -> None:
@@ -193,7 +238,10 @@ class TestConnectAutomatic:
             )
 
         monkeypatch.setattr(adapter, "exchange_code", spy)
-        approve(client, connect(client, "youtube").json()["authorization_url"])
+        finish(
+            client,
+            approve(client, connect(client, "youtube").json()["authorization_url"]),
+        )
 
         assert seen == ["http://localhost:8000/oauth/youtube/callback"]
 
@@ -241,7 +289,32 @@ class TestConnectRules:
         url = connect(client, "bluesky").json()["authorization_url"]
         automatic_account(user, platform=Platform.LINKEDIN)
 
-        assert approve(client, url)["Location"] == f"{APP}?error=limit"
+        refused = finish(client, approve(client, url))
+
+        assert refused.status_code == 403
+        assert refused.json()["error"]["code"] == "limit_reached"
+        assert not ConnectedAccount.objects.filter(platform=Platform.BLUESKY).exists()
+
+    def test_a_connection_that_loses_the_race_revokes_its_new_tokens(
+        self, client, user, revoked, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        automatic_account(user, platform=Platform.YOUTUBE)
+        automatic_account(user, platform=Platform.FACEBOOK)
+        back = approve(client, connect(client, "bluesky").json()["authorization_url"])
+        adapter = type(registry.adapter_for(Platform.BLUESKY))
+        exchange = adapter.exchange_code
+
+        def meanwhile(self, **kwargs: str):
+            # Another device connects a third account during the exchange.
+            automatic_account(user, platform=Platform.LINKEDIN)
+            return exchange(self, **kwargs)
+
+        monkeypatch.setattr(adapter, "exchange_code", meanwhile)
+
+        refused = finish(client, back)
+
+        assert refused.status_code == 403
+        assert [platform for platform, _ in revoked] == [Platform.BLUESKY]
         assert not ConnectedAccount.objects.filter(platform=Platform.BLUESKY).exists()
 
     def test_an_unknown_platform_or_mode_is_invalid(self, client) -> None:
@@ -287,10 +360,11 @@ class TestReconnect:
         old = automatic_account(user, sign_in_expires_at=dt.datetime.now(dt.UTC))
 
         response = client.post(f"/api/v1/accounts/{old.id}/reconnect")
+        back = approve(client, response.json()["authorization_url"])
         with django_capture_on_commit_callbacks(execute=True):
-            back = approve(client, response.json()["authorization_url"])
+            finished = finish(client, back)
 
-        assert back["Location"] == f"{APP}?account_id={old.id}"
+        assert finished.json()["id"] == str(old.id)
         old.refresh_from_db()
         assert old.access_token != "old-access"
         assert old.sign_in_expires_at > dt.datetime.now(dt.UTC)

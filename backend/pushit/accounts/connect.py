@@ -79,34 +79,46 @@ def check_can_connect(user: User, platform: Platform, mode: AccountMode) -> None
         raise LimitReached(message)
 
 
-def complete(*, platform: str, state: str, code: str | None, error: str | None) -> str:
-    """The callback: the app's return link, with the account or an error code
-    (denied, expired, rejected, limit)."""
+def come_back(*, platform: str, state: str, code: str | None, error: str | None) -> str:
+    """The callback: the app's return link, with a one-time result for
+    [finish], or an error code (denied, expired). It links nothing itself."""
     attempt = oauth.take(state)
     if attempt is None or attempt.platform != platform:
         return _back(error="expired")
     if error or not code:
         return _back(error="denied")
-    the_platform = Platform(platform)
+    return _back(result=oauth.hand_back(attempt, code))
+
+
+def finish(user: User, result: str) -> ConnectedAccount:
+    """Connects the account the creator approved, for the creator who started
+    it only. The limit is checked again: it may have been reached meanwhile."""
+    taken = oauth.take_result(result)
+    if taken is None or taken[0].user_id != str(user.pk):
+        message = "This sign-in expired. Try again."
+        raise ValidationFailed(message, fields={"result": ["expired"]})
+    attempt, code = taken
+    platform = Platform(attempt.platform)
+    check_can_connect(user, platform, AccountMode.AUTOMATIC)
     try:
-        connection = adapter_for(the_platform).exchange_code(
+        connection = adapter_for(platform).exchange_code(
             code=code,
             redirect_uri=attempt.redirect_uri,
             code_verifier=attempt.code_verifier,
         )
-    except PlatformError:
-        logger.info("%s refused the code for user %s", platform, attempt.user_id)
-        return _back(error="rejected")
-    with transaction.atomic():
-        user = User.objects.select_for_update().filter(pk=attempt.user_id).first()
-        if user is None:
-            return _back(error="expired")
-        try:
-            check_can_connect(user, the_platform, AccountMode.AUTOMATIC)
-        except LimitReached:
-            return _back(error="limit")
-        account = _save_automatic(user, the_platform, connection)
-    return _back(account_id=str(account.pk))
+    except PlatformError as error:
+        logger.info("%s refused the code for user %s: %s", platform, user.pk, error)
+        message = f"{platform.label} refused the sign-in."
+        raise ValidationFailed(message, fields={"result": ["rejected"]}) from error
+    try:
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            check_can_connect(locked, platform, AccountMode.AUTOMATIC)
+            return _save_automatic(locked, platform, connection)
+    except LimitReached:
+        # Another connection won the race: these tokens are never used.
+        _revoke_now(platform, connection.credentials)
+        raise
 
 
 def authorization_url(state: str) -> str:
@@ -147,14 +159,14 @@ def revoke_later(
     credentials = Credentials(
         access_token=access_token, refresh_token=refresh_token, expires_at=None
     )
+    transaction.on_commit(lambda: _revoke_now(Platform(platform), credentials))
 
-    def revoke() -> None:
-        try:
-            adapter_for(Platform(platform)).revoke(credentials)
-        except PlatformError as error:
-            logger.warning("Could not revoke a %s token: %s", platform, error)
 
-    transaction.on_commit(revoke)
+def _revoke_now(platform: Platform, credentials: Credentials) -> None:
+    try:
+        adapter_for(platform).revoke(credentials)
+    except PlatformError as error:
+        logger.warning("Could not revoke a %s token: %s", platform, error)
 
 
 def _connect_assisted(user: User, platform: Platform) -> ConnectedAccount:
