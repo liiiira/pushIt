@@ -60,6 +60,24 @@ void main() {
     });
   });
 
+  group('dates', () {
+    test('a calendar day is that day, whatever the device time zone', () {
+      const day = <String, Object?>{'on': '2026-12-12', 'off': null};
+
+      expect(day.date('on'), DateTime(2026, 12, 12));
+      expect(day.dateOrNull('on'), DateTime(2026, 12, 12));
+      expect(day.dateOrNull('off'), isNull);
+    });
+
+    test('a time or a malformed day is not a calendar day', () {
+      expect(() => json.date('at'), throwsA(isA<FormatException>()));
+      expect(
+        () => const <String, Object?>{'on': '2026-13-01'}.date('on'),
+        throwsA(isA<FormatException>()),
+      );
+    });
+  });
+
   group('writing', () {
     test('times go out in UTC', () {
       final local = DateTime.utc(2026, 12, 3, 9, 30).toLocal();
