@@ -187,3 +187,5 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - A schedule request whose answer was lost keeps its `Idempotency-Key` for the next try of the same draft.
 - The cache is emptied when another user signs in, so the repository takes `auth.watchUser()`.
 - `Dependencies.remote` waits for B3: before that, every post screen would show an error.
+
+2026-12-03 · #129 · Fix for #118: D8 reports a failed reconnect once (`ComposerState.reconnectFailure`), and a closed sign-in page (`CanceledFailure`) shows nothing on D8 and F4; F4 does not retry after it.
