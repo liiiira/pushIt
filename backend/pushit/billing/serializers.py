@@ -35,3 +35,11 @@ class UsageSerializer(serializers.Serializer):
 class PurchaseSerializer(serializers.Serializer):
     product_id = serializers.CharField(max_length=64)
     purchase_token = serializers.CharField(max_length=512)
+
+
+class ReferralSerializer(serializers.Serializer):
+    """docs/api/examples/billing_referral.json."""
+
+    code = serializers.CharField()
+    joined_count = serializers.IntegerField()
+    months_earned = serializers.IntegerField()

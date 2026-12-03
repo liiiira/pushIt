@@ -16,6 +16,7 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
     time_zone = serializers.CharField()
+    referral_code = serializers.CharField(max_length=32, allow_blank=True, default="")
 
 
 class SignInSerializer(serializers.Serializer):
@@ -46,3 +47,5 @@ class PasswordResetSerializer(serializers.Serializer):
 class GoogleSignInSerializer(serializers.Serializer):
     id_token = serializers.CharField()
     time_zone = serializers.CharField()
+    # Used only when this sign-in creates the account.
+    referral_code = serializers.CharField(max_length=32, allow_blank=True, default="")

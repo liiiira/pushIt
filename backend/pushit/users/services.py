@@ -5,6 +5,7 @@ import datetime as dt
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.cache import cache
+from django.db import transaction
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import (
     BlacklistedToken,
@@ -15,13 +16,16 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from pushit.core.errors import ValidationFailed
 from pushit.users import emails, google
 from pushit.users.models import User
+from pushit.users.signals import email_verified, user_joined
 
 MIN_PASSWORD_LENGTH = 8  # the app's validatePassword
 # One reset email per address per minute, so nobody can flood an inbox.
 RESET_EMAIL_COOLDOWN = dt.timedelta(minutes=1)
 
 
-def register(*, name: str, email: str, password: str, time_zone: str) -> User:
+def register(
+    *, name: str, email: str, password: str, time_zone: str, referral_code: str = ""
+) -> User:
     fields: dict[str, list[str]] = {}
     if not name.strip():
         fields["name"] = ["required"]
@@ -34,9 +38,11 @@ def register(*, name: str, email: str, password: str, time_zone: str) -> User:
     if fields:
         message = "The account could not be created."
         raise ValidationFailed(message, fields=fields)
-    user = User.objects.create_user(
-        email=email, name=name.strip(), password=password, time_zone=time_zone
-    )
+    with transaction.atomic():
+        user = User.objects.create_user(
+            email=email, name=name.strip(), password=password, time_zone=time_zone
+        )
+        user_joined.send(sender=User, user=user, referral_code=referral_code)
     emails.send_verification(user)
     return user
 
@@ -47,8 +53,12 @@ def resend_verification(user: User) -> None:
 
 
 def mark_email_verified(user: User) -> None:
-    user.is_email_verified = True
-    user.save(update_fields=["is_email_verified", "updated_at"])
+    if user.is_email_verified:
+        return
+    with transaction.atomic():
+        user.is_email_verified = True
+        user.save(update_fields=["is_email_verified", "updated_at"])
+        email_verified.send(sender=User, user=user)
 
 
 def request_password_reset(email: str) -> None:
@@ -82,7 +92,9 @@ def authenticate(*, email: str, password: str) -> User:
     return user
 
 
-def continue_with_google(*, id_token: str, time_zone: str) -> User:
+def continue_with_google(
+    *, id_token: str, time_zone: str, referral_code: str = ""
+) -> User:
     """Signs in, or creates a verified account, from a Google ID token.
 
     An existing account that never verified its email loses its password: whoever
@@ -94,20 +106,26 @@ def continue_with_google(*, id_token: str, time_zone: str) -> User:
         if not is_time_zone(time_zone):
             message = "Unknown time zone."
             raise ValidationFailed(message, fields={"time_zone": ["unknown"]})
-        return User.objects.create_user(
-            email=identity.email,
-            name=identity.name,
-            password=None,
-            time_zone=time_zone,
-            is_email_verified=True,
-        )
+        with transaction.atomic():
+            user = User.objects.create_user(
+                email=identity.email,
+                name=identity.name,
+                password=None,
+                time_zone=time_zone,
+                is_email_verified=True,
+            )
+            user_joined.send(sender=User, user=user, referral_code=referral_code)
+            email_verified.send(sender=User, user=user)
+        return user
     if not user.is_active:
         message = "This account is deactivated."
         raise ValidationFailed(message)
     if not user.is_email_verified:
-        user.is_email_verified = True
-        user.set_unusable_password()
-        user.save(update_fields=["is_email_verified", "password", "updated_at"])
+        with transaction.atomic():
+            user.is_email_verified = True
+            user.set_unusable_password()
+            user.save(update_fields=["is_email_verified", "password", "updated_at"])
+            email_verified.send(sender=User, user=user)
         sign_out_everywhere(user)
     return user
 

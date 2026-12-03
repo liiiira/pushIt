@@ -21,6 +21,9 @@ class Subscription(BaseModel):
         max_length=16, choices=BillingPeriod.choices, blank=True, default=""
     )
     renews_on = models.DateField(null=True, blank=True)
+    # Referral credit: Pro until this day, in the creator's time zone, unless
+    # a paid plan is in force (docs/API.md §4.3). Purchases never change it.
+    credit_ends_on = models.DateField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"{self.user_id}:{self.tier}"
@@ -63,3 +66,35 @@ class Purchase(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.user_id}:{self.product_id}"
+
+
+class ReferralCode(BaseModel):
+    """The code a creator shares, made the first time they look at it."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="referral_code"
+    )
+    code = models.CharField(max_length=16, unique=True)
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class Referral(BaseModel):
+    """A creator who joined with someone's code: one inviter, set once."""
+
+    invitee = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="referred_by"
+    )
+    # Null once the inviter deletes their account; the invitee keeps their month.
+    inviter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="referrals",
+    )
+    # Set when the invitee verified their email and both months were given.
+    credited_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return f"{self.inviter_id}->{self.invitee_id}"

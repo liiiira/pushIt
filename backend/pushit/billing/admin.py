@@ -1,11 +1,11 @@
 from django.contrib import admin
 
-from pushit.billing.models import MonthlyUsage, Purchase, Subscription
+from pushit.billing.models import MonthlyUsage, Purchase, Referral, Subscription
 
 
 @admin.register(Subscription)
 class SubscriptionAdmin(admin.ModelAdmin):
-    list_display = ("user", "tier", "period", "renews_on")
+    list_display = ("user", "tier", "period", "renews_on", "credit_ends_on")
     list_filter = ("tier", "period")
     search_fields = ("user__email",)
 
@@ -22,3 +22,9 @@ class PurchaseAdmin(admin.ModelAdmin):
     search_fields = ("user__email",)
     # The token grants the plan; it is not shown.
     exclude = ("purchase_token",)
+
+
+@admin.register(Referral)
+class ReferralAdmin(admin.ModelAdmin):
+    list_display = ("invitee", "inviter", "credited_at", "created_at")
+    search_fields = ("invitee__email", "inviter__email")
