@@ -8,18 +8,20 @@ import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
 import 'package:pushit/data/remote/http/session_store.dart';
 import 'package:pushit/data/remote/purchase_token_source.dart';
+import 'package:pushit/data/remote/push_messages.dart';
 import 'package:pushit/data/remote/remote_accounts_repository.dart';
 import 'package:pushit/data/remote/remote_activity_repository.dart';
 import 'package:pushit/data/remote/remote_auth_repository.dart';
 import 'package:pushit/data/remote/remote_feedback_repository.dart';
 import 'package:pushit/data/remote/remote_notification_settings_repository.dart';
+import 'package:pushit/data/remote/remote_push_token_repository.dart';
 import 'package:pushit/data/remote/remote_referral_repository.dart';
 import 'package:pushit/data/remote/remote_subscription_repository.dart';
 
 /// The app on the API, until B7 adds `Dependencies.remote`: A's repositories
 /// are real (sign-in, accounts, plan, referral, activity, notification
-/// settings, feedback) and connectivity is the device's; B's still run on
-/// empty fakes ([Scenario.firstUse]).
+/// settings, feedback, push tokens) and connectivity is the device's; B's
+/// still run on empty fakes ([Scenario.firstUse]).
 ///
 /// Debug builds buy plans with sandbox tokens, which only a dev server with
 /// `BILLING_SANDBOX` accepts; release builds wait for Google Play billing.
@@ -30,6 +32,7 @@ Dependencies remoteDependencies({
   required String apiBaseUrl,
   required Clock clock,
   required RefreshBus refreshBus,
+  required PushMessages push,
   SessionStore? session,
 }) {
   final store = session ?? SecureSessionStore();
@@ -40,6 +43,7 @@ Dependencies remoteDependencies({
     session: store,
     refreshBus: refreshBus,
     timeZone: deviceTimeZone,
+    pushToken: push.token,
   );
   return Dependencies(
     clock: clock,
@@ -69,6 +73,6 @@ Dependencies remoteDependencies({
     referral: RemoteReferralRepository(api),
     feedback: RemoteFeedbackRepository(api),
     connectivity: DeviceConnectivityRepository(),
-    pushTokens: fakes.pushTokens,
+    pushTokens: RemotePushTokenRepository(api),
   );
 }

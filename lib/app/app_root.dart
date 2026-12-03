@@ -4,10 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app.dart';
+import 'package:pushit/app/push/push_coordinator.dart';
 import 'package:pushit/app/refresh_on_resume.dart';
 import 'package:pushit/app/remote_dependencies.dart';
 import 'package:pushit/app/router/app_access_notifier.dart';
 import 'package:pushit/app/router/app_router.dart';
+import 'package:pushit/app/router/open_from_outside.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/dev_tools.dart';
@@ -17,6 +19,7 @@ import 'package:pushit/data/fake/fake_posts_repository.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
+import 'package:pushit/data/remote/push_messages.dart';
 import 'package:pushit/domain/domain.dart';
 
 /// The app on one fake-data scenario: its [Dependencies], the access the
@@ -125,16 +128,33 @@ final class _Session {
   factory remote(String apiBaseUrl, AppRoot root) {
     final refreshBus = RefreshBus();
     final onResume = refreshOnResume(refreshBus);
-    return _Session.around(
-      null,
-      remoteDependencies(
-        apiBaseUrl: apiBaseUrl,
-        clock: root.clock,
-        refreshBus: refreshBus,
-      ),
-      root,
-      onDispose: [onResume.dispose, () => unawaited(refreshBus.dispose())],
+    // Firebase Cloud Messaging arrives with a Firebase project (Phase 3).
+    const PushMessages push = PushUnavailable();
+    final dependencies = remoteDependencies(
+      apiBaseUrl: apiBaseUrl,
+      clock: root.clock,
+      refreshBus: refreshBus,
+      push: push,
     );
+    final cleanUps = <void Function()>[
+      onResume.dispose,
+      () => unawaited(refreshBus.dispose()),
+    ];
+    final session = _Session.around(
+      null,
+      dependencies,
+      root,
+      onDispose: cleanUps,
+    );
+    final coordinator = PushCoordinator(
+      messages: push,
+      tokens: dependencies.pushTokens,
+      users: dependencies.auth.watchUser(),
+      refreshBus: refreshBus,
+      open: (location) => openFromOutside(session.router, location),
+    )..start();
+    cleanUps.insert(0, coordinator.dispose);
+    return session;
   }
 
   factory around(

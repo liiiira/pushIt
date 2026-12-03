@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app.dart';
 import 'package:pushit/app/router/app_redirect.dart';
 import 'package:pushit/app/router/app_router.dart';
+import 'package:pushit/app/router/open_from_outside.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/design_system/widgets/app_bottom_nav.dart';
 import 'package:pushit/core/design_system/widgets/offline_banner.dart';
@@ -385,6 +386,47 @@ void main() {
 
       expect(router.state.uri.path, RoutePaths.home);
       expect(router.canPop(), isFalse);
+    });
+  });
+
+  group('opening from outside, signed in (a push tap)', () {
+    Future<GoRouter> atHome(WidgetTester tester) async {
+      final router = await _pumpRouter(
+        tester,
+        access: ValueNotifier(_signedIn),
+      );
+      router.go(RoutePaths.home);
+      await tester.pumpAndSettle();
+      return router;
+    }
+
+    int highlighted(WidgetTester tester) =>
+        tester.widget<AppBottomNav>(find.byType(AppBottomNav)).currentIndex;
+
+    testWidgets('a tab opens as that tab', (tester) async {
+      final router = await atHome(tester);
+
+      openFromOutside(router, RoutePaths.accounts);
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, RoutePaths.accounts);
+      expect(highlighted(tester), 3);
+    });
+
+    testWidgets('a screen opens over the current one, and closes back', (
+      tester,
+    ) async {
+      final router = await atHome(tester);
+      final post = RoutePaths.libraryPostFor(FixtureIds.behindTheDesk);
+
+      openFromOutside(router, post);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, post);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.home);
+      expect(highlighted(tester), 0);
     });
   });
 

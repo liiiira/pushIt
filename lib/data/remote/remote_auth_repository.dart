@@ -21,6 +21,7 @@ final class RemoteAuthRepository implements AuthRepository {
     required RefreshBus refreshBus,
     required this._timeZone,
     this._google = const GoogleSignInUnavailable(),
+    this._pushToken = _noPushToken,
   }) {
     // The repository lives as long as the app; so do these.
     _api.sessionEnded.listen((_) => _set(null));
@@ -31,6 +32,12 @@ final class RemoteAuthRepository implements AuthRepository {
   final SessionStore _session;
   final Future<String> Function() _timeZone;
   final GoogleIdTokenSource _google;
+
+  /// This device's push token, sent at sign-out so the device stops getting
+  /// the creator's pushes.
+  final Future<String?> Function() _pushToken;
+
+  static Future<String?> _noPushToken() async => null;
 
   final StreamController<User?> _changes = StreamController.broadcast();
   Future<void>? _loading;
@@ -100,9 +107,10 @@ final class RemoteAuthRepository implements AuthRepository {
     final tokens = await _session.readTokens();
     try {
       if (tokens != null) {
+        final pushToken = await _pushToken();
         await _api.post(
           'auth/sign-out',
-          body: {'refresh': tokens.refresh},
+          body: {'refresh': tokens.refresh, 'fcm_token': ?pushToken},
           authenticated: false,
         );
       }
