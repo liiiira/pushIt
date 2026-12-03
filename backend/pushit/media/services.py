@@ -1,0 +1,163 @@
+"""Uploads (docs/API.md §4.5) and the videos they become."""
+
+import datetime as dt
+import uuid
+from dataclasses import dataclass
+
+from django.db import transaction
+from django.db.models import Q, QuerySet
+from django.utils import timezone
+
+from pushit.core.errors import NotFound, ValidationFailed
+from pushit.media import storage
+from pushit.media.models import Upload, VideoAsset
+from pushit.media.probe import probe
+from pushit.users.models import User
+
+# Every platform's size limit: docs/api/cases/video_limits.json. platforms.limits
+# has it too, but platforms and media do not import each other (BACKEND.md §4).
+MAX_VIDEO_SIZE_BYTES = 300_000_000
+PART_SIZE_BYTES = 8 * 1024 * 1024
+UNFINISHED_KEPT_FOR = dt.timedelta(hours=24)
+
+_PART_URL_SECONDS = 60 * 60
+_PROBE_URL_SECONDS = 5 * 60
+
+
+@dataclass(frozen=True)
+class StoredPart:
+    number: int
+    size_bytes: int
+
+
+@dataclass(frozen=True)
+class PartUrl:
+    number: int
+    url: str
+    expires_at: dt.datetime
+
+
+def start_upload(user: User, *, file_name: str, size_bytes: int) -> Upload:
+    if not 0 < size_bytes <= MAX_VIDEO_SIZE_BYTES:
+        message = f"The size must be between 1 and {MAX_VIDEO_SIZE_BYTES} bytes."
+        raise ValidationFailed(message, fields={"size_bytes": [message]})
+    upload = Upload(user=user, file_name=file_name, size_bytes=size_bytes)
+    upload.storage_key = f"videos/{upload.pk}"
+    is_mov = file_name.lower().endswith(".mov")
+    upload.multipart_id = storage.open_multipart(
+        upload.storage_key, "video/quicktime" if is_mov else "video/mp4"
+    )
+    upload.save()
+    return upload
+
+
+def part_count(upload: Upload) -> int:
+    return -(-upload.size_bytes // PART_SIZE_BYTES)
+
+
+def get_upload(user: User, upload_id: uuid.UUID) -> Upload:
+    return _find(Upload.objects.all(), user, upload_id)
+
+
+def part_urls(user: User, upload_id: uuid.UUID, *, numbers: list[int]) -> list[PartUrl]:
+    upload = get_upload(user, upload_id)
+    sizes = _part_sizes(upload)
+    if not numbers or not sizes.keys() >= set(numbers):
+        message = f"Give part numbers between 1 and {len(sizes)}."
+        raise ValidationFailed(message, fields={"numbers": [message]})
+    expires_at = timezone.now() + dt.timedelta(seconds=_PART_URL_SECONDS)
+    return [
+        PartUrl(
+            number=number,
+            url=storage.part_url(
+                upload.storage_key,
+                upload.multipart_id,
+                number=number,
+                size=sizes[number],
+                seconds=_PART_URL_SECONDS,
+            ),
+            expires_at=expires_at,
+        )
+        for number in numbers
+    ]
+
+
+def stored_parts(upload: Upload) -> list[StoredPart]:
+    """Storage forgets the parts once they are joined: then it has all of them."""
+    if upload.video_id or storage.exists(upload.storage_key):
+        sizes = _part_sizes(upload)
+        return [StoredPart(number, size) for number, size in sizes.items()]
+    parts = storage.list_parts(upload.storage_key, upload.multipart_id)
+    return [StoredPart(part["PartNumber"], part["Size"]) for part in parts]
+
+
+@transaction.atomic
+def complete_upload(user: User, upload_id: uuid.UUID) -> VideoAsset:
+    """Joins the parts and reads the video. Repeating it gives the same video.
+
+    The row stays locked, so two calls at once, or a cancel, wait for each other.
+    """
+    upload = _find(_locked(), user, upload_id)
+    if upload.video_id:
+        return upload.video
+    # The file exists already when an earlier call stopped after joining.
+    if not storage.exists(upload.storage_key):
+        _join(upload)
+    found = probe(storage.download_url(upload.storage_key, seconds=_PROBE_URL_SECONDS))
+    upload.video = VideoAsset.objects.create(
+        user=user,
+        file_name=upload.file_name,
+        duration_ms=found.duration // dt.timedelta(milliseconds=1),
+        size_bytes=upload.size_bytes,
+        width=found.width,
+        height=found.height,
+        storage_key=upload.storage_key,
+    )
+    upload.save(update_fields=["video", "updated_at"])
+    return upload.video
+
+
+@transaction.atomic
+def cancel_upload(user: User, upload_id: uuid.UUID) -> None:
+    """Forgets the upload. A finished one leaves its video: a post may use it."""
+    _find(_locked(), user, upload_id).delete()
+
+
+@transaction.atomic
+def forget_unfinished_uploads() -> int:
+    """Skips the uploads being completed right now; the next run sees them."""
+    started_before = timezone.now() - UNFINISHED_KEPT_FOR
+    uploads = Upload.objects.select_for_update(skip_locked=True).filter(
+        video=None, created_at__lte=started_before
+    )
+    return len([upload.delete() for upload in uploads])
+
+
+def _join(upload: Upload) -> None:
+    parts = storage.list_parts(upload.storage_key, upload.multipart_id)
+    if {part["PartNumber"]: part["Size"] for part in parts} != _part_sizes(upload):
+        message = "A part is missing, or the stored size differs from size_bytes."
+        raise ValidationFailed(message)
+    storage.join_parts(upload.storage_key, upload.multipart_id, parts)
+
+
+def _part_sizes(upload: Upload) -> dict[int, int]:
+    """The size of each part by number. Only the last one is shorter."""
+    count = part_count(upload)
+    sizes = dict.fromkeys(range(1, count + 1), PART_SIZE_BYTES)
+    sizes[count] = upload.size_bytes - PART_SIZE_BYTES * (count - 1)
+    return sizes
+
+
+def _locked() -> QuerySet[Upload]:
+    return Upload.objects.select_for_update()
+
+
+def _find(uploads: QuerySet[Upload], user: User, upload_id: uuid.UUID) -> Upload:
+    started_after = timezone.now() - UNFINISHED_KEPT_FOR
+    alive = Q(created_at__gt=started_after) | Q(video__isnull=False)
+    upload = uploads.filter(alive, user=user, pk=upload_id).first()
+    if upload is None:
+        message = "No such upload."
+        raise NotFound(message)
+    return upload
