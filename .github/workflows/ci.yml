@@ -72,6 +72,13 @@ jobs:
       - name: Install uv
         run: pipx install uv==0.13.12
 
+      # ffprobe reads uploaded videos (media, B2), as in backend/Dockerfile.
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          ffprobe -version | head -1
+
       # CI is set, so the gate uses the service containers above, not Compose.
       - name: Backend gate
         run: tool/check.sh backend
