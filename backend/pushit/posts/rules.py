@@ -1,0 +1,128 @@
+"""The rules of posts, as pure functions (docs/DOMAIN.md §2).
+
+Twins of lib/domain/rules. Both sides run the cases in docs/api/cases/.
+"""
+
+import datetime as dt
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+
+from pushit.accounts.services import AccountHealth
+from pushit.billing.plans import Plan
+from pushit.core.choices import Platform
+from pushit.platforms.capabilities import capability_of
+from pushit.platforms.choices import TikTokPrivacy
+from pushit.platforms.limits import MAX_VIDEO_SIZE_BYTES, max_duration_for
+from pushit.posts.choices import PostStatus, ScheduleProblem, TargetStatus
+
+_IN_PROGRESS = {
+    TargetStatus.UPLOADING,
+    TargetStatus.PROCESSING,
+    TargetStatus.AWAITING_USER,
+}
+_DONE = {TargetStatus.PUBLISHED, TargetStatus.REMOVED}
+
+
+@dataclass(frozen=True)
+class Schedule:
+    """One time for every platform, or a time per platform."""
+
+    same_time: dt.datetime | None = None
+    per_platform: Mapping[Platform, dt.datetime | None] = field(default_factory=dict)
+
+    def time_for(self, platform: Platform) -> dt.datetime | None:
+        return self.same_time or self.per_platform.get(platform)
+
+
+@dataclass(frozen=True)
+class PlatformIssue:
+    """Why a draft cannot go to a platform, or to any of them (a file too large)."""
+
+    type: str
+    platform: Platform | None = None
+    details: Mapping[str, int] = field(default_factory=dict)
+
+    def as_json(self) -> dict:
+        """The shape of docs/api/cases/platform_check.json."""
+        platform = {} if self.platform is None else {"platform": self.platform.value}
+        return {"type": self.type, **platform, **self.details}
+
+
+def check_platforms(
+    platforms: Iterable[Platform],
+    *,
+    size_bytes: int | None,
+    duration: dt.timedelta | None,
+    tiktok_privacy: TikTokPrivacy | None,
+    health_by_platform: Mapping[Platform, AccountHealth],
+    plan: Plan,
+) -> list[PlatformIssue]:
+    """The platform check (D8). An empty list means ready.
+
+    Issues come in a stable order: the file size, then each selected platform in
+    Platform order (connection, TikTok privacy, duration, plan).
+    """
+    issues = []
+    if size_bytes is not None and size_bytes > MAX_VIDEO_SIZE_BYTES:
+        sizes = {"limit_bytes": MAX_VIDEO_SIZE_BYTES, "actual_bytes": size_bytes}
+        issues.append(PlatformIssue("fileTooLarge", details=sizes))
+    selected = set(platforms)
+    for platform in (p for p in Platform if p in selected):
+        health = health_by_platform.get(platform, AccountHealth.EXPIRED)
+        if health == AccountHealth.EXPIRED:
+            issues.append(PlatformIssue("notConnected", platform))
+        if platform == Platform.TIKTOK and tiktok_privacy is None:
+            issues.append(PlatformIssue("privacyNotChosen"))
+        limit = max_duration_for(platform)
+        if duration is not None and duration > limit:
+            times = {"limit_ms": _ms(limit), "actual_ms": _ms(duration)}
+            issues.append(PlatformIssue("durationTooLong", platform, times))
+        if capability_of(platform).requires_paid_plan and not plan.has_x:
+            issues.append(PlatformIssue("paidPlanRequired", platform))
+    return issues
+
+
+def check_schedule(
+    schedule: Schedule, *, platforms: Iterable[Platform], now: dt.datetime
+) -> ScheduleProblem | None:
+    """None when every platform has a time after now."""
+    selected = list(platforms)
+    if not selected:
+        return ScheduleProblem.NO_PLATFORMS
+    for platform in selected:
+        at = schedule.time_for(platform)
+        if at is None:
+            return ScheduleProblem.MISSING_TIME
+        if at <= now:
+            return ScheduleProblem.IN_THE_PAST
+    return None
+
+
+def can_reschedule(targets: Iterable[TargetStatus], *, is_draft: bool) -> bool:
+    """Reschedule and cancel are allowed only until publishing starts."""
+    statuses = set(targets)
+    return not is_draft and statuses == {TargetStatus.SCHEDULED}
+
+
+def derive_post_status(
+    targets: Iterable[TargetStatus], *, is_draft: bool
+) -> PostStatus:
+    """The overall status of a post. The API never sends it; the app derives it too."""
+    statuses = set(targets)
+    if is_draft:
+        status = PostStatus.DRAFT
+    elif statuses == {TargetStatus.FAILED}:
+        status = PostStatus.FAILED
+    elif TargetStatus.FAILED in statuses:
+        status = PostStatus.PARTIALLY_FAILED
+    elif statuses & _IN_PROGRESS:
+        status = PostStatus.PUBLISHING
+    elif statuses and statuses <= _DONE:
+        status = PostStatus.PUBLISHED
+    else:
+        status = PostStatus.SCHEDULED
+    return status
+
+
+def _ms(duration: dt.timedelta) -> int:
+    return duration // dt.timedelta(milliseconds=1)
