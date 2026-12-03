@@ -8,8 +8,12 @@ import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/dev_tools.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/remote/device_connectivity_repository.dart';
 import 'package:pushit/data/remote/remote_accounts_repository.dart';
+import 'package:pushit/data/remote/remote_activity_repository.dart';
 import 'package:pushit/data/remote/remote_auth_repository.dart';
+import 'package:pushit/data/remote/remote_feedback_repository.dart';
+import 'package:pushit/data/remote/remote_notification_settings_repository.dart';
 import 'package:pushit/data/remote/remote_referral_repository.dart';
 import 'package:pushit/data/remote/remote_subscription_repository.dart';
 import 'package:pushit/domain/domain.dart';
@@ -124,6 +128,22 @@ void main() {
       expect(
         context.read<ReferralRepository>(),
         isA<RemoteReferralRepository>(),
+      );
+      expect(
+        context.read<ActivityRepository>(),
+        isA<RemoteActivityRepository>(),
+      );
+      expect(
+        context.read<NotificationSettingsRepository>(),
+        isA<RemoteNotificationSettingsRepository>(),
+      );
+      expect(
+        context.read<FeedbackRepository>(),
+        isA<RemoteFeedbackRepository>(),
+      );
+      expect(
+        context.read<ConnectivityRepository>(),
+        isA<DeviceConnectivityRepository>(),
       );
       expect(context.read<DevTools?>(), isNull);
     });

@@ -120,7 +120,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - `watchUser` never emits an error.
 
 **On the device only**
-- `ConnectivityRepository`
+- `ConnectivityRepository`: `DeviceConnectivityRepository` on `connectivity_plus`. Any network counts as online, and so does a state the device can't read: a lost API shows as a `NetworkFailure`.
 - the device gallery
 - Google sign-in, Play Billing and the OAuth browser round trip. Each runs inside its repository method, then hands its token or code to the API.
 - Closing the OAuth browser throws `CanceledFailure`. Cubits treat it as no failure: they stop and show nothing.
