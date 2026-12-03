@@ -20,11 +20,15 @@ from pushit.posts.serializers import (
 )
 
 _KEY_HEADER = "Idempotency-Key"
-_KEY_MAX_LENGTH = Post._meta.get_field("idempotency_key").max_length  # noqa: SLF001
+_KEY_MAX_LENGTH = Post._meta.get_field("idempotency_key").max_length
 
 
 class PostsView(APIView):
-    @extend_schema(parameters=[PostsQuerySerializer], responses=PostListSerializer)
+    @extend_schema(
+        operation_id="posts_list",
+        parameters=[PostsQuerySerializer],
+        responses=PostListSerializer,
+    )
     def get(self, request: Request) -> Response:
         query = PostsQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)

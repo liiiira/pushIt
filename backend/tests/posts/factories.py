@@ -29,7 +29,7 @@ class AccountFactory(factory.django.DjangoModelFactory):
     platform = Platform.YOUTUBE
     mode = AccountMode.AUTOMATIC
     handle = "@creator"
-    access_token = "access"  # noqa: S105
+    access_token = "access"
     sign_in_expires_at = factory.LazyFunction(
         lambda: dt.datetime.now(dt.UTC) + dt.timedelta(days=60)
     )

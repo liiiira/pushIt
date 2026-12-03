@@ -76,6 +76,14 @@ def draft_of(video: VideoAsset | None, **changes: Any) -> dict:
     }
 
 
+def to_youtube_and_tiktok(user, video: VideoAsset) -> dict:
+    """Scheduled for tomorrow, like the examples."""
+    AccountFactory(user=user, platform=Platform.TIKTOK)
+    draft = draft_of(video, platforms=["youtube", "tiktok"], schedule=at(TOMORROW))
+    draft["tiktok"]["privacy"] = "everyone"
+    return draft
+
+
 def at(when: dt.datetime) -> dict:
     return {"same_time": when.isoformat()}
 
@@ -286,13 +294,13 @@ class TestSchedule:
     def test_gives_the_example_shape_and_counts_a_video(
         self, client, user, video, youtube
     ) -> None:
-        response = schedule(client, draft_of(video, schedule=at(TOMORROW)))
+        response = schedule(client, to_youtube_and_tiktok(user, video))
 
         assert response.status_code == 201, response.json()
         assert_shape(response.json(), "posts_schedule.json")
         post = response.json()
         assert post["is_draft"] is False
-        (target,) = post["targets"]
+        target, _ = post["targets"]
         assert target["scheduled_at"] == "2026-12-04T09:00:00Z"
         assert target["account_id"] == str(youtube.pk)
         assert usage_of(user).posts_this_month == 1
@@ -443,13 +451,11 @@ def test_two_requests_at_once_with_one_key_make_one_post() -> None:
 
 class TestReschedule:
     def test_moves_every_platform(self, client, user, video, youtube) -> None:
-        AccountFactory(user=user, platform=Platform.BLUESKY)
-        draft = draft_of(video, platforms=["youtube", "bluesky"], schedule=at(TOMORROW))
-        post_id = schedule(client, draft).json()["id"]
+        post_id = schedule(client, to_youtube_and_tiktok(user, video)).json()["id"]
         moved = {
             "per_platform": {
                 "youtube": "2026-12-06T08:00:00Z",
-                "bluesky": "2026-12-07T08:00:00Z",
+                "tiktok": "2026-12-07T08:00:00Z",
             }
         }
 
