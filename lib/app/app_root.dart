@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app.dart';
+import 'package:pushit/app/refresh_on_resume.dart';
+import 'package:pushit/app/remote_dependencies.dart';
 import 'package:pushit/app/router/app_access_notifier.dart';
 import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
@@ -14,22 +16,30 @@ import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_posts_repository.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/remote/http/refresh_bus.dart';
 import 'package:pushit/domain/domain.dart';
 
 /// The app on one fake-data scenario: its [Dependencies], the access the
 /// router guards with, and the router, built together so the Developer
 /// menu can switch scenario at runtime ([DevTools]).
+///
+/// With [remoteApiBaseUrl] the app runs on the API instead, with no
+/// scenarios (`DATA_SOURCE=remote` in `main.dart`).
 class AppRoot extends StatefulWidget {
   const new({
     required this.preferences,
     required this.clock,
     required this.initialScenario,
+    this.remoteApiBaseUrl,
     super.key,
   });
 
   final AppPreferences preferences;
   final Clock clock;
   final Scenario initialScenario;
+
+  /// The API's address (`API_BASE_URL`), or `null` for the fakes.
+  final String? remoteApiBaseUrl;
 
   @override
   State<AppRoot> createState() => _AppRootState();
@@ -57,7 +67,7 @@ class _AppRootState extends State<AppRoot> implements DevTools {
   ];
 
   @override
-  String get scenarioName => _session.scenario.name;
+  String get scenarioName => _session.scenario?.name ?? '';
 
   @override
   Future<void> switchScenario(String name) async {
@@ -87,24 +97,52 @@ class _AppRootState extends State<AppRoot> implements DevTools {
     dependencies: _session.dependencies,
     preferences: widget.preferences,
     router: _session.router,
-    devTools: kDebugMode ? this : null,
+    // Scenarios exist only on the fakes.
+    devTools: kDebugMode && _session.scenario != null ? this : null,
   );
 }
 
-/// One scenario's fakes, access and router.
+/// One scenario's fakes, or the API, with the access and router built on it.
 final class _Session {
   new _({
     required this.scenario,
     required this.dependencies,
     required this.access,
     required this.router,
+    this.onDispose = const [],
   });
 
   factory start(Scenario scenario, AppRoot root) {
-    final dependencies = Dependencies.fake(
-      scenario: scenario,
-      clock: root.clock,
+    final apiBaseUrl = root.remoteApiBaseUrl;
+    if (apiBaseUrl != null) return _Session.remote(apiBaseUrl, root);
+    return _Session.around(
+      scenario,
+      Dependencies.fake(scenario: scenario, clock: root.clock),
+      root,
     );
+  }
+
+  factory remote(String apiBaseUrl, AppRoot root) {
+    final refreshBus = RefreshBus();
+    final onResume = refreshOnResume(refreshBus);
+    return _Session.around(
+      null,
+      remoteDependencies(
+        apiBaseUrl: apiBaseUrl,
+        clock: root.clock,
+        refreshBus: refreshBus,
+      ),
+      root,
+      onDispose: [onResume.dispose, () => unawaited(refreshBus.dispose())],
+    );
+  }
+
+  factory around(
+    Scenario? scenario,
+    Dependencies dependencies,
+    AppRoot root, {
+    List<void Function()> onDispose = const [],
+  }) {
     final access = AppAccessNotifier(
       preferences: root.preferences,
       auth: dependencies.auth,
@@ -114,16 +152,22 @@ final class _Session {
       dependencies: dependencies,
       access: access,
       router: buildAppRouter(access: access),
+      onDispose: onDispose,
     );
   }
 
-  final Scenario scenario;
+  /// The fake scenario; `null` on the API.
+  final Scenario? scenario;
   final Dependencies dependencies;
+  final List<void Function()> onDispose;
   final AppAccessNotifier access;
   final GoRouter router;
 
   void dispose() {
     router.dispose();
     access.dispose();
+    for (final cleanUp in onDispose) {
+      cleanUp();
+    }
   }
 }

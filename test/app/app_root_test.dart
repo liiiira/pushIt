@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app_root.dart';
@@ -7,6 +8,7 @@ import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/dev_tools.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/remote/remote_auth_repository.dart';
 import 'package:pushit/domain/domain.dart';
 
 import '../helpers/helpers.dart';
@@ -84,5 +86,37 @@ void main() {
       post!.targetFor(PlatformId.instagram)?.status,
       TargetStatus.awaitingUser,
     );
+  });
+
+  group('on the remote API', () {
+    setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+    Future<BuildContext> pumpRemote(WidgetTester tester) async {
+      await tester.pumpWidget(
+        AppRoot(
+          preferences: InMemoryAppPreferences(isOnboarded: true),
+          clock: FixedClock(testNow),
+          initialScenario: Scenario.populated,
+          remoteApiBaseUrl: 'http://localhost:1',
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester.element(find.byType(Navigator).last);
+    }
+
+    testWidgets('signs in over the API and offers no scenarios', (
+      tester,
+    ) async {
+      final context = await pumpRemote(tester);
+
+      expect(context.read<AuthRepository>(), isA<RemoteAuthRepository>());
+      expect(context.read<DevTools?>(), isNull);
+    });
+
+    testWidgets('opens signed out when nothing is stored', (tester) async {
+      await pumpRemote(tester);
+
+      expect(find.text('Welcome back.'), findsOneWidget);
+    });
   });
 }
