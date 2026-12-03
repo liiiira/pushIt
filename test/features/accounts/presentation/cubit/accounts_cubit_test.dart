@@ -100,4 +100,23 @@ void main() {
 
     expect(seen, [const NetworkFailure(), null]);
   });
+
+  test('closing the sign-in is no failure', () async {
+    final accounts = _MockAccounts();
+    final dependencies = testDependencies();
+    when(accounts.watchAccounts)
+        .thenAnswer((_) => dependencies.accounts.watchAccounts());
+    when(() => accounts.reconnect(any())).thenThrow(const CanceledFailure());
+    final cubit = build(accounts: accounts)..started();
+    addTearDown(cubit.close);
+    await pumpEventQueue();
+    final seen = <AppFailure?>[];
+    final subscription = cubit.stream.listen((s) => seen.add(s.actionFailure));
+    addTearDown(subscription.cancel);
+
+    await cubit.reconnectTapped(cubit.state.accounts.first);
+    await pumpEventQueue();
+
+    expect(seen.nonNulls, isEmpty);
+  });
 }

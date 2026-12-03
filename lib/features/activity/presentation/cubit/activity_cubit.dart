@@ -56,6 +56,8 @@ class ActivityCubit extends Cubit<ActivityState>
       await _posts.retry(postId, platform);
     } on Object catch (error) {
       failure = AppFailure.from(error);
+      // Closing the sign-in browser: nothing to retry, nothing to show.
+      if (failure is CanceledFailure) failure = null;
     }
     if (isClosed) return;
     emit(

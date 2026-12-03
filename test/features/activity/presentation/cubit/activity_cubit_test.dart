@@ -192,4 +192,22 @@ void main() {
       () => posts.retry('mic', PlatformId.tiktok),
     ]);
   });
+
+  test('closing the sign-in neither retries nor fails', () async {
+    when(() => accounts.reconnect(any())).thenThrow(const CanceledFailure());
+    final cubit = build()..started();
+    addTearDown(cubit.close);
+    activityStream.add([_failedItem]);
+    postsStream.add([_mic(tiktok: TargetStatus.failed)]);
+    await pumpEventQueue();
+    final seen = <AppFailure?>[];
+    final subscription = cubit.stream.listen((s) => seen.add(s.actionFailure));
+    addTearDown(subscription.cancel);
+
+    await cubit.reconnectAndRetryTapped(_failedItem);
+
+    verifyNever(() => posts.retry(any(), any()));
+    expect(seen.nonNulls, isEmpty);
+    expect(cubit.state.isRetrying(_failedItem), isFalse);
+  });
 }

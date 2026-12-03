@@ -107,4 +107,23 @@ void main() {
     expect(seen, [const NetworkFailure(), null]);
     expect(cubit.state.isDisconnected, isFalse);
   });
+
+  test('closing the sign-in is no failure', () async {
+    final accounts = _MockAccounts();
+    final dependencies = testDependencies();
+    when(accounts.watchAccounts)
+        .thenAnswer((_) => dependencies.accounts.watchAccounts());
+    when(() => accounts.reconnect(any())).thenThrow(const CanceledFailure());
+    final cubit = build('acc-tiktok', accounts: accounts)..started();
+    addTearDown(cubit.close);
+    await pumpEventQueue();
+    final seen = <AppFailure?>[];
+    final subscription = cubit.stream.listen((s) => seen.add(s.actionFailure));
+    addTearDown(subscription.cancel);
+
+    await cubit.reconnectTapped();
+    await pumpEventQueue();
+
+    expect(seen.nonNulls, isEmpty);
+  });
 }

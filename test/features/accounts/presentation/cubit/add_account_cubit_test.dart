@@ -82,4 +82,19 @@ void main() {
     verify(() => accounts.connect(any(), any())).called(1);
     pending.completeError(const NetworkFailure());
   });
+
+  test('closing the sign-in shows nothing and stays on C2', () async {
+    final accounts = _MockAccounts();
+    when(() => accounts.connect(any(), any()))
+        .thenThrow(const CanceledFailure());
+    final cubit = build(accounts: accounts)..started();
+    addTearDown(cubit.close);
+    await pumpEventQueue();
+
+    await cubit.connectTapped(PlatformId.youtube, AccountMode.automatic);
+
+    expect(cubit.state.failure, isNull);
+    expect(cubit.state.connecting, isNull);
+    expect(cubit.state.isDone, isFalse);
+  });
 }

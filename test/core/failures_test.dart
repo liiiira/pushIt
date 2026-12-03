@@ -8,6 +8,7 @@ void main() {
       NotFoundFailure(),
       LimitReachedFailure(),
       ValidationFailure(),
+      CanceledFailure(),
       UnknownFailure(),
     ];
 
@@ -53,6 +54,7 @@ void main() {
       NotFoundFailure() => 'notFound',
       LimitReachedFailure() => 'limitReached',
       ValidationFailure() => 'validation',
+      CanceledFailure() => 'canceled',
       UnknownFailure() => 'unknown',
     };
 

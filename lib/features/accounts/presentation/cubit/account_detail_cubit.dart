@@ -71,7 +71,7 @@ class AccountDetailCubit extends Cubit<AccountDetailState>
       return true;
     } on Object catch (error) {
       final failure = AppFailure.from(error);
-      if (isClosed) return false;
+      if (isClosed || failure is CanceledFailure) return false;
       emit(
         state.copyWith(actionFailure: () => failure, failedAction: () => kind),
       );
