@@ -44,6 +44,10 @@ extension JsonRead on JsonMap {
         (throw FormatException('Unknown $T "$name" at "$key"'));
   }
 
+  /// [named], or null when the value at [key] is null.
+  T? namedOrNull<T extends Enum>(String key, List<T> values) =>
+      stringOrNull(key) == null ? null : named(key, values);
+
   JsonMap object(String key) => _value<JsonMap>(key);
 
   List<JsonMap> objects(String key) => [

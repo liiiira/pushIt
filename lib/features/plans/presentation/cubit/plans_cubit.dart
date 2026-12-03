@@ -42,6 +42,11 @@ class PlansCubit extends Cubit<PlansState> {
     } on Object catch (error) {
       final failure = AppFailure.from(error);
       if (isClosed) return;
+      // Closing Google Play's purchase sheet is not a failure.
+      if (failure is CanceledFailure) {
+        emit(state.copyWith(buying: () => null));
+        return;
+      }
       emit(state.copyWith(buying: () => null, actionFailure: () => failure));
       emit(state.copyWith(actionFailure: () => null));
     }
