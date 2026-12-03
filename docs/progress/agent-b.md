@@ -181,3 +181,9 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 - The sandbox keeps its posts in Redis, so every process sees them, and publishes twice when asked twice: publishing must call `exists()` before a retry.
 - `Credentials` lives in `platforms`; A's `accounts` imports it (#106).
 - Open: the registry must refuse the sandbox in production (Phase 3 or 4).
+
+2026-12-03 · #116 · B7, part 1 (#95): `RemotePostsRepository` and `RemoteCaptionSuggestionsRepository` · Decisions:
+- An answer older than a change is ignored, and posts missing from `ids` are dropped.
+- A schedule request whose answer was lost keeps its `Idempotency-Key` for the next try of the same draft.
+- The cache is emptied when another user signs in, so the repository takes `auth.watchUser()`.
+- `Dependencies.remote` waits for B3: before that, every post screen would show an error.
