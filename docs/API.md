@@ -121,14 +121,29 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 ### 4.3 Plans, subscription, usage, referral (A, `SubscriptionRepository`, `ReferralRepository`)
 
-| Method and path | Body or result |
-|---|---|
-| `GET plans` | → list of `{tier, monthly_price_usd, yearly_price_usd, account_limit, monthly_post_limit (null = unlimited), has_statistics, has_x, has_caption_variants}` |
-| `GET subscription` | → `{plan, period, renews_on}`, where `period` and `renews_on` are null on Free |
-| `GET usage` | → `{posts_this_month, connected_accounts, resets_on}` |
-| `POST billing/purchases` | `{product_id, purchase_token}` → subscription. Verified with Google Play; sandbox mode accepts a test token. |
-| `POST billing/rtdn` | Google Play real-time developer notifications (Pub/Sub push) |
-| `GET referral` | → `{code, joined_count, months_earned}` |
+| Method and path | Body or result | Example |
+|---|---|---|
+| `GET plans` | → list of `{tier, monthly_price_usd, yearly_price_usd, account_limit, monthly_post_limit (null = unlimited), has_statistics, has_x, has_caption_variants}`, as in `docs/api/cases/plans.json` | — |
+| `GET subscription` | → `{plan, period, renews_on}`. `plan` is the plan object above. On Free, `period` and `renews_on` are null. | `billing_subscription` |
+| `GET usage` | → `{posts_this_month, connected_accounts, resets_on}` | `billing_usage` |
+| `POST billing/purchases` | `{product_id, purchase_token}` → `201` the subscription | `billing_subscription` |
+| `GET referral` | → `{code, joined_count, months_earned}` | — |
+
+**Purchases**
+- A product id names a tier and a period (`docs/api/cases/products.json`). Any other id is `validation`, field `product_id`.
+- **Verification:** the server verifies the token with Google Play, and stores it. A token belongs to one creator. The same creator sending it again restores the plan; a token already linked to someone else is `validation`, field `purchase_token`.
+- **Sandbox:** with `BILLING_SANDBOX` on, a token that starts with `sandbox-` is accepted without Google Play and lasts one period. The setting is on in dev and tests, off unless set, and production refuses to start with it.
+  - Until Google Play verification is wired (Phase 3), every other token is `validation`, field `purchase_token`.
+- **Lapsing:** a paid plan counts until `renews_on`, plus 3 days of grace, in the creator's time zone. After that they are on Free until a renewal arrives. A paid plan with no `renews_on` (granted by hand) does not lapse.
+- **Leaving a paid plan** happens in the Play Store's subscription settings, not through this API.
+
+**Usage**
+- `posts_this_month` counts the videos of the creator's month, in their time zone. `resets_on` is the first day of the next one.
+- `connected_accounts` counts every account, expired ones included, as the account limit does.
+
+**Not in v1:** `POST billing/rtdn`, Google Play's real-time notifications. It comes with real Play verification in Phase 3:
+- The Pub/Sub OIDC token is verified, and every message is refused while its audience is unset.
+- The server asks Google Play about the purchase again instead of trusting the message.
 
 ### 4.4 Activity, settings, feedback, devices (A)
 
