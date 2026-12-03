@@ -1,0 +1,14 @@
+{
+  "plan": {
+    "tier": "pro",
+    "monthly_price_usd": 6,
+    "yearly_price_usd": 48,
+    "account_limit": 10,
+    "monthly_post_limit": null,
+    "has_statistics": true,
+    "has_x": true,
+    "has_caption_variants": true
+  },
+  "period": "monthly",
+  "renews_on": "2026-12-12"
+}

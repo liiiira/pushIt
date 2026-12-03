@@ -230,6 +230,26 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/billing/purchases:
+    post:
+      operationId: billing_purchases_create
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
   /api/v1/health:
     get:
       operationId: health
@@ -291,6 +311,50 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/plans:
+    get:
+      operationId: plans_list
+      tags:
+      - plans
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Plan'
+          description: ''
+  /api/v1/subscription:
+    get:
+      operationId: subscription_retrieve
+      tags:
+      - subscription
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/v1/usage:
+    get:
+      operationId: usage_retrieve
+      tags:
+      - usage
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usage'
+          description: ''
 components:
   schemas:
     Account:
@@ -382,6 +446,9 @@ components:
       description: |-
         * `automatic` - Automatic
         * `assisted` - Assisted
+    NullEnum:
+      enum:
+      - null
     OAuthCompleteRequest:
       type: object
       description: The one-time result the callback sent back into the app.
@@ -406,6 +473,44 @@ components:
         time_zone:
           type: string
           minLength: 1
+    PeriodEnum:
+      enum:
+      - monthly
+      - yearly
+      type: string
+      description: |-
+        * `monthly` - Monthly
+        * `yearly` - Yearly
+    Plan:
+      type: object
+      description: docs/api/cases/plans.json, one plan.
+      properties:
+        tier:
+          $ref: '#/components/schemas/TierEnum'
+        monthly_price_usd:
+          type: integer
+        yearly_price_usd:
+          type: integer
+        account_limit:
+          type: integer
+        monthly_post_limit:
+          type: integer
+          nullable: true
+        has_statistics:
+          type: boolean
+        has_x:
+          type: boolean
+        has_caption_variants:
+          type: boolean
+      required:
+      - account_limit
+      - has_caption_variants
+      - has_statistics
+      - has_x
+      - monthly_post_limit
+      - monthly_price_usd
+      - tier
+      - yearly_price_usd
     PlatformEnum:
       enum:
       - youtube
@@ -426,6 +531,20 @@ components:
         * `linkedin` - LinkedIn
         * `bluesky` - Bluesky
         * `x` - X
+    PurchaseRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        purchase_token:
+          type: string
+          minLength: 1
+          maxLength: 512
+      required:
+      - product_id
+      - purchase_token
     RefreshRequest:
       type: object
       properties:
@@ -468,6 +587,35 @@ components:
       required:
       - email
       - password
+    Subscription:
+      type: object
+      description: docs/api/examples/billing_subscription.json.
+      properties:
+        plan:
+          $ref: '#/components/schemas/Plan'
+        period:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/PeriodEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        renews_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - period
+      - plan
+      - renews_on
+    TierEnum:
+      enum:
+      - free
+      - pro
+      - studio
+      type: string
+      description: |-
+        * `free` - Free
+        * `pro` - Pro
+        * `studio` - Studio
     TokenRefresh:
       type: object
       properties:
@@ -501,6 +649,21 @@ components:
       - access
       - refresh
       - user
+    Usage:
+      type: object
+      description: docs/api/examples/billing_usage.json.
+      properties:
+        posts_this_month:
+          type: integer
+        connected_accounts:
+          type: integer
+        resets_on:
+          type: string
+          format: date
+      required:
+      - connected_accounts
+      - posts_this_month
+      - resets_on
     User:
       type: object
       description: docs/api/examples/me.json

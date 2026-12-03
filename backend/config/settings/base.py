@@ -136,6 +136,10 @@ S3_ACCESS_KEY_ID = env.str("S3_ACCESS_KEY_ID", default="")
 S3_SECRET_ACCESS_KEY = env.str("S3_SECRET_ACCESS_KEY", default="")
 S3_BUCKET = env.str("S3_BUCKET", default="pushit-videos")
 
+# Accepts "sandbox-" purchase tokens without Google Play (docs/API.md §4.3).
+# Off unless set; production refuses to start with it on.
+BILLING_SANDBOX = env.bool("BILLING_SANDBOX", default=False)
+
 CELERY_BROKER_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
 
 # Shared by every worker: rate limits and email cooldowns are counted here.

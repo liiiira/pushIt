@@ -6,6 +6,7 @@ urlpatterns = [
     path("api/v1/", include("pushit.core.urls")),
     path("api/v1/", include("pushit.users.urls")),
     path("api/v1/", include("pushit.accounts.urls")),
+    path("api/v1/", include("pushit.billing.urls")),
     path("", include("pushit.users.page_urls")),
     path("", include("pushit.accounts.page_urls")),
 ]

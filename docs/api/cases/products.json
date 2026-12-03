@@ -1,0 +1,9 @@
+{
+  "description": "Google Play product ids and the plan each buys (docs/API.md §4.3). Read by backend/tests/billing and test/contract. Owner: Agent A.",
+  "products": [
+    {"product_id": "pushit_pro_monthly", "tier": "pro", "period": "monthly"},
+    {"product_id": "pushit_pro_yearly", "tier": "pro", "period": "yearly"},
+    {"product_id": "pushit_studio_monthly", "tier": "studio", "period": "monthly"},
+    {"product_id": "pushit_studio_yearly", "tier": "studio", "period": "yearly"}
+  ]
+}

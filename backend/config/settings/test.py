@@ -13,6 +13,7 @@ FIELD_ENCRYPTION_KEYS = ["y3JSXq4wUiWs86pDWq8a_1f5Ps1fQjp8avdYbsLkPss="]  # test
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 CELERY_TASK_ALWAYS_EAGER = True
+BILLING_SANDBOX = True
 CELERY_TASK_EAGER_PROPAGATES = True
 
 # One process, and nothing kept between runs.

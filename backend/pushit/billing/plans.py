@@ -57,3 +57,12 @@ def is_account_limit_reached(plan: Plan, *, connected_accounts: int) -> bool:
 def is_post_limit_reached(plan: Plan, *, posts_this_month: int) -> bool:
     limit = plan.monthly_post_limit
     return limit is not None and posts_this_month >= limit
+
+
+# What each Google Play product buys (docs/api/cases/products.json).
+PRODUCTS: dict[str, tuple[Plan, BillingPeriod]] = {
+    "pushit_pro_monthly": (PRO, BillingPeriod.MONTHLY),
+    "pushit_pro_yearly": (PRO, BillingPeriod.YEARLY),
+    "pushit_studio_monthly": (STUDIO, BillingPeriod.MONTHLY),
+    "pushit_studio_yearly": (STUDIO, BillingPeriod.YEARLY),
+}

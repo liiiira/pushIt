@@ -48,3 +48,18 @@ class MonthlyUsage(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.user_id}:{self.month:%Y-%m}={self.posts}"
+
+
+class Purchase(BaseModel):
+    """A Google Play purchase. Its token belongs to one creator only: anyone
+    who sees a token must not get the plan with it."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="purchases"
+    )
+    product_id = models.CharField(max_length=64)
+    purchase_token = models.CharField(max_length=512, unique=True)
+    expires_at = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"{self.user_id}:{self.product_id}"
