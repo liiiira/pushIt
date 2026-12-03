@@ -349,3 +349,4 @@ These are open product decisions; the humans can change any of them before Phase
 | "This month" | The user's time zone |
 | X | Sandbox adapter only; no real adapter until the humans accept the per-post price (spec F15, R5) |
 | Caption suggestions | Templates; a language model later (F16) |
+| Referral months | No cap on the Pro months a creator earns by referral (decided 2026-12-03) |
