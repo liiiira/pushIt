@@ -282,6 +282,69 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/drafts:
+    post:
+      operationId: drafts_create
+      tags:
+      - drafts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+          description: ''
+  /api/v1/drafts/{draft_id}:
+    put:
+      operationId: drafts_update
+      parameters:
+      - in: path
+        name: draft_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - drafts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+          description: ''
+    delete:
+      operationId: drafts_destroy
+      parameters:
+      - in: path
+        name: draft_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - drafts
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/feedback:
     post:
       operationId: feedback_create
@@ -374,6 +437,115 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Plan'
+          description: ''
+  /api/v1/posts:
+    get:
+      operationId: posts_list
+      parameters:
+      - in: query
+        name: updated_since
+        schema:
+          type: string
+          format: date-time
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostList'
+          description: ''
+    post:
+      operationId: posts_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - posts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulePostRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+          description: ''
+  /api/v1/posts/{post_id}:
+    get:
+      operationId: posts_retrieve
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+          description: ''
+  /api/v1/posts/{post_id}/cancel:
+    post:
+      operationId: posts_cancel_create
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/posts/{post_id}/schedule:
+    put:
+      operationId: posts_schedule_update
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
           description: ''
   /api/v1/referral:
     get:
@@ -646,6 +818,34 @@ components:
       required:
       - mode
       - platform
+    Copy:
+      type: object
+      properties:
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        title:
+          type: string
+          nullable: true
+        text:
+          type: string
+      required:
+      - platform
+      - text
+      - title
+    CopyRequest:
+      type: object
+      properties:
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        title:
+          type: string
+          nullable: true
+        text:
+          type: string
+      required:
+      - platform
+      - text
+      - title
     DeviceRequest:
       type: object
       properties:
@@ -655,6 +855,52 @@ components:
           maxLength: 512
       required:
       - fcm_token
+    DraftRequest:
+      type: object
+      properties:
+        video_id:
+          type: string
+          format: uuid
+          nullable: true
+        caption:
+          type: string
+        platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformEnum'
+        copies:
+          type: array
+          items:
+            $ref: '#/components/schemas/CopyRequest'
+        cover_at_ms:
+          type: integer
+          minimum: 0
+        tiktok:
+          $ref: '#/components/schemas/TikTokRequest'
+        schedule:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleRequest'
+          nullable: true
+      required:
+      - caption
+      - copies
+      - cover_at_ms
+      - platforms
+      - schedule
+      - tiktok
+      - video_id
+    FailureReasonEnum:
+      enum:
+      - signInExpired
+      - rejectedByPlatform
+      - network
+      - unknown
+      type: string
+      description: |-
+        * `signInExpired` - Sign In Expired
+        * `rejectedByPlatform` - Rejected By Platform
+        * `network` - Network
+        * `unknown` - Unknown
     FeedbackRequest:
       type: object
       description: 'Shapes only: the rules and their codes are in services.send_feedback.'
@@ -883,6 +1129,142 @@ components:
         * `linkedin` - LinkedIn
         * `bluesky` - Bluesky
         * `x` - X
+    Post:
+      type: object
+      description: docs/api/examples/posts_get.json. Targets in Platform order.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        video:
+          $ref: '#/components/schemas/VideoAsset'
+        caption:
+          type: string
+        copies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Copy'
+        cover_at_ms:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        tiktok:
+          allOf:
+          - $ref: '#/components/schemas/TikTok'
+          nullable: true
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostTarget'
+        is_draft:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - copies
+      - created_at
+      - id
+      - is_draft
+      - targets
+      - tiktok
+      - updated_at
+      - video
+    PostList:
+      type: object
+      description: docs/api/examples/posts_list.json.
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+        as_of:
+          type: string
+          format: date-time
+      required:
+      - as_of
+      - ids
+      - posts
+    PostStats:
+      type: object
+      properties:
+        views:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        likes:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        comments:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        refreshed_at:
+          type: string
+          format: date-time
+      required:
+      - refreshed_at
+    PostTarget:
+      type: object
+      description: What a target does not have is null, as the app's fields are.
+      properties:
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        account_id:
+          type: string
+          format: uuid
+          nullable: true
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        url:
+          type: string
+          format: uri
+          nullable: true
+        stats:
+          allOf:
+          - $ref: '#/components/schemas/PostStats'
+          nullable: true
+        failure_reason:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/FailureReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - account_id
+      - failure_reason
+      - platform
+      - stats
+      - status
+      - url
+    PrivacyEnum:
+      enum:
+      - everyone
+      - friends
+      - onlyMe
+      type: string
+      description: |-
+        * `everyone` - Everyone
+        * `friends` - Friends
+        * `onlyMe` - Only Me
     PurchaseRequest:
       type: object
       properties:
@@ -936,6 +1318,29 @@ components:
       - name
       - password
       - time_zone
+    SchedulePostRequest:
+      type: object
+      properties:
+        draft:
+          $ref: '#/components/schemas/DraftRequest'
+        draft_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - draft
+    ScheduleRequest:
+      type: object
+      description: Exactly one of the two.
+      properties:
+        same_time:
+          type: string
+          format: date-time
+        per_platform:
+          type: object
+          additionalProperties:
+            type: string
+            format: date-time
     SignInRequest:
       type: object
       properties:
@@ -973,6 +1378,24 @@ components:
       required:
       - file_name
       - size_bytes
+    StatusEnum:
+      enum:
+      - scheduled
+      - uploading
+      - processing
+      - published
+      - failed
+      - awaitingUser
+      - removed
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `uploading` - Uploading
+        * `processing` - Processing
+        * `published` - Published
+        * `failed` - Failed
+        * `awaitingUser` - Awaiting User
+        * `removed` - Removed
     StoredPart:
       type: object
       properties:
@@ -1012,6 +1435,50 @@ components:
         * `free` - Free
         * `pro` - Pro
         * `studio` - Studio
+    TikTok:
+      type: object
+      properties:
+        privacy:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/PrivacyEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        allow_comments:
+          type: boolean
+        allow_duet:
+          type: boolean
+        allow_stitch:
+          type: boolean
+        is_commercial:
+          type: boolean
+      required:
+      - allow_comments
+      - allow_duet
+      - allow_stitch
+      - is_commercial
+      - privacy
+    TikTokRequest:
+      type: object
+      properties:
+        privacy:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/PrivacyEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        allow_comments:
+          type: boolean
+        allow_duet:
+          type: boolean
+        allow_stitch:
+          type: boolean
+        is_commercial:
+          type: boolean
+      required:
+      - allow_comments
+      - allow_duet
+      - allow_stitch
+      - is_commercial
+      - privacy
     TokenRefresh:
       type: object
       properties:
