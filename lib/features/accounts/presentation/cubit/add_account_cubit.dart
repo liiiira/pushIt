@@ -34,7 +34,12 @@ class AddAccountCubit extends Cubit<AddAccountState> {
     } on Object catch (error) {
       final failure = AppFailure.from(error);
       if (isClosed) return;
-      emit(state.copyWith(connecting: () => null, failure: () => failure));
+      emit(
+        state.copyWith(
+          connecting: () => null,
+          failure: () => failure is CanceledFailure ? null : failure,
+        ),
+      );
     }
   }
 

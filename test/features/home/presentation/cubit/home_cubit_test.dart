@@ -210,4 +210,19 @@ void main() {
     expect(subscriptionStream.hasListener, isFalse);
     expect(ticks.hasListener, isFalse);
   });
+
+  test('closing the sign-in is no failure', () async {
+    when(() => accounts.reconnect(any())).thenThrow(const CanceledFailure());
+    final cubit = build()..started();
+    addTearDown(cubit.close);
+    await emitAll();
+    final seen = <AppFailure?>[];
+    final subscription = cubit.stream.listen((s) => seen.add(s.actionFailure));
+    addTearDown(subscription.cancel);
+
+    await cubit.reconnectTapped(_expired);
+    await pumpEventQueue();
+
+    expect(seen.nonNulls, isEmpty);
+  });
 }

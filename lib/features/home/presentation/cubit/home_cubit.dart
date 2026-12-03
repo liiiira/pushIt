@@ -58,7 +58,7 @@ class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
       await _accounts.reconnect(account.id);
     } on Object catch (error) {
       final failure = AppFailure.from(error);
-      if (isClosed) return;
+      if (isClosed || failure is CanceledFailure) return;
       emit(state.copyWith(actionFailure: () => failure));
       emit(state.copyWith(actionFailure: () => null));
     }

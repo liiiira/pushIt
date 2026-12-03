@@ -35,6 +35,12 @@ final class ValidationFailure extends AppFailure {
   const new();
 }
 
+/// The creator backed out, e.g. closed the sign-in browser of a connection.
+/// Not an error: cubits stop and show nothing.
+final class CanceledFailure extends AppFailure {
+  const new();
+}
+
 /// Anything else. [cause] is kept for logs, never shown to the user.
 final class UnknownFailure extends AppFailure {
   const new([this.cause]);

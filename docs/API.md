@@ -115,6 +115,8 @@ Another user's account is `not_found`.
 
 The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT_BASE_URL/oauth/<platform>/callback`). Each attempt works once.
 
+**Known limit, to close before a real platform adapter ships.** Any app on the device can declare the `pushit://` scheme. One that does could read the `result`, and the user who started the attempt could then finish it. The callback must then return through a verified Android App Link (`https://` with `autoVerify`) instead. The sandbox is not affected.
+
 `health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). An `expired` account fails its automatic targets with `signInExpired`.
 
 ### 4.3 Plans, subscription, usage, referral (A, `SubscriptionRepository`, `ReferralRepository`)

@@ -8,6 +8,7 @@ import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/dev_tools.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/remote/remote_accounts_repository.dart';
 import 'package:pushit/data/remote/remote_auth_repository.dart';
 import 'package:pushit/domain/domain.dart';
 
@@ -104,12 +105,16 @@ void main() {
       return tester.element(find.byType(Navigator).last);
     }
 
-    testWidgets('signs in over the API and offers no scenarios', (
+    testWidgets('signs in and connects accounts over the API, no scenarios', (
       tester,
     ) async {
       final context = await pumpRemote(tester);
 
       expect(context.read<AuthRepository>(), isA<RemoteAuthRepository>());
+      expect(
+        context.read<AccountsRepository>(),
+        isA<RemoteAccountsRepository>(),
+      );
       expect(context.read<DevTools?>(), isNull);
     });
 

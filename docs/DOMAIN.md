@@ -73,7 +73,7 @@ FeedbackRepository: send(kind, message, includeDeviceDetails)
 ConnectivityRepository: watchOnline() -> Stream<bool>
 PushTokenRepository: register(token)   // the device's FCM token; Dependencies.pushTokens, the fake keeps lastToken
 ```
-`AppFailure` (sealed, in `lib/core`, written by A): `NetworkFailure`, `NotFoundFailure`, `LimitReachedFailure`, `ValidationFailure`, `UnknownFailure`. Cubits catch these and map them to state.
+`AppFailure` (sealed, in `lib/core`, written by A): `NetworkFailure`, `NotFoundFailure`, `LimitReachedFailure`, `ValidationFailure`, `CanceledFailure`, `UnknownFailure`. Cubits catch these and map them to state. `CanceledFailure` means the creator backed out (closed the sign-in browser of a connection): a cubit stops and shows nothing.
 
 ## 2. Business rules (`lib/domain/rules`, pure functions, unit-tested first)
 
