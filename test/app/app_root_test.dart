@@ -8,6 +8,7 @@ import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/dev_tools.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/remote/device_connectivity_repository.dart';
 import 'package:pushit/data/remote/remote_accounts_repository.dart';
 import 'package:pushit/data/remote/remote_activity_repository.dart';
 import 'package:pushit/data/remote/remote_auth_repository.dart';
@@ -139,6 +140,10 @@ void main() {
       expect(
         context.read<FeedbackRepository>(),
         isA<RemoteFeedbackRepository>(),
+      );
+      expect(
+        context.read<ConnectivityRepository>(),
+        isA<DeviceConnectivityRepository>(),
       );
       expect(context.read<DevTools?>(), isNull);
     });

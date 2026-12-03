@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/remote/device_connectivity_repository.dart';
 import 'package:pushit/data/remote/device_time_zone.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
@@ -17,7 +18,8 @@ import 'package:pushit/data/remote/remote_subscription_repository.dart';
 
 /// The app on the API, until B7 adds `Dependencies.remote`: A's repositories
 /// are real (sign-in, accounts, plan, referral, activity, notification
-/// settings, feedback); B's still run on empty fakes ([Scenario.firstUse]).
+/// settings, feedback) and connectivity is the device's; B's still run on
+/// empty fakes ([Scenario.firstUse]).
 ///
 /// Debug builds buy plans with sandbox tokens, which only a dev server with
 /// `BILLING_SANDBOX` accepts; release builds wait for Google Play billing.
@@ -66,7 +68,7 @@ Dependencies remoteDependencies({
     notificationSettings: RemoteNotificationSettingsRepository(api),
     referral: RemoteReferralRepository(api),
     feedback: RemoteFeedbackRepository(api),
-    connectivity: fakes.connectivity,
+    connectivity: DeviceConnectivityRepository(),
     pushTokens: fakes.pushTokens,
   );
 }
