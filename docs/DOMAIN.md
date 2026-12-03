@@ -28,7 +28,7 @@ enum EditOutcome { applied, notSupported, failed }
 ```
 User(id, name, email, isEmailVerified)
 ConnectedAccount(id, platform, handle, label, accountType, mode, health, signInExpiresAt?)
-GalleryItem(id, uri, fileName, duration, sizeBytes, width, height)   // uri: the local file, content:// or file:// (a String, so items stay const)
+GalleryItem(id, uri, fileName, duration?, sizeBytes, width, height)  // uri: the local file, content:// or file:// (a String, so items stay const); duration: null when the picker doesn't give it
 VideoAsset(id, fileName, duration, sizeBytes, width, height)
 TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false)
 PlatformCopy(platform, title?, text)                 // per-platform caption override
@@ -58,7 +58,7 @@ CaptionSuggestion(platform, text)
 AuthRepository: watchUser(), signIn(email, password), signInWithGoogle(), register(name, email, password),
                 resendVerification(), sendPasswordReset(email), signOut(), deleteAccount()
 AccountsRepository: watchAccounts(), connect(platform, mode), reconnect(accountId), disconnect(accountId)
-MediaRepository: gallery(), upload(galleryItemId) -> Stream<UploadProgress>, pause(), resume(), cancel()
+MediaRepository: pickVideo() -> GalleryItem?, upload(galleryItemId) -> Stream<UploadProgress>, pause(), resume(), cancel()
 PostsRepository: watchPosts(), watchPost(id), saveDraft(draft, {draftId}), discardDraft(id),
                  schedule(draft, {draftId}) -> Post, reschedule(postId, ScheduleChoice), cancel(postId),
                  retry(postId, platform), editEverywhere(postId, {title, caption}) -> List<EditResult>,
@@ -116,7 +116,9 @@ PushTokenRepository: register(token)   // the device's FCM token; Dependencies.p
 - every target published → `published`
 - some failed and some published → `partiallyFailed`
 
-**Platform check (D8):** `check(draft, accounts, plan)` returns a `List<PlatformCheckIssue>`. An empty list means ready.
+**Platform check (D8):** `check(draft, accounts, plan)` returns a `List<PlatformCheckIssue>`. An empty list means ready. When the picked video's duration is unknown, the check uses the uploaded `VideoAsset`'s duration, which the server probes.
+
+**Picking a video (D1):** `pickVideo()` opens Android's photo picker and returns `null` when the creator closes it without choosing. The app asks for no media permission: Google Play sends apps that pick a file now and then to the system picker, and `READ_MEDIA_VIDEO` would need a declaration Play may refuse (#130).
 
 ## 3. Fake data (`lib/data/fake`)
 

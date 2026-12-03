@@ -121,7 +121,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 
 **On the device only**
 - `ConnectivityRepository`: `DeviceConnectivityRepository` on `connectivity_plus`. Any network counts as online, and so does a state the device can't read: a lost API shows as a `NetworkFailure`.
-- the device gallery
+- picking a video: Android's photo picker, with no media permission (#130). Closing it without choosing returns `null`.
 - Google sign-in, Play Billing and the OAuth browser round trip. Each runs inside its repository method, then hands its token or code to the API.
 - Closing the OAuth browser throws `CanceledFailure`. Cubits treat it as no failure: they stop and show nothing.
 - Play Billing sits behind `PurchaseTokenSource`. Until Phase 3, debug builds use `SandboxPurchases` (`sandbox-…` tokens, accepted only by a server with `BILLING_SANDBOX`), and release builds use `PurchasesUnavailable`.

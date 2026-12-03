@@ -66,7 +66,7 @@ Each agent builds the Django apps **and** the Flutter remote repositories for th
 | | Agent A | Agent B |
 |---|---|---|
 | Django apps | `core`, `users`, `accounts`, `billing`, `activity` | `platforms`, `media`, `posts`, `publishing`, `captions` |
-| Flutter remote | `lib/data/remote/http/` (client, tokens, errors, JSON, `RefreshBus`); auth, accounts, subscription, activity, notification settings, referral, feedback, connectivity, push | posts, media and device gallery, caption suggestions; `Dependencies.remote` |
+| Flutter remote | `lib/data/remote/http/` (client, tokens, errors, JSON, `RefreshBus`); auth, accounts, subscription, activity, notification settings, referral, feedback, connectivity, push | posts, media and the photo picker, caption suggestions; `Dependencies.remote` |
 | Infrastructure | `backend/` root files, Compose, CI, `tool/`, deployment | — |
 | Platforms | — | The adapter protocol, the sandbox adapter, real adapters |
 
@@ -129,7 +129,7 @@ Each agent builds the Django apps **and** the Flutter remote repositories for th
   - **B4:** Beat tick, locking, state machine, idempotent retry, assisted reminders, confirm and snooze, statistics refresh.
   - **B5:** edit everywhere; delete everywhere as a persisted job.
   - **B6:** caption suggestions behind the plan check.
-  - **B7, after A2:** `RemotePostsRepository`, `RemoteMediaRepository` (device gallery package and Android permission, requested from A; multipart upload with pause, resume and cancel), `RemoteCaptionSuggestionsRepository`, `Dependencies.remote`.
+  - **B7, after A2:** `RemotePostsRepository`, `RemoteMediaRepository` (Android's photo picker, with no media permission (#130); multipart upload with pause, resume and cancel), `RemoteCaptionSuggestionsRepository`, `Dependencies.remote`.
   - **Known v1 gap:** uploads run only while the app is open (spec F3 wants them to continue in the background). A follow-up slice adds this with A's Android setup.
 
 ## Cross-agent seams
