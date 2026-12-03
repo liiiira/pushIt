@@ -190,6 +190,35 @@ void main() {
   );
 
   blocTest<ComposerCubit, ComposerState>(
+    'a reconnect that fails is reported, and can be acknowledged',
+    setUp: () =>
+        when(() => accounts.reconnect('acc-tiktok'))
+            .thenAnswer((_) async => throw const NetworkFailure()),
+    build: build,
+    seed: () => _ready,
+    act: (cubit) async {
+      await cubit.reconnectTapped(PlatformId.tiktok);
+      cubit.reconnectFailureShown();
+    },
+    expect: () => [
+      _ready.copyWith(reconnectFailure: () => const NetworkFailure()),
+      _ready,
+    ],
+  );
+
+  blocTest<ComposerCubit, ComposerState>(
+    'closing the sign-in page shows nothing',
+    setUp: () =>
+        when(() => accounts.reconnect('acc-tiktok'))
+            .thenAnswer((_) async => throw const CanceledFailure()),
+    build: build,
+    seed: () => _ready,
+    act: (cubit) => cubit.reconnectTapped(PlatformId.tiktok),
+    expect: () => const <ComposerState>[],
+    verify: (_) => verify(() => accounts.reconnect('acc-tiktok')).called(1),
+  );
+
+  blocTest<ComposerCubit, ComposerState>(
     'newPostStarted forgets the post but keeps accounts and plan',
     build: build,
     seed: () => _ready,

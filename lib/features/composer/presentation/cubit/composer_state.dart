@@ -15,6 +15,7 @@ final class ComposerState extends Equatable {
     this.usage,
     this.submission = Submission.idle,
     this.scheduledPost,
+    this.reconnectFailure,
   });
 
   final PostDraft draft;
@@ -42,6 +43,9 @@ final class ComposerState extends Equatable {
 
   /// The post once scheduled (D13).
   final Post? scheduledPost;
+
+  /// Why the last reconnect from D8 failed; shown once.
+  final AppFailure? reconnectFailure;
 
   /// The platform check (D8).
   List<PlatformCheckIssue> get issues =>
@@ -74,6 +78,7 @@ final class ComposerState extends Equatable {
     Usage? usage,
     Submission? submission,
     Post? Function()? scheduledPost,
+    AppFailure? Function()? reconnectFailure,
   }) => ComposerState(
     draft: draft ?? this.draft,
     draftId: draftId != null ? draftId() : this.draftId,
@@ -85,6 +90,9 @@ final class ComposerState extends Equatable {
     usage: usage ?? this.usage,
     submission: submission ?? this.submission,
     scheduledPost: scheduledPost != null ? scheduledPost() : this.scheduledPost,
+    reconnectFailure: reconnectFailure != null
+        ? reconnectFailure()
+        : this.reconnectFailure,
   );
 
   @override
@@ -99,5 +107,6 @@ final class ComposerState extends Equatable {
     usage,
     submission,
     scheduledPost,
+    reconnectFailure,
   ];
 }

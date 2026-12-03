@@ -96,10 +96,26 @@ class CheckView extends StatelessWidget {
     final issues = state.issues;
     final ready = state.readyPlatforms;
     final fileTooLarge = issues.whereType<FileTooLarge>().firstOrNull;
-    return BlocListener<ComposerCubit, ComposerState>(
-      listenWhen: (previous, current) =>
-          previous.submission != current.submission,
-      listener: (context, state) => unawaited(_onSubmission(context, state)),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<ComposerCubit, ComposerState>(
+          listenWhen: (previous, current) =>
+              previous.submission != current.submission,
+          listener: (context, state) =>
+              unawaited(_onSubmission(context, state)),
+        ),
+        BlocListener<ComposerCubit, ComposerState>(
+          listenWhen: (previous, current) =>
+              current.reconnectFailure != null &&
+              previous.reconnectFailure != current.reconnectFailure,
+          listener: (context, state) {
+            context.read<ComposerCubit>().reconnectFailureShown();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.l10n.commonReconnectFailed)),
+            );
+          },
+        ),
+      ],
       child: Scaffold(
         backgroundColor: context.colors.bg,
         appBar: AppTopBar(title: l10n.composerCheckTitle),

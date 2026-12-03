@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/failures.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_media.dart';
 import 'package:pushit/domain/domain.dart';
@@ -76,6 +77,20 @@ void main() {
       ],
     );
   }
+
+  testWidgets('D8: a reconnect that failed says so, once', (tester) async {
+    whenListen(
+      composer,
+      Stream.value(
+        _checking.copyWith(reconnectFailure: () => const NetworkFailure()),
+      ),
+      initialState: _checking,
+    );
+    await pump(tester, const CheckView(), _checking);
+    await tester.pump();
+    expect(find.text('Could not reconnect. Please try again.'), findsOneWidget);
+    verify(() => composer.reconnectFailureShown()).called(1);
+  });
 
   testAcrossLayouts('D8: one row per platform, with its fix', (
     tester,
