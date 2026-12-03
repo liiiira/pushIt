@@ -23,7 +23,7 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 15 | C4 | Account detail | `/accounts/:accountId` | A | F2 | Mode, health, expiry, delete method; Reconnect, Disconnect | 15 / 69 |
 | 16 | C5 | Reconnect prompt | Dialog (exported showReconnectDialog) | A | F2, F9 | Used by C1, B1 and F4 | 16 / 70 |
 | 17 | C6 | X on paid plans | Bottom sheet on C2 | A | F15, F10 | See plans | 17 / 71 |
-| 18 | D1 | Pick video | `/compose (full screen)` | B | F3, F19 | Gallery and Drafts tabs; empty gallery | 18 / 72 |
+| 18 | D1 | Pick video | `/compose (full screen)` | B | F3, F19 | Gallery tab: "Choose a video" opens Android's photo picker (deviation); Drafts tab | 18 / 72 |
 | 19 | D2 | Uploading | `/compose/upload, uploading` | B | F3 | Progress, Pause, Cancel | 19 / 73 |
 | 20 | D3 | Upload paused | `/compose/upload, paused` | B | F3 | No connection; Retry now | 20 / 74 |
 | 21 | D4 | Composer | `/compose/post` | B | F4, F5 | Caption; platform logos; rows; Schedule | 21 / 75 |
@@ -60,6 +60,10 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 52 | I1 | Offline | OfflineBanner in the shell, at the top of the tab area | A (widget and shell) | — | offline scenario; pages do not add it | 52 / 106 |
 | 53 | I2 | Loading | SkeletonList in every list page | A (widget); all pages | — | slow scenario | 53 / 107 |
 | 54 | I3 | Error | ErrorStateView in every list page | A (widget); all pages | — | error scenario | 54 / 108 |
+
+## Deviations from the design
+
+- **D1, Gallery tab:** the design shows a grid of the phone's videos, which needs `READ_MEDIA_VIDEO`. The tab shows a "Choose a video" button that opens Android's photo picker instead, so the app asks for no media permission (#130).
 
 ## Extra routes (Agent A)
 
