@@ -1,0 +1,20 @@
+[
+  {
+    "id": "7c0e5a52-3f0b-4d3e-9a51-0c8f6f2b9d11",
+    "kind": "published",
+    "occurred_at": "2026-12-02T18:00:00Z",
+    "post_id": "b4d8f9a0-2c1e-4f6a-8d3b-5e7c9a1f2b30",
+    "post_title": "Morning routine in 30 seconds",
+    "platform": null,
+    "platform_count": 3
+  },
+  {
+    "id": "a1f3c7e9-5b2d-4e8f-9c0a-6d4b2e8f1a57",
+    "kind": "reconnectNeeded",
+    "occurred_at": "2026-12-01T09:00:00Z",
+    "post_id": null,
+    "post_title": null,
+    "platform": "youtube",
+    "platform_count": null
+  }
+]

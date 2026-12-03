@@ -45,3 +45,52 @@ class ActivityItem(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.kind} {self.occurred_at:%Y-%m-%d %H:%M}"
+
+
+class NotificationPreferences(BaseModel):
+    """Which pushes the creator wants (docs/API.md §4.4). No row: the defaults."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notification_preferences",
+    )
+    published = models.BooleanField(default=True)
+    failed = models.BooleanField(default=True)
+    reconnect_reminders = models.BooleanField(default=True)
+    assisted = models.BooleanField(default=True)
+    weekly_plan = models.BooleanField(default=False)
+
+    def __str__(self) -> str:
+        return f"{self.user_id}"
+
+
+class Feedback(BaseModel):
+    """A message to the team from H6, read in the admin."""
+
+    class Kind(models.TextChoices):
+        """lib/domain/enums/feedback_kind.dart."""
+
+        PROBLEM = "problem"
+        IDEA = "idea"
+        OTHER = "other"
+
+    MESSAGE_MAX = 5000
+    DEVICE_DETAILS_MAX = 500
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="feedback"
+    )
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    message = models.TextField(max_length=MESSAGE_MAX)
+    # Empty when the creator turned the device details switch off.
+    device_details = models.CharField(
+        max_length=DEVICE_DETAILS_MAX, blank=True, default=""
+    )
+
+    class Meta:
+        ordering = ("-created_at",)
+        verbose_name_plural = "feedback"
+
+    def __str__(self) -> str:
+        return f"{self.kind}: {self.message[:40]}"
