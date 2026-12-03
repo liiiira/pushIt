@@ -104,6 +104,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/Account'
           description: ''
+  /api/v1/activity:
+    get:
+      operationId: activity_list
+      tags:
+      - activity
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityItem'
+          description: ''
   /api/v1/auth/google:
     post:
       operationId: auth_google_create
@@ -250,6 +266,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/Subscription'
           description: ''
+  /api/v1/feedback:
+    post:
+      operationId: feedback_create
+      tags:
+      - feedback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/health:
     get:
       operationId: health
@@ -341,6 +373,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/Referral'
           description: ''
+  /api/v1/settings/notifications:
+    get:
+      operationId: settings_notifications_retrieve
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+          description: ''
+    put:
+      operationId: settings_notifications_update
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferencesRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+          description: ''
   /api/v1/subscription:
     get:
       operationId: subscription_retrieve
@@ -405,6 +470,43 @@ components:
       - id
       - mode
       - platform
+    ActivityItem:
+      type: object
+      description: |-
+        docs/api/examples/activity_list.json, one item. What an item does not
+        have is null, as the app's fields are.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        occurred_at:
+          type: string
+          format: date-time
+        post_id:
+          type: string
+          format: uuid
+          nullable: true
+        post_title:
+          type: string
+          nullable: true
+        platform:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/PlatformEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        platform_count:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+      required:
+      - id
+      - kind
+      - platform
+      - post_title
     AuthorizationUrl:
       type: object
       properties:
@@ -423,6 +525,20 @@ components:
       required:
       - mode
       - platform
+    FeedbackRequest:
+      type: object
+      description: 'Shapes only: the rules and their codes are in services.send_feedback.'
+      properties:
+        kind:
+          type: string
+        message:
+          type: string
+        device_details:
+          type: string
+          nullable: true
+      required:
+      - kind
+      - message
     GoogleSignInRequest:
       type: object
       properties:
@@ -456,6 +572,20 @@ components:
         * `connected` - Connected
         * `expiringSoon` - Expiring Soon
         * `expired` - Expired
+    KindEnum:
+      enum:
+      - published
+      - failed
+      - reconnectNeeded
+      - assistedReminder
+      - assistedConfirmed
+      type: string
+      description: |-
+        * `published` - Published
+        * `failed` - Failed
+        * `reconnectNeeded` - Reconnect Needed
+        * `assistedReminder` - Assisted Reminder
+        * `assistedConfirmed` - Assisted Confirmed
     ModeEnum:
       enum:
       - automatic
@@ -464,6 +594,46 @@ components:
       description: |-
         * `automatic` - Automatic
         * `assisted` - Assisted
+    NotificationPreferences:
+      type: object
+      description: docs/api/examples/settings_notifications.json; PUT needs all five.
+      properties:
+        published:
+          type: boolean
+        failed:
+          type: boolean
+        reconnect_reminders:
+          type: boolean
+        assisted:
+          type: boolean
+        weekly_plan:
+          type: boolean
+      required:
+      - assisted
+      - failed
+      - published
+      - reconnect_reminders
+      - weekly_plan
+    NotificationPreferencesRequest:
+      type: object
+      description: docs/api/examples/settings_notifications.json; PUT needs all five.
+      properties:
+        published:
+          type: boolean
+        failed:
+          type: boolean
+        reconnect_reminders:
+          type: boolean
+        assisted:
+          type: boolean
+        weekly_plan:
+          type: boolean
+      required:
+      - assisted
+      - failed
+      - published
+      - reconnect_reminders
+      - weekly_plan
     NullEnum:
       enum:
       - null

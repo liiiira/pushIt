@@ -89,7 +89,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "pushit.core.errors.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     # The app waits 60 s too (resendCooldown in auth_validators.dart).
-    "DEFAULT_THROTTLE_RATES": {"verification": "1/min"},
+    "DEFAULT_THROTTLE_RATES": {"verification": "1/min", "feedback": "10/hour"},
 }
 
 # The app's tokens (docs/API.md §1-2): a short access token and a rotating refresh.
@@ -154,6 +154,10 @@ CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BEAT_SCHEDULE = {
     # Renews sign-ins before they expire; reminds when one cannot be renewed.
+    "activity-forget-old": {
+        "task": "pushit.activity.tasks.forget_old_activity",
+        "schedule": dt.timedelta(days=1),
+    },
     "accounts-keep-sign-ins-fresh": {
         "task": "pushit.accounts.tasks.keep_sign_ins_fresh",
         "schedule": dt.timedelta(hours=1),

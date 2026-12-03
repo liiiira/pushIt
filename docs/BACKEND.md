@@ -145,6 +145,11 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Reminders:** a sign-in that ends within 7 days, or has ended, gets one `reconnectNeeded` activity item with a push. A new sign-in brings a new expiry and re-arms the reminder.
 - **v1 default:** one account per platform. Connecting a platform that is already connected reconnects it.
 
+**Activity** (`activity/`)
+- `GET activity` filters the last 30 days itself. The daily beat task `forget_old_activity` deletes older items, so the table stays small.
+- Notification preferences default to on, except the weekly plan. Push (slice A6) reads them; the activity list ignores them.
+- Feedback is stored for the team: read-only in the admin, 10 messages an hour per creator.
+
 **Sandbox platforms**
 - Until a platform's real adapter exists, and in tests and local runs, a sandbox adapter stands in for it:
   - a consent page that approves at once

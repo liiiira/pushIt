@@ -45,7 +45,7 @@ The app maps it to `AppFailure`. `AppFailure` has no payload, so `message` and `
 | `403`, code `limit_reached`: account limit, videos this month, or a plan feature (X, caption variants) | `LimitReachedFailure` |
 | `400`, code `validation` | `ValidationFailure` |
 | `401` | Refresh the access token once and repeat the request. If the refresh fails, clear the tokens; `watchUser` emits `null`. |
-| `429`, code `throttled`: `auth/verification/resend` again within 60 s | `UnknownFailure`; the app's own 60 s cooldown keeps it from happening |
+| `429`, code `throttled`: `auth/verification/resend` again within 60 s, or an 11th `feedback` within an hour | `UnknownFailure`; the app's own 60 s cooldown keeps the first from happening |
 | `5xx` or anything else | `UnknownFailure(cause)` |
 
 `watchUser` never emits an error. It starts from the user stored on the device, because `AppAccessNotifier` treats an error as signed out.
@@ -164,12 +164,39 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 ### 4.4 Activity, settings, feedback, devices (A)
 
-| Method and path | Body or result |
-|---|---|
-| `GET activity` | → list of `{id, kind, occurred_at, post_id, post_title, platform, platform_count}`, newest first, last 30 days |
-| `GET settings/notifications`, `PUT settings/notifications` | `{published, failed, reconnect_reminders, assisted, weekly_plan}` |
-| `POST feedback` | `{kind, message, device_details}`. An empty message → `validation`. |
-| `POST devices` | `{fcm_token}` registers this device for push |
+| Method and path | Body or result | Example |
+|---|---|---|
+| `GET activity` | → list of `{id, kind, occurred_at, post_id, post_title, platform, platform_count}`, newest first | `activity_list` |
+| `GET settings/notifications`, `PUT settings/notifications` | `{published, failed, reconnect_reminders, assisted, weekly_plan}` → `200` the preferences | `settings_notifications` |
+| `POST feedback` | `{kind, message, device_details}` → `204` | — |
+| `POST devices` | `{fcm_token}` registers this device for push (slice A6) | — |
+
+**Activity**
+- The list holds the last 30 days, counted back from now. A daily task deletes older items.
+- `post_id`, `post_title`, `platform` and `platform_count` are null when an item has none.
+  - For example, `reconnectNeeded` has a platform and no post.
+
+**Notification preferences**
+- **Defaults:** without a saved choice, `published`, `failed`, `reconnect_reminders` and `assisted` are on, and `weekly_plan` is off.
+- **`PUT`** sends all five booleans; a missing one is `validation`.
+- **Which push each one allows** (slice A6):
+
+  | Preference | Pushes |
+  |---|---|
+  | `published` | `published` |
+  | `failed` | `failed` |
+  | `reconnect_reminders` | `reconnectNeeded` |
+  | `assisted` | `assistedReminder` and `assistedConfirmed` |
+  | `weekly_plan` | the weekly plan push, which has no activity kind |
+
+- The activity screen lists every item, whatever the preferences.
+
+**Feedback**
+- **`kind`:** `problem`, `idea` or `other`. Any other is `validation`, field `kind`, code `unknown`.
+- **`message`:** spaces around it are removed. Empty is `validation`, field `message`, code `required`. More than 5,000 characters is `too_long`.
+- **`device_details`:** null when the creator turns the switch off. Otherwise a line of at most 500 characters (more is `too_long`), such as `pushIt 0.1.0 · android 14 · fr_DZ`.
+- **Limits:** 10 messages an hour per creator; more is `429 throttled`.
+- The team reads feedback in the admin; nobody can edit it there.
 
 ### 4.5 Media (B, `MediaRepository`)
 
