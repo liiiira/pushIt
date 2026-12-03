@@ -308,6 +308,51 @@ void main() {
       await expectG2OverHome(tester, router);
     });
 
+    // Push notifications (slice A6) will open these on a cold start.
+    for (final (tab, index) in [
+      (RoutePaths.calendar, 1),
+      (RoutePaths.library, 2),
+      (RoutePaths.accounts, 3),
+    ]) {
+      testWidgets('a tab opens as that tab, highlighted: $tab', (tester) async {
+        final access = accessFrom(_signedOut);
+        final router = await _pumpRouter(tester, access: access);
+
+        unawaited(router.push<void>(tab));
+        await tester.pumpAndSettle();
+        access.value = _signedIn;
+        await tester.pumpAndSettle();
+
+        expect(router.state.uri.path, tab);
+        expect(
+          tester.widget<AppBottomNav>(find.byType(AppBottomNav)).currentIndex,
+          index,
+        );
+      });
+    }
+
+    testWidgets("another tab's screen opens over Home, as from Home", (
+      tester,
+    ) async {
+      final access = accessFrom(_signedOut);
+      final router = await _pumpRouter(tester, access: access);
+      final post = RoutePaths.libraryPostFor(FixtureIds.behindTheDesk);
+
+      unawaited(router.push<void>(post));
+      await tester.pumpAndSettle();
+      access.value = _signedIn;
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, post);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.home);
+      expect(
+        tester.widget<AppBottomNav>(find.byType(AppBottomNav)).currentIndex,
+        0,
+      );
+    });
+
     testWidgets('is not the screen the user signed out from', (tester) async {
       final access = accessFrom(_signedIn);
       final router = await _pumpRouter(tester, access: access);
