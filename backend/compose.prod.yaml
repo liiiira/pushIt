@@ -1,0 +1,118 @@
+# Production on one server: Caddy (HTTPS, static files) in front of the API,
+# with the Celery worker and beat, Postgres and Redis. Videos live in R2.
+# Secrets come from .env.prod (from .env.prod.example; never committed):
+#   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build --wait
+# tool/smoke_prod.sh runs this stack locally (docs/BACKEND.md §8).
+name: pushit-prod
+
+x-app: &app
+  build: .
+  image: localhost/pushit-api:latest
+  restart: unless-stopped
+  env_file:
+    - path: ${ENV_FILE:-.env.prod}
+      required: true
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DJANGO_ALLOWED_HOSTS: ${DOMAIN:?set DOMAIN in .env.prod}
+    PUBLIC_BASE_URL: https://${DOMAIN}
+    DATABASE_URL: postgres://pushit:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}@db:5432/pushit
+    REDIS_URL: redis://redis:6379/0
+    CACHE_URL: redis://redis:6379/1
+
+x-after-migrate: &after-migrate
+  db:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+  migrate:
+    condition: service_completed_successfully
+
+services:
+  caddy:
+    image: docker.io/library/caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      # z: readable under SELinux (Fedora, RHEL); ignored elsewhere.
+      - ../deploy/Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - static:/srv/static:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Once per deploy, before the API starts: migrations, then the admin's
+  # static files into the volume Caddy serves.
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput"]
+    volumes:
+      - static:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    # The image's command: gunicorn on :8000.
+    healthcheck:
+      # Through Django, so with the Host header it accepts.
+      test: ["CMD", "python", "-c", "import os, urllib.request as r; r.urlopen(r.Request('http://localhost:8000/api/v1/health', headers={'Host': os.environ['DJANGO_ALLOWED_HOSTS']}))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    depends_on: *after-migrate
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "-l", "info"]
+    depends_on: *after-migrate
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+    depends_on: *after-migrate
+
+  # Not published: only the containers above reach them.
+  db:
+    image: docker.io/library/postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pushit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: pushit
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pushit -d pushit"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: docker.io/library/redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
+  static:
+  caddy-data:
+  caddy-config:
