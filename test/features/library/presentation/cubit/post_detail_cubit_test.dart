@@ -175,6 +175,28 @@ void main() {
   );
 
   blocTest<PostDetailCubit, PostDetailState>(
+    'closing the sign-in page stops quietly, without the retry',
+    setUp: () =>
+        when(() => accounts.reconnect('acc-tt'))
+            .thenAnswer((_) async => throw const CanceledFailure()),
+    build: build,
+    seed: () => PostDetailState(status: ViewStatus.ready, post: _post),
+    act: (cubit) => cubit.reconnectAndRetryTapped(PlatformId.tiktok),
+    expect: () => [
+      PostDetailState(
+        status: ViewStatus.ready,
+        post: _post,
+        busyPlatform: PlatformId.tiktok,
+      ),
+      PostDetailState(status: ViewStatus.ready, post: _post),
+    ],
+    verify: (_) {
+      verify(() => accounts.reconnect('acc-tt')).called(1);
+      verifyNever(() => posts.retry('p1', PlatformId.tiktok));
+    },
+  );
+
+  blocTest<PostDetailCubit, PostDetailState>(
     'actionFailureShown clears the reported failure',
     build: build,
     seed: () => PostDetailState(

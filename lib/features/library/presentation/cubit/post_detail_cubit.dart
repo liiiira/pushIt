@@ -80,10 +80,12 @@ class PostDetailCubit extends Cubit<PostDetailState>
       emit(state.copyWith(busyPlatform: () => null));
     } on Object catch (error) {
       if (isClosed) return;
+      final failure = AppFailure.from(error);
       emit(
         state.copyWith(
           busyPlatform: () => null,
-          actionFailure: () => AppFailure.from(error),
+          // The creator closed the sign-in page: nothing to show.
+          actionFailure: () => failure is CanceledFailure ? null : failure,
         ),
       );
     }

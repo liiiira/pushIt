@@ -198,13 +198,25 @@ class ComposerCubit extends Cubit<ComposerState>
   void scheduleChosen(ScheduleChoice choice) =>
       emit(state.copyWith(draft: state.draft.copyWith(schedule: () => choice)));
 
-  /// Reconnects [platform]'s account from D8 (after the C5 prompt).
+  /// Reconnects [platform]'s account from D8 (after the C5 prompt). Closing
+  /// the sign-in page is not a failure.
   Future<void> reconnectTapped(PlatformId platform) async {
     final account = state.accounts
         .where((a) => a.platform == platform)
         .firstOrNull;
-    if (account != null) await _accounts.reconnect(account.id);
+    if (account == null) return;
+    try {
+      await _accounts.reconnect(account.id);
+    } on Object catch (error) {
+      final failure = AppFailure.from(error);
+      if (isClosed || failure is CanceledFailure) return;
+      emit(state.copyWith(reconnectFailure: () => failure));
+    }
   }
+
+  /// The view showed [ComposerState.reconnectFailure].
+  void reconnectFailureShown() =>
+      emit(state.copyWith(reconnectFailure: () => null));
 
   /// Schedules the post (D8 → D13).
   Future<void> scheduleTapped() async {
