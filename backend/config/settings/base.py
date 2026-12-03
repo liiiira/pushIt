@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "pushit.billing",
     "pushit.activity",
     "pushit.media",
+    "pushit.posts",
 ]
 
 AUTH_USER_MODEL = "users.User"
@@ -170,5 +171,9 @@ CELERY_BEAT_SCHEDULE = {
     "media-forget-unfinished-uploads": {
         "task": "pushit.media.tasks.forget_unfinished_uploads",
         "schedule": dt.timedelta(hours=1),
+    },
+    "posts-delete-unused-videos": {
+        "task": "pushit.posts.tasks.delete_unused_videos",
+        "schedule": dt.timedelta(days=1),
     },
 }
