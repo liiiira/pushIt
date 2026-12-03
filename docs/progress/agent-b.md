@@ -191,3 +191,8 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-12-03 · #129 · Fix for #118: D8 reports a failed reconnect once (`ComposerState.reconnectFailure`), and a closed sign-in page (`CanceledFailure`) shows nothing on D8 and F4; F4 does not retry after it.
 
 2026-12-03 · #132 · B3, part 1 (#95): `posts/rules.py`, the server twins of the platform check, the schedule check, rescheduling and the post status, run on the shared cases.
+
+2026-12-03 · #134 · B2 (#95): `media`, the five upload endpoints, `ffprobe`, the hourly cleanup and the deletion of stored files · Decisions:
+- A part's signed link takes exactly that part's length. moto does not verify signatures: to check on R2 (Phase 3).
+- `DELETE` after `complete` keeps the video, since a post may use it.
+- `complete` can be repeated, also after a crash between joining the parts and saving the video.
