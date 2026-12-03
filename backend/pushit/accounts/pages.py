@@ -1,0 +1,47 @@
+"""Browser pages of the OAuth round trip; the browser has no API token, so the
+attempt in the cache says whose connection it is."""
+
+from typing import ClassVar
+
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.shortcuts import render
+from django.views.decorators.http import require_GET, require_http_methods
+
+from pushit.accounts import connect as accounts
+from pushit.accounts import oauth
+from pushit.core.choices import Platform
+
+
+class AppRedirect(HttpResponseRedirect):
+    """A redirect back into the app (pushit://)."""
+
+    allowed_schemes: ClassVar[list[str]] = ["pushit"]
+
+
+@require_http_methods(["GET", "POST"])
+def sandbox_consent(request: HttpRequest) -> HttpResponse:
+    """The sandbox's stand-in for a platform's consent screen."""
+    state = request.GET.get("state") or request.POST.get("state", "")
+    attempt = oauth.peek(state)
+    if attempt is None:
+        return render(request, "accounts/link_invalid.html", status=400)
+    if request.method == "GET":
+        context = {"platform": Platform(attempt.platform).label, "state": state}
+        return render(request, "accounts/sandbox_consent.html", context)
+    if request.POST.get("answer") == "approve":
+        return HttpResponseRedirect(accounts.platform_authorization_url(state))
+    return HttpResponseRedirect(
+        f"{attempt.redirect_uri}?error=access_denied&state={state}"
+    )
+
+
+@require_GET
+def oauth_callback(request: HttpRequest, platform: str) -> HttpResponse:
+    return AppRedirect(
+        accounts.complete(
+            platform=platform,
+            state=request.GET.get("state", ""),
+            code=request.GET.get("code"),
+            error=request.GET.get("error"),
+        )
+    )

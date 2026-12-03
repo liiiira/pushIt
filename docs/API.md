@@ -85,13 +85,32 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 
 ### 4.2 Connected accounts (A, `AccountsRepository`)
 
-| Method and path | Body or result | Notes |
-|---|---|---|
-| `GET accounts` | → list of `{id, platform, handle, label, account_type, mode, health, sign_in_expires_at}` | |
-| `POST accounts/connect` | `{platform, mode}` → `{authorization_url}` (automatic) or the account (assisted) | `limit_reached` at the plan's account limit (expired accounts count), or for X on Free. In v1, an already connected platform is reconnected. |
-| `GET oauth/<platform>/callback` | Web | Stores the tokens, then redirects to the app's deep link |
-| `POST accounts/{id}/reconnect` | → `{authorization_url}` | |
-| `DELETE accounts/{id}` | — | Revokes the platform token |
+| Method and path | Body or result | Notes | Example |
+|---|---|---|---|
+| `GET accounts` | → `200` list of `{id, platform, handle, label, account_type, mode, health, sign_in_expires_at}` | In connection order. Never the tokens (spec R7). | `accounts_list` |
+| `POST accounts/connect` | `{platform, mode}` → `200 {authorization_url}` (automatic) or `201` the account (assisted) | Checks below. In v1 a platform has one account: connecting it again replaces it. | `accounts_connect`, `accounts_connect_assisted` |
+| `POST accounts/{id}/reconnect` | → `200 {authorization_url}` | An assisted account has no sign-in to renew → `validation`. | `accounts_connect` |
+| `DELETE accounts/{id}` | → `204` | Revokes the tokens after the delete; a platform outage never blocks it. | — |
+
+Another user's account is `not_found`.
+
+**`connect` checks, in this order.** A request that can never work is refused before any plan rule, so the app never offers an upgrade for it.
+1. `automatic` on a platform that is assisted only for now (`publish_method`, `docs/api/cases/capabilities.json`) → `validation`, field `mode`.
+2. A platform that needs a paid plan (X) on Free → `limit_reached`.
+3. The plan's account limit, counting the user's accounts on *other* platforms, expired ones included → `limit_reached`.
+
+**Assisted.** The account is added without signing in: `handle` is `""` and `label` is the platform's name. Replacing an automatic account revokes its tokens.
+
+**The browser round trip (automatic connect and reconnect).**
+1. The app opens `authorization_url` in the browser. On the sandbox it is a consent page with Approve and Deny.
+2. The platform sends the browser to `GET oauth/<platform>/callback`, which redirects back into the app:
+   - `pushit://oauth?account_id=<id>`: connected. The app fetches `GET accounts`.
+   - `pushit://oauth?error=<code>`, where the code is:
+     - `denied`: the creator refused
+     - `expired`: more than 10 minutes, or the link was already used
+     - `rejected`: the platform refused the sign-in
+     - `limit`: the account limit was reached in the meantime; the server checks again at the callback
+3. The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT_BASE_URL/oauth/<platform>/callback`). Each attempt works once.
 
 `health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). An `expired` account fails its automatic targets with `signInExpired`.
 

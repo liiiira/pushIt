@@ -4,6 +4,86 @@ info:
   version: '1'
   description: Generated from the code; the contract is docs/API.md.
 paths:
+  /api/v1/accounts:
+    get:
+      operationId: accounts_list
+      tags:
+      - accounts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+          description: ''
+  /api/v1/accounts/{account_id}:
+    delete:
+      operationId: accounts_destroy
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - accounts
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/accounts/{account_id}/reconnect:
+    post:
+      operationId: accounts_reconnect_create
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - accounts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizationUrl'
+          description: ''
+  /api/v1/accounts/connect:
+    post:
+      operationId: accounts_connect_create
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizationUrl'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
   /api/v1/auth/google:
     post:
       operationId: auth_google_create
@@ -193,6 +273,58 @@ paths:
           description: No response body
 components:
   schemas:
+    Account:
+      type: object
+      description: docs/api/examples/accounts_list.json. Never the tokens (spec R7).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        handle:
+          type: string
+          maxLength: 255
+        label:
+          type: string
+          maxLength: 255
+        account_type:
+          type: string
+          maxLength: 32
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        health:
+          allOf:
+          - $ref: '#/components/schemas/HealthEnum'
+          readOnly: true
+        sign_in_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - health
+      - id
+      - mode
+      - platform
+    AuthorizationUrl:
+      type: object
+      properties:
+        authorization_url:
+          type: string
+          format: uri
+      required:
+      - authorization_url
+    ConnectRequest:
+      type: object
+      properties:
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+      required:
+      - mode
+      - platform
     GoogleSignInRequest:
       type: object
       properties:
@@ -212,6 +344,24 @@ components:
           type: string
       required:
       - status
+    HealthEnum:
+      enum:
+      - connected
+      - expiringSoon
+      - expired
+      type: string
+      description: |-
+        * `connected` - Connected
+        * `expiringSoon` - Expiring Soon
+        * `expired` - Expired
+    ModeEnum:
+      enum:
+      - automatic
+      - assisted
+      type: string
+      description: |-
+        * `automatic` - Automatic
+        * `assisted` - Assisted
     PasswordResetRequest:
       type: object
       properties:
@@ -226,6 +376,26 @@ components:
         time_zone:
           type: string
           minLength: 1
+    PlatformEnum:
+      enum:
+      - youtube
+      - instagram
+      - tiktok
+      - facebook
+      - threads
+      - linkedin
+      - bluesky
+      - x
+      type: string
+      description: |-
+        * `youtube` - Youtube
+        * `instagram` - Instagram
+        * `tiktok` - Tiktok
+        * `facebook` - Facebook
+        * `threads` - Threads
+        * `linkedin` - Linkedin
+        * `bluesky` - Bluesky
+        * `x` - X
     RefreshRequest:
       type: object
       properties:
