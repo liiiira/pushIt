@@ -55,7 +55,8 @@ const Set<String> _signedOutOnly = {
 ///   sign-in.
 /// - Signed in: anything but the onboarding and the signed-out auth
 ///   screens, which lead home, or to verify email while the email is not
-///   verified. Verify email stays reachable while signed in.
+///   verified. Verify email leads home once the email is verified (the
+///   API verifies it from the emailed link).
 String? appRedirect(String location, AppAccess access) {
   if (location == RoutePaths.root) return RoutePaths.splash;
   if (_devRoutes.contains(location)) return null;
@@ -75,6 +76,9 @@ String? appRedirect(String location, AppAccess access) {
     return access.isEmailVerified ? RoutePaths.home : RoutePaths.verifyEmail;
   }
   if (isOnboarding) return RoutePaths.home;
+  if (location == RoutePaths.verifyEmail && access.isEmailVerified) {
+    return RoutePaths.home;
+  }
   return null;
 }
 
