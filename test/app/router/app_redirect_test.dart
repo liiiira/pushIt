@@ -109,10 +109,13 @@ void main() {
         RoutePaths.compose,
         RoutePaths.libraryPostFor('p1'),
         RoutePaths.settings,
-        RoutePaths.verifyEmail,
       ]) {
         expect(appRedirect(path, signedIn), isNull, reason: path);
       }
+    });
+
+    test('is sent home from verify email once the email is verified', () {
+      expect(appRedirect(RoutePaths.verifyEmail, signedIn), RoutePaths.home);
     });
 
     test('is sent home from sign-in, register, reset and onboarding', () {

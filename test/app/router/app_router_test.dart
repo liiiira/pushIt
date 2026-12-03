@@ -24,6 +24,11 @@ const _launching = AppAccess.unknown(isOnboarded: true);
 const _newUser = AppAccess(isOnboarded: false, isSignedIn: false);
 const _signedOut = AppAccess(isOnboarded: true, isSignedIn: false);
 const _signedIn = AppAccess(isOnboarded: true, isSignedIn: true);
+const _unverified = AppAccess(
+  isOnboarded: true,
+  isSignedIn: true,
+  isEmailVerified: false,
+);
 
 /// Offline until the test calls [goOnline].
 final class _Connectivity implements ConnectivityRepository {
@@ -140,7 +145,6 @@ void main() {
   testWidgets('serves every app screen when signed in', (tester) async {
     final router = await _pumpRouter(tester, access: ValueNotifier(_signedIn));
     final screens = <String, String>{
-      RoutePaths.verifyEmail: 'A7',
       RoutePaths.home: 'B1',
       RoutePaths.activity: 'B3',
       RoutePaths.accounts: 'C1',
@@ -179,6 +183,31 @@ void main() {
     router.go(RoutePaths.devComponents);
     await tester.pumpAndSettle();
     expect(find.byType(ComponentsPage), findsOneWidget);
+  });
+
+  testWidgets('serves verify email while the email is not verified', (
+    tester,
+  ) async {
+    final router = await _pumpRouter(
+      tester,
+      access: ValueNotifier(_unverified),
+    );
+
+    await _expectScreen(tester, router, RoutePaths.verifyEmail, 'A7');
+  });
+
+  testWidgets('leaves verify email for home once the email is verified', (
+    tester,
+  ) async {
+    final access = ValueNotifier(_unverified);
+    final router = await _pumpRouter(tester, access: access);
+    router.go(RoutePaths.verifyEmail);
+    await tester.pumpAndSettle();
+
+    access.value = _signedIn;
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.path, RoutePaths.home);
   });
 
   testWidgets('applies the redirects', (tester) async {
