@@ -34,9 +34,12 @@ class PostsView(APIView):
         query.is_valid(raise_exception=True)
         # Before reading: a change made meanwhile is in the next answer too.
         as_of = timezone.now()
-        posts = list(selectors.posts_of(request.user))
-        changed = selectors.changed_since(posts, query.validated_data["updated_since"])
-        answer = {"ids": [post.pk for post in posts], "posts": changed, "as_of": as_of}
+        since = query.validated_data["updated_since"]
+        answer = {
+            "ids": selectors.posts_of(request.user).values_list("pk", flat=True),
+            "posts": selectors.changed_since(request.user, since),
+            "as_of": as_of,
+        }
         return Response(PostListSerializer(answer).data)
 
     @extend_schema(

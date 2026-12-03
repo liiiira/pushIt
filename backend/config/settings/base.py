@@ -111,6 +111,7 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {"PlatformEnum": "pushit.core.choices.Platform"},
 }
 
 # OAuth client ids whose Google ID tokens we accept (web, and Android if used as

@@ -20,10 +20,10 @@ def posts_of(user: User) -> QuerySet[Post]:
     )
 
 
-def changed_since(posts: list[Post], since: dt.datetime | None) -> list[Post]:
-    if since is None:
-        return posts
-    return [post for post in posts if post.updated_at >= since - _LOOK_BACK]
+def changed_since(user: User, since: dt.datetime | None) -> QuerySet[Post]:
+    """All of them without since."""
+    posts = posts_of(user)
+    return posts if since is None else posts.filter(updated_at__gte=since - _LOOK_BACK)
 
 
 def get_post(user: User, post_id: uuid.UUID) -> Post:

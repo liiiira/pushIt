@@ -6,12 +6,14 @@ from typing import Any
 import pytest
 import time_machine
 from django.db import connection
+from django.db.models import Exists
 from rest_framework.test import APIClient
 
 from pushit.billing.models import MonthlyUsage, Subscription
 from pushit.billing.services import usage_of
 from pushit.core.choices import Platform
 from pushit.media.models import VideoAsset
+from pushit.posts import services
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.tasks import delete_unused_videos
 from tests.contract import assert_shape
@@ -273,7 +275,8 @@ class TestList:
         for _ in range(5):
             save(client, draft_of(video, platforms=["youtube", "x"]))
 
-        with django_assert_num_queries(2):
+        # The ids, the changed posts with their videos, and their targets.
+        with django_assert_num_queries(3):
             client.get("/api/v1/posts")
 
     def test_disconnecting_an_account_changes_its_posts(
@@ -548,6 +551,18 @@ class TestUnusedVideos:
         left = set(VideoAsset.objects.values_list("pk", flat=True))
         assert left == {video.pk, recent.pk}
         assert unused.pk not in left
+
+    def test_a_video_taken_during_the_cleanup_stays(
+        self, client, video, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        save(client, draft_of(video))
+        VideoAsset.objects.update(created_at=NOW - dt.timedelta(days=8))
+        # As if the post was saved just after the search: the search misses it.
+        monkeypatch.setattr(services, "Exists", lambda _: Exists(Post.objects.none()))
+
+        delete_unused_videos()
+
+        assert VideoAsset.objects.filter(pk=video.pk).exists()
 
     def test_deleting_the_user_deletes_posts_and_videos(
         self, client, user, video, youtube
