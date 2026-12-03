@@ -174,6 +174,7 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
   - The Developer menu offers no scenarios.
   - Until B7, only sign-in is remote. Accounts, posts and the rest run on empty fakes (`lib/app/remote_dependencies.dart`), and each slice replaces its fake as it lands.
 - **A phone over USB:** run `adb reverse tcp:8000 tcp:8000` and use `API_BASE_URL=http://localhost:8000`.
+- **Connecting an account** (OAuth) needs the device's browser to reach the server too. On the emulator, `localhost` in Chrome is the emulator itself. So run `adb reverse tcp:8000 tcp:8000` there as well, keep `OAUTH_REDIRECT_BASE_URL=http://localhost:8000`, and use `API_BASE_URL=http://localhost:8000`.
 - **Plain HTTP** is allowed only in debug builds, and only to `10.0.2.2` and `localhost` (`android/app/src/debug/res/xml/network_security_config.xml`). Release builds need HTTPS.
 - **Emails** (verification, password reset) are printed in the `runserver` terminal; open their links in a browser.
 

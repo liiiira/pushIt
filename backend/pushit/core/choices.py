@@ -6,14 +6,14 @@ from django.db import models
 class Platform(models.TextChoices):
     """lib/domain/enums/platform_id.dart, in the same order."""
 
-    YOUTUBE = "youtube"
-    INSTAGRAM = "instagram"
-    TIKTOK = "tiktok"
-    FACEBOOK = "facebook"
-    THREADS = "threads"
-    LINKEDIN = "linkedin"
-    BLUESKY = "bluesky"
-    X = "x"
+    YOUTUBE = "youtube", "YouTube"
+    INSTAGRAM = "instagram", "Instagram"
+    TIKTOK = "tiktok", "TikTok"
+    FACEBOOK = "facebook", "Facebook"
+    THREADS = "threads", "Threads"
+    LINKEDIN = "linkedin", "LinkedIn"
+    BLUESKY = "bluesky", "Bluesky"
+    X = "x", "X"
 
 
 class AccountMode(models.TextChoices):
