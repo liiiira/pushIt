@@ -65,11 +65,21 @@ def remind_to_reconnect() -> None:
     ending = ConnectedAccount.objects.filter(
         mode=AccountMode.AUTOMATIC,
         sign_in_expires_at__lte=timezone.now() + EXPIRING_SOON_WITHIN,
-    ).select_related("user")
-    for account in ending:
-        if account.reminded_expiry == account.sign_in_expires_at:
-            continue
+    ).values_list("pk", flat=True)
+    for account_id in list(ending):
         with transaction.atomic():
+            # Read again under the lock: two runs that overlap (a slow run, a
+            # second scheduler) must not both remind about one sign-in.
+            account = (
+                ConnectedAccount.objects.select_for_update(
+                    skip_locked=True, of=("self",)
+                )
+                .select_related("user")
+                .filter(pk=account_id)
+                .first()
+            )
+            if account is None or account.reminded_expiry == account.sign_in_expires_at:
+                continue
             record(
                 account.user, ActivityKind.RECONNECT_NEEDED, platform=account.platform
             )
