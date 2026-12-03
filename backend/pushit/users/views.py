@@ -9,9 +9,9 @@ from pushit.users import services
 from pushit.users.serializers import (
     GoogleSignInSerializer,
     PasswordResetSerializer,
-    RefreshSerializer,
     RegisterSerializer,
     SignInSerializer,
+    SignOutSerializer,
     TokensSerializer,
     UpdateMeSerializer,
     UserSerializer,
@@ -63,11 +63,11 @@ class SignOutView(APIView):
     authentication_classes = ()
     permission_classes = (AllowAny,)
 
-    @extend_schema(request=RefreshSerializer, responses={204: None})
+    @extend_schema(request=SignOutSerializer, responses={204: None})
     def post(self, request: Request) -> Response:
-        data = RefreshSerializer(data=request.data)
+        data = SignOutSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        services.sign_out(data.validated_data["refresh"])
+        services.sign_out(**data.validated_data)
         return Response(status=204)
 
 

@@ -149,6 +149,10 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - `GET activity` filters the last 30 days itself. The daily beat task `forget_old_activity` deletes older items, so the table stays small.
 - Notification preferences default to on, except the weekly plan. Push (slice A6) reads them; the activity list ignores them.
 - Feedback is stored for the team: read-only in the admin, 10 messages an hour per creator.
+- **Push:**
+  - `notify` checks the creator's preference for the kind, then queues `send_push` with one data-only message for each of their devices. Callers run it after the commit.
+  - `PUSH_SENDER` names the sender. `LogSender` logs each push, without the token, until Firebase Cloud Messaging is set up (Phase 3).
+  - A device token belongs to whoever registered it last. Signing out with it (the `users` signal `signed_out`) removes the device.
 
 **Sandbox platforms**
 - Until a platform's real adapter exists, and in tests and local runs, a sandbox adapter stands in for it:

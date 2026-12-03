@@ -51,3 +51,7 @@ class FeedbackSerializer(serializers.Serializer):
     device_details = serializers.CharField(
         allow_null=True, allow_blank=True, required=False, default=None
     )
+
+
+class DeviceSerializer(serializers.Serializer):
+    fcm_token = serializers.CharField(max_length=512)

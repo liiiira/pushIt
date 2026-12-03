@@ -1,12 +1,12 @@
 """Sign-up, sign-in and the account itself (spec F1)."""
 
-import contextlib
 import datetime as dt
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.cache import cache
 from django.db import transaction
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.token_blacklist.models import (
     BlacklistedToken,
     OutstandingToken,
@@ -16,7 +16,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from pushit.core.errors import ValidationFailed
 from pushit.users import emails, google
 from pushit.users.models import User
-from pushit.users.signals import email_verified, user_joined
+from pushit.users.signals import email_verified, signed_out, user_joined
 
 MIN_PASSWORD_LENGTH = 8  # the app's validatePassword
 # One reset email per address per minute, so nobody can flood an inbox.
@@ -135,10 +135,17 @@ def tokens_for(user: User) -> dict[str, str]:
     return {"access": str(refresh.access_token), "refresh": str(refresh)}
 
 
-def sign_out(refresh: str) -> None:
-    """Ends the refresh token. An invalid one is fine: the app clears its tokens."""
-    with contextlib.suppress(TokenError):
-        RefreshToken(refresh).blacklist()
+def sign_out(refresh: str, fcm_token: str = "") -> None:
+    """Ends the refresh token, and its owner's pushes on this device. An
+    invalid token is fine: the app clears its tokens anyway."""
+    try:
+        token = RefreshToken(refresh)
+    except TokenError:
+        return
+    token.blacklist()
+    user = User.objects.filter(pk=token.get(api_settings.USER_ID_CLAIM)).first()
+    if user is not None:
+        signed_out.send(sender=User, user=user, fcm_token=fcm_token)
 
 
 def update_me(user: User, *, time_zone: str | None = None) -> User:

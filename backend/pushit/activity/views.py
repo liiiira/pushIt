@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from pushit.activity import services
 from pushit.activity.serializers import (
     ActivityItemSerializer,
+    DeviceSerializer,
     FeedbackSerializer,
     NotificationPreferencesSerializer,
 )
@@ -45,4 +46,13 @@ class FeedbackView(APIView):
         data = FeedbackSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         services.send_feedback(request.user, **data.validated_data)
+        return Response(status=204)
+
+
+class DevicesView(APIView):
+    @extend_schema(request=DeviceSerializer, responses={204: None})
+    def post(self, request: Request) -> Response:
+        data = DeviceSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.register_device(request.user, data.validated_data["fcm_token"])
         return Response(status=204)

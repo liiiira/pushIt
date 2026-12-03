@@ -188,7 +188,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RefreshRequest'
+              $ref: '#/components/schemas/SignOutRequest'
         required: true
       security:
       - {}
@@ -266,6 +266,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/Subscription'
           description: ''
+  /api/v1/devices:
+    post:
+      operationId: devices_create
+      tags:
+      - devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/feedback:
     post:
       operationId: feedback_create
@@ -525,6 +541,15 @@ components:
       required:
       - mode
       - platform
+    DeviceRequest:
+      type: object
+      properties:
+        fcm_token:
+          type: string
+          minLength: 1
+          maxLength: 512
+      required:
+      - fcm_token
     FeedbackRequest:
       type: object
       description: 'Shapes only: the rules and their codes are in services.send_feedback.'
@@ -747,14 +772,6 @@ components:
       - code
       - joined_count
       - months_earned
-    RefreshRequest:
-      type: object
-      properties:
-        refresh:
-          type: string
-          minLength: 1
-      required:
-      - refresh
     RegisterRequest:
       type: object
       properties:
@@ -793,6 +810,18 @@ components:
       required:
       - email
       - password
+    SignOutRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+        fcm_token:
+          type: string
+          default: ''
+          maxLength: 512
+      required:
+      - refresh
     Subscription:
       type: object
       description: docs/api/examples/billing_subscription.json.
