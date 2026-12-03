@@ -110,7 +110,8 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - `ApiClient` (dio): base URL, bearer token, one refresh on a 401, the error envelope mapped to `AppFailure` (`docs/API.md` §2)
 - the token store (secure storage)
 - JSON helpers: UTC to local times, milliseconds to `Duration`, enums by name
-- `RefreshBus`: app foreground, push and polling signals
+- `RefreshBus`: app foreground and push signals. A repository that waits for the server (a post being published, a deletion running) polls on its own timer.
+- a refresh refused by the server ends the session (`ApiClient.sessionEnded`); `watchUser` then emits `null`
 
 **Repositories**
 - `lib/data/remote/<name>_repository.dart` (`RemoteXRepository`), each owned like its feature (`docs/PLAN.md`).
