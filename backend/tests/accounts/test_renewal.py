@@ -1,5 +1,5 @@
 import datetime as dt
-import logging
+from typing import Any
 
 import pytest
 import time_machine
@@ -10,10 +10,12 @@ from pushit.accounts.renewal import RENEW_AHEAD, fresh_credentials_for
 from pushit.accounts.services import AccountHealth, health_of
 from pushit.accounts.tasks import keep_sign_ins_fresh
 from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.activity.services import register_device
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import ValidationFailed
 from pushit.platforms.adapter import Credentials
 from pushit.platforms.sandbox import SandboxAdapter
+from tests.activity.recording_sender import RecordingSender
 from tests.users.factories import UserFactory
 
 NOW = dt.datetime(2026, 11, 12, 14, 48, tzinfo=dt.UTC)
@@ -173,14 +175,14 @@ class TestFreshCredentials:
 
 class TestReminders:
     def test_reminds_once_about_a_sign_in_that_cannot_be_renewed(
-        self, caplog: pytest.LogCaptureFixture, django_capture_on_commit_callbacks
+        self, settings: Any, django_capture_on_commit_callbacks
     ) -> None:
+        settings.PUSH_SENDER = "tests.activity.recording_sender.RecordingSender"
+        RecordingSender.sent.clear()
         soon = account(refresh_token=None, sign_in_expires_at=SOON)
+        register_device(soon.user, "phone")
 
-        with (
-            caplog.at_level(logging.INFO, logger="pushit.activity"),
-            django_capture_on_commit_callbacks(execute=True),
-        ):
+        with django_capture_on_commit_callbacks(execute=True):
             run()
             run()
 
@@ -190,9 +192,9 @@ class TestReminders:
             ActivityKind.RECONNECT_NEEDED,
             Platform.YOUTUBE,
         )
-        assert (
-            len([r for r in caplog.records if r.getMessage().startswith("push")]) == 1
-        )
+        assert RecordingSender.sent == [
+            ("phone", {"kind": "reconnectNeeded", "platform": "youtube"})
+        ]
 
     def test_an_expired_sign_in_is_reminded(self) -> None:
         account(refresh_token=None, sign_in_expires_at=NOW - dt.timedelta(days=1))

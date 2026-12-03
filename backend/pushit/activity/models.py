@@ -94,3 +94,19 @@ class Feedback(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.kind}: {self.message[:40]}"
+
+
+class Device(BaseModel):
+    """A phone that gets the creator's pushes (docs/API.md §4.4, Push).
+
+    The token belongs to the device: whoever registers it last gets its
+    pushes.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="devices"
+    )
+    fcm_token = models.CharField(max_length=512, unique=True)
+
+    def __str__(self) -> str:
+        return f"{self.user_id}:…{self.fcm_token[-6:]}"

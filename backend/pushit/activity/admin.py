@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.http import HttpRequest
 
-from pushit.activity.models import ActivityItem, Feedback
+from pushit.activity.models import ActivityItem, Device, Feedback
 
 
 @admin.register(ActivityItem)
@@ -27,3 +27,11 @@ class FeedbackAdmin(admin.ModelAdmin):
         self, request: HttpRequest, obj: Feedback | None = None
     ) -> bool:
         return False
+
+
+@admin.register(Device)
+class DeviceAdmin(admin.ModelAdmin):
+    list_display = ("user", "created_at", "updated_at")
+    search_fields = ("user__email",)
+    # The token reaches the creator's phone; it is not shown.
+    exclude = ("fcm_token",)

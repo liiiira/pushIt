@@ -138,6 +138,10 @@ S3_BUCKET = env.str("S3_BUCKET", default="pushit-videos")
 
 # Accepts "sandbox-" purchase tokens without Google Play (docs/API.md §4.3).
 # Off unless set; production refuses to start with it on.
+# The push sender class (pushit/activity/push.py). The log sender until
+# Firebase Cloud Messaging is set up (Phase 3).
+PUSH_SENDER = env.str("PUSH_SENDER", default="pushit.activity.push.LogSender")
+
 BILLING_SANDBOX = env.bool("BILLING_SANDBOX", default=False)
 
 CELERY_BROKER_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")

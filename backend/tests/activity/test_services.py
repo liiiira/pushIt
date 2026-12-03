@@ -1,12 +1,11 @@
 import datetime as dt
-import logging
 import uuid
 
 import pytest
 import time_machine
 
 from pushit.activity.models import ActivityItem, ActivityKind
-from pushit.activity.services import notify, record
+from pushit.activity.services import record
 from pushit.core.choices import Platform
 from tests.dart_enums import dart_enum_names
 from tests.users.factories import UserFactory
@@ -59,14 +58,3 @@ def test_items_are_deleted_with_their_user() -> None:
     user.delete()
 
     assert ActivityItem.objects.count() == 0
-
-
-@pytest.mark.django_db
-def test_notify_logs_until_push_exists(caplog: pytest.LogCaptureFixture) -> None:
-    user = UserFactory()
-
-    with caplog.at_level(logging.INFO, logger="pushit.activity"):
-        notify(user, ActivityKind.ASSISTED_REMINDER, platform=Platform.INSTAGRAM)
-
-    assert "assistedReminder" in caplog.text
-    assert str(user.id) in caplog.text

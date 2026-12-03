@@ -28,6 +28,11 @@ class RefreshSerializer(serializers.Serializer):
     refresh = serializers.CharField()
 
 
+class SignOutSerializer(RefreshSerializer):
+    # This device's push token: it stops getting the creator's pushes.
+    fcm_token = serializers.CharField(max_length=512, allow_blank=True, default="")
+
+
 class TokensSerializer(serializers.Serializer):
     """docs/api/examples/auth_tokens.json"""
 

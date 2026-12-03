@@ -75,7 +75,7 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 | `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation` |
 | `POST auth/token/refresh` | `{refresh}` → `{access, refresh}` | Rotates: the used refresh token then answers `401`. Access tokens last 15 minutes, refresh tokens 30 days. |
 | `POST auth/google` | `{id_token, time_zone, referral_code?}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password and is signed out everywhere. Otherwise → `validation`. `referral_code` counts only when this sign-in creates the account (§4.3). |
-| `POST auth/sign-out` | `{refresh}` → `204` | No access token needed: the refresh token is the credential (refreshing first would rotate it). Blacklists it; an invalid one is ignored. |
+| `POST auth/sign-out` | `{refresh, fcm_token?}` → `204` | No access token needed: the refresh token is the credential (refreshing first would rotate it). Blacklists it; an invalid one is ignored. With `fcm_token`, the refresh token's owner stops getting pushes on this device (§4.4, Push). |
 | `POST auth/verification/resend` | — → `204` | Sends nothing once verified. Again within 60 s → `429 throttled`; the app waits 60 s too. |
 | `POST auth/password-reset` | `{email}` → `204` | Always `204`, whether or not the email exists. At most one email per address per minute. |
 | `GET me` | → user `{id, name, email, is_email_verified}` | |
@@ -169,7 +169,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 | `GET activity` | → list of `{id, kind, occurred_at, post_id, post_title, platform, platform_count}`, newest first | `activity_list` |
 | `GET settings/notifications`, `PUT settings/notifications` | `{published, failed, reconnect_reminders, assisted, weekly_plan}` → `200` the preferences | `settings_notifications` |
 | `POST feedback` | `{kind, message, device_details}` → `204` | — |
-| `POST devices` | `{fcm_token}` registers this device for push (slice A6) | — |
+| `POST devices` | `{fcm_token}` → `204`, see Push | — |
 
 **Activity**
 - The list holds the last 30 days, counted back from now. A daily task deletes older items.
@@ -197,6 +197,27 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 - **`device_details`:** null when the creator turns the switch off. Otherwise a line of at most 500 characters (more is `too_long`), such as `pushIt 0.1.0 · android AE3A.240806.036` (app version, system build).
 - **Limits:** 10 messages an hour per creator; more is `429 throttled`.
 - The team reads feedback in the admin; nobody can edit it there.
+
+**Push** (slice A6)
+- **`POST devices {fcm_token}` → `204`.** Registers this device for the signed-in creator, and is sent again when the token changes.
+  - A token belongs to the device. If another creator registered it, it moves to this one, with no error, so the previous creator's pushes stop reaching this phone.
+- **Signing out:** `POST auth/sign-out` also takes this device's `fcm_token` and removes the device, so a signed-out phone gets no pushes.
+- **Messages are data-only, high priority.** The app writes the text from its own l10n and shows it with `flutter_local_notifications`, as it does G1. A message carries the activity item it announces:
+  - `kind`, `post_id`, `post_title`, `platform`, `platform_count`
+  - FCM data values are strings; a null field is left out.
+  - Nothing names the creator.
+- **The server sends a push** for an activity item when the creator's preference for its kind allows it (table above), to each of their devices.
+- **The app,** on any push, refreshes its data (`RefreshBus`, `pushed`). A tap opens:
+
+  | Kind | Opens |
+  |---|---|
+  | `published`, `failed`, `assistedConfirmed` | the post, `/library/<post_id>` |
+  | `reconnectNeeded` | Accounts, `/accounts` |
+  | `assistedReminder` | G2, `/assisted/<post_id>/<platform>` |
+
+- **Not in v1:**
+  - The weekly plan push. The switch is stored, but nothing sends it.
+  - Real delivery, which waits for a Firebase project (Phase 3). Until then the server's sender writes each push to the log.
 
 ### 4.5 Media (B, `MediaRepository`)
 

@@ -10,6 +10,7 @@ from django.utils import timezone
 from pushit.activity.models import (
     ActivityItem,
     ActivityKind,
+    Device,
     Feedback,
     NotificationPreferences,
 )
@@ -42,24 +43,54 @@ def record(
     )
 
 
+# The preference each push follows (docs/API.md §4.4).
+_PREFERENCE_OF = {
+    ActivityKind.PUBLISHED: "published",
+    ActivityKind.FAILED: "failed",
+    ActivityKind.RECONNECT_NEEDED: "reconnect_reminders",
+    ActivityKind.ASSISTED_REMINDER: "assisted",
+    ActivityKind.ASSISTED_CONFIRMED: "assisted",
+}
+
+
 def notify(
     user: User,
     kind: ActivityKind,
     *,
     post_id: uuid.UUID | None = None,
+    post_title: str = "",
     platform: str = "",
+    platform_count: int | None = None,
 ) -> None:
-    """Sends the user a push for this event, if their preferences allow it.
+    """Pushes the activity item to each of the user's devices, if their
+    preference for its kind allows it. Call it after the commit."""
+    if not getattr(preferences_of(user), _PREFERENCE_OF[kind]):
+        return
+    tokens = list(user.devices.values_list("fcm_token", flat=True))
+    if not tokens:
+        return
+    fields = {
+        "kind": kind.value,
+        "post_id": post_id,
+        "post_title": post_title,
+        "platform": platform,
+        "platform_count": platform_count,
+    }
+    data = {key: str(value) for key, value in fields.items() if value not in (None, "")}
+    # Imported here: tasks imports this module.
+    from pushit.activity.tasks import send_push  # noqa: PLC0415
 
-    Logs only until push notifications exist (slice A6); callers need not change.
-    """
-    logger.info(
-        "push %s to user %s (post %s, platform %s)",
-        kind.value,
-        user.id,
-        post_id,
-        platform or "-",
-    )
+    send_push.delay(tokens, data)
+
+
+def register_device(user: User, fcm_token: str) -> None:
+    """The device's pushes go to [user] from now on, whoever had it before."""
+    Device.objects.update_or_create(fcm_token=fcm_token, defaults={"user": user})
+
+
+def forget_device(user: User, fcm_token: str) -> None:
+    """[user] signed out on this device: it gets none of their pushes."""
+    Device.objects.filter(user=user, fcm_token=fcm_token).delete()
 
 
 def recent_activity(user: User) -> QuerySet[ActivityItem]:
