@@ -388,12 +388,12 @@ components:
       - x
       type: string
       description: |-
-        * `youtube` - Youtube
+        * `youtube` - YouTube
         * `instagram` - Instagram
-        * `tiktok` - Tiktok
+        * `tiktok` - TikTok
         * `facebook` - Facebook
         * `threads` - Threads
-        * `linkedin` - Linkedin
+        * `linkedin` - LinkedIn
         * `bluesky` - Bluesky
         * `x` - X
     RefreshRequest:
