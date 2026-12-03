@@ -112,6 +112,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - JSON helpers: UTC to local times, milliseconds to `Duration`, enums by name
 - `RefreshBus`: app foreground and push signals. A repository that waits for the server (a post being published, a deletion running) polls on its own timer.
 - a refresh refused by the server ends the session (`ApiClient.sessionEnded`); `watchUser` then emits `null`
+- `RemoteCache<T>`: the cache behind a simple `watch…` stream. Watchers that start together share one fetch. A refresh after a change starts a new fetch, and an older answer never overwrites a newer one. It is emptied when another user signs in.
 
 **Repositories**
 - `lib/data/remote/<name>_repository.dart` (`RemoteXRepository`), each owned like its feature (`docs/PLAN.md`).
@@ -122,6 +123,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - `ConnectivityRepository`
 - the device gallery
 - Google sign-in, Play Billing and the OAuth browser round trip. Each runs inside its repository method, then hands its token or code to the API.
+- Closing the OAuth browser throws `CanceledFailure`. Cubits treat it as no failure: they stop and show nothing.
 
 ## Navigation
 

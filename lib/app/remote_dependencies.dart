@@ -5,10 +5,12 @@ import 'package:pushit/data/remote/device_time_zone.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
 import 'package:pushit/data/remote/http/session_store.dart';
+import 'package:pushit/data/remote/remote_accounts_repository.dart';
 import 'package:pushit/data/remote/remote_auth_repository.dart';
 
-/// The app on the API, until B7 adds `Dependencies.remote`: sign-in is real,
-/// everything else still runs on empty fakes ([Scenario.firstUse]).
+/// The app on the API, until B7 adds `Dependencies.remote`: sign-in and
+/// connected accounts are real, everything else still runs on empty fakes
+/// ([Scenario.firstUse]).
 ///
 /// Each remote repository replaces its fake here as its slice lands; B7
 /// moves the composition into `Dependencies.remote` and this file goes.
@@ -21,15 +23,20 @@ Dependencies remoteDependencies({
   final store = session ?? SecureSessionStore();
   final api = ApiClient(baseUrl: apiBaseUrl, session: store);
   final fakes = Dependencies.fake(scenario: Scenario.firstUse, clock: clock);
+  final auth = RemoteAuthRepository(
+    api: api,
+    session: store,
+    refreshBus: refreshBus,
+    timeZone: deviceTimeZone,
+  );
   return Dependencies(
     clock: clock,
-    auth: RemoteAuthRepository(
+    auth: auth,
+    accounts: RemoteAccountsRepository(
       api: api,
-      session: store,
       refreshBus: refreshBus,
-      timeZone: deviceTimeZone,
+      users: auth.watchUser(),
     ),
-    accounts: fakes.accounts,
     media: fakes.media,
     posts: fakes.posts,
     captionSuggestions: fakes.captionSuggestions,

@@ -17,3 +17,8 @@ List<Map<String, Object?>> caseList(Map<String, Object?> cases, String key) =>
 Map<String, Object?> contractExample(String fileName) =>
     jsonDecode(File('docs/api/examples/$fileName').readAsStringSync())
         as Map<String, Object?>;
+
+/// Reads a response example that is a list of JSON objects.
+List<Map<String, Object?>> contractExampleList(String fileName) => (jsonDecode(
+  File('docs/api/examples/$fileName').readAsStringSync(),
+) as List<Object?>).cast<Map<String, Object?>>();
