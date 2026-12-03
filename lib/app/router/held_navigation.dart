@@ -19,7 +19,9 @@ import 'package:pushit/app/router/route_paths.dart';
 /// - Only an app screen is held, never the splash, onboarding or an auth
 ///   screen.
 /// - The replay is a push on top of where the redirects lead (home), so
-///   closing the screen goes back there.
+///   closing the screen goes back there, as when Home opens it. A tab's
+///   own root is gone to instead: pushed, it would show over Home while
+///   the bottom bar still highlights Home.
 final class HeldNavigation {
   new(this._access);
 
@@ -35,6 +37,13 @@ final class HeldNavigation {
     RoutePaths.register,
     RoutePaths.resetPassword,
     RoutePaths.verifyEmail,
+  };
+
+  static const Set<String> _tabRoots = {
+    RoutePaths.home,
+    RoutePaths.calendar,
+    RoutePaths.library,
+    RoutePaths.accounts,
   };
 
   /// The router's top-level redirect: [appRedirect], remembering a new
@@ -63,7 +72,12 @@ final class HeldNavigation {
     if (_isBlocked(held.uri.path)) return;
     _held = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(router.push<Object?>(held.uri.toString(), extra: held.extra));
+      final location = held.uri.toString();
+      if (_tabRoots.contains(held.uri.path)) {
+        router.go(location, extra: held.extra);
+      } else {
+        unawaited(router.push<Object?>(location, extra: held.extra));
+      }
     });
   }
 
