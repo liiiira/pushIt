@@ -6,26 +6,12 @@ import pytest
 
 from pushit.core.errors import ValidationFailed
 from pushit.media.probe import probe
-
-
-def ffmpeg(*arguments: str) -> None:
-    subprocess.run(  # noqa: S603
-        ["ffmpeg", "-v", "error", "-y", *arguments],  # noqa: S607
-        check=True,
-        timeout=60,
-    )
+from tests.media.clips import ffmpeg, make_clip
 
 
 @pytest.fixture
 def clip(tmp_path: Path) -> Path:
-    """Two seconds of 320x180 video with sound."""
-    path = tmp_path / "clip.mp4"
-    ffmpeg(
-        *("-f", "lavfi", "-i", "testsrc=size=320x180:rate=10:duration=2"),
-        *("-f", "lavfi", "-i", "sine=duration=2"),
-        *("-c:v", "mpeg4", "-c:a", "aac", str(path)),
-    )
-    return path
+    return make_clip(tmp_path / "clip.mp4")
 
 
 def test_reads_the_duration_and_the_size(clip: Path) -> None:

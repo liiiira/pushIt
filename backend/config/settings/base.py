@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "pushit.accounts",
     "pushit.billing",
     "pushit.activity",
+    "pushit.media",
 ]
 
 AUTH_USER_MODEL = "users.User"
@@ -164,6 +165,10 @@ CELERY_BEAT_SCHEDULE = {
     },
     "accounts-keep-sign-ins-fresh": {
         "task": "pushit.accounts.tasks.keep_sign_ins_fresh",
+        "schedule": dt.timedelta(hours=1),
+    },
+    "media-forget-unfinished-uploads": {
+        "task": "pushit.media.tasks.forget_unfinished_uploads",
         "schedule": dt.timedelta(hours=1),
     },
 }

@@ -436,6 +436,111 @@ paths:
               schema:
                 $ref: '#/components/schemas/Subscription'
           description: ''
+  /api/v1/uploads:
+    post:
+      operationId: uploads_create
+      tags:
+      - uploads
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Upload'
+          description: ''
+  /api/v1/uploads/{upload_id}:
+    get:
+      operationId: uploads_retrieve
+      parameters:
+      - in: path
+        name: upload_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - uploads
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadProgress'
+          description: ''
+    delete:
+      operationId: uploads_destroy
+      parameters:
+      - in: path
+        name: upload_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - uploads
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/uploads/{upload_id}/complete:
+    post:
+      operationId: uploads_complete_create
+      parameters:
+      - in: path
+        name: upload_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - uploads
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoAsset'
+          description: ''
+  /api/v1/uploads/{upload_id}/parts:
+    post:
+      operationId: uploads_parts_create
+      parameters:
+      - in: path
+        name: upload_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - uploads
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartNumbersRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartUrls'
+          description: ''
   /api/v1/usage:
     get:
       operationId: usage_retrieve
@@ -672,6 +777,40 @@ components:
           maxLength: 128
       required:
       - result
+    PartNumbersRequest:
+      type: object
+      properties:
+        numbers:
+          type: array
+          items:
+            type: integer
+      required:
+      - numbers
+    PartUrl:
+      type: object
+      properties:
+        number:
+          type: integer
+        url:
+          type: string
+          format: uri
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - expires_at
+      - number
+      - url
+    PartUrls:
+      type: object
+      description: docs/api/examples/uploads_parts.json.
+      properties:
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartUrl'
+      required:
+      - parts
     PasswordResetRequest:
       type: object
       properties:
@@ -822,6 +961,28 @@ components:
           maxLength: 512
       required:
       - refresh
+    StartUploadRequest:
+      type: object
+      properties:
+        file_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        size_bytes:
+          type: integer
+      required:
+      - file_name
+      - size_bytes
+    StoredPart:
+      type: object
+      properties:
+        number:
+          type: integer
+        size_bytes:
+          type: integer
+      required:
+      - number
+      - size_bytes
     Subscription:
       type: object
       description: docs/api/examples/billing_subscription.json.
@@ -884,6 +1045,48 @@ components:
       - access
       - refresh
       - user
+    Upload:
+      type: object
+      description: docs/api/examples/uploads_create.json.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        part_size_bytes:
+          type: integer
+          readOnly: true
+        part_count:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - part_count
+      - part_size_bytes
+    UploadProgress:
+      type: object
+      description: docs/api/examples/uploads_get.json.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        part_size_bytes:
+          type: integer
+          readOnly: true
+        part_count:
+          type: integer
+          readOnly: true
+        stored_parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoredPart'
+          readOnly: true
+      required:
+      - id
+      - part_count
+      - part_size_bytes
+      - stored_parts
     Usage:
       type: object
       description: docs/api/examples/billing_usage.json.
@@ -920,6 +1123,41 @@ components:
       - email
       - id
       - name
+    VideoAsset:
+      type: object
+      description: docs/api/examples/uploads_complete.json.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file_name:
+          type: string
+          maxLength: 255
+        duration_ms:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        size_bytes:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        width:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        height:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - duration_ms
+      - file_name
+      - height
+      - id
+      - size_bytes
+      - width
   securitySchemes:
     jwtAuth:
       type: http

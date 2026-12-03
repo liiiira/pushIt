@@ -1,0 +1,67 @@
+from rest_framework import serializers
+
+from pushit.media.models import Upload, VideoAsset
+from pushit.media.services import PART_SIZE_BYTES, part_count, stored_parts
+
+
+class StartUploadSerializer(serializers.Serializer):
+    file_name = serializers.CharField(max_length=255)
+    size_bytes = serializers.IntegerField()
+
+
+class PartNumbersSerializer(serializers.Serializer):
+    numbers = serializers.ListField(child=serializers.IntegerField())
+
+
+class UploadSerializer(serializers.ModelSerializer):
+    """docs/api/examples/uploads_create.json."""
+
+    part_size_bytes = serializers.SerializerMethodField()
+    part_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Upload
+        fields = ("id", "part_size_bytes", "part_count")
+
+    def get_part_size_bytes(self, upload: Upload) -> int:
+        return PART_SIZE_BYTES
+
+    def get_part_count(self, upload: Upload) -> int:
+        return part_count(upload)
+
+
+class StoredPartSerializer(serializers.Serializer):
+    number = serializers.IntegerField()
+    size_bytes = serializers.IntegerField()
+
+
+class UploadProgressSerializer(UploadSerializer):
+    """docs/api/examples/uploads_get.json."""
+
+    stored_parts = serializers.SerializerMethodField()
+
+    class Meta(UploadSerializer.Meta):
+        fields = (*UploadSerializer.Meta.fields, "stored_parts")
+
+    def get_stored_parts(self, upload: Upload) -> StoredPartSerializer(many=True):
+        return StoredPartSerializer(stored_parts(upload), many=True).data
+
+
+class PartUrlSerializer(serializers.Serializer):
+    number = serializers.IntegerField()
+    url = serializers.URLField()
+    expires_at = serializers.DateTimeField()
+
+
+class PartUrlsSerializer(serializers.Serializer):
+    """docs/api/examples/uploads_parts.json."""
+
+    parts = PartUrlSerializer(many=True)
+
+
+class VideoAssetSerializer(serializers.ModelSerializer):
+    """docs/api/examples/uploads_complete.json."""
+
+    class Meta:
+        model = VideoAsset
+        fields = ("id", "file_name", "duration_ms", "size_bytes", "width", "height")
