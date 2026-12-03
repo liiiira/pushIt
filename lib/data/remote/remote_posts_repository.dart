@@ -1,0 +1,367 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/failures.dart';
+import 'package:pushit/data/remote/http/api_client.dart';
+import 'package:pushit/data/remote/http/json.dart';
+import 'package:pushit/data/remote/http/refresh_bus.dart';
+import 'package:pushit/data/remote/post_json.dart';
+import 'package:pushit/domain/domain.dart';
+
+/// Posts and drafts over the API (docs/API.md §4.6), kept in memory.
+///
+/// The cache refreshes on the first listen, after each change and on
+/// [RefreshBus] signals, and polls while a post is being published. It is
+/// emptied when another user signs in.
+final class RemotePostsRepository implements PostsRepository {
+  new({
+    required this._api,
+    required this._clock,
+    required RefreshBus refreshBus,
+    required Stream<User?> users,
+  }) {
+    _subscriptions.addAll([
+      refreshBus.signals.listen((_) => _refreshIfWatched()),
+      users.listen(_userChanged),
+    ]);
+  }
+
+  /// How often the app asks again while the server is working on a post.
+  static const Duration pollInterval = Duration(seconds: 3);
+
+  final ApiClient _api;
+  final Clock _clock;
+  final List<StreamSubscription<Object?>> _subscriptions = [];
+  final StreamController<List<Post>> _changes = StreamController.broadcast();
+
+  List<Post>? _posts;
+  String? _asOf;
+  String? _userId;
+
+  // Counts the changes made here, so an answer older than one is ignored.
+  int _revision = 0;
+  Future<void>? _loading;
+  Timer? _poll;
+
+  // The key of each schedule request whose answer was lost: trying the same
+  // draft again must not create a second post.
+  final Map<(PostDraft, String?), String> _scheduleKeys = {};
+
+  Future<void> dispose() async {
+    _poll?.cancel();
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    unawaited(_changes.close());
+  }
+
+  @override
+  Stream<List<Post>> watchPosts() => Stream.multi((controller) {
+    final posts = _posts;
+    if (posts != null) controller.add(posts);
+    final changes = _changes.stream.listen(
+      controller.add,
+      onError: controller.addError,
+    );
+    controller.onCancel = () {
+      unawaited(changes.cancel());
+      if (!_changes.hasListener) _poll?.cancel();
+    };
+    unawaited(_refresh());
+  });
+
+  @override
+  Stream<Post> watchPost(String id) => watchPosts()
+      .map(
+        (posts) =>
+            posts.where((p) => p.id == id).firstOrNull ??
+            (throw const NotFoundFailure()),
+      )
+      .distinct();
+
+  @override
+  Future<Post> saveDraft(PostDraft draft, {String? draftId}) async {
+    final body = draftToJson(draft);
+    return _keep(
+      draftId == null
+          ? await _api.post('drafts', body: body)
+          : await _api.put('drafts/$draftId', body: body),
+    );
+  }
+
+  @override
+  Future<void> discardDraft(String id) async {
+    await _api.delete('drafts/$id');
+    _drop(id);
+  }
+
+  @override
+  Future<Post> schedule(PostDraft draft, {String? draftId}) async {
+    final attempt = (draft, draftId);
+    final key = _scheduleKeys.putIfAbsent(attempt, _newKey);
+    final Object? body;
+    try {
+      body = await _api.post(
+        'posts',
+        body: {'draft': draftToJson(draft), 'draft_id': ?draftId},
+        headers: {'Idempotency-Key': key},
+      );
+    } on NetworkFailure {
+      rethrow;
+    } on UnknownFailure {
+      rethrow;
+    } on AppFailure {
+      // The server refused it: nothing was created.
+      _scheduleKeys.remove(attempt);
+      rethrow;
+    }
+    _scheduleKeys.remove(attempt);
+    if (draftId != null) _posts = _without(draftId);
+    return _keep(body);
+  }
+
+  @override
+  Future<Post> reschedule(String postId, ScheduleChoice choice) async => _keep(
+    await _api.put('posts/$postId/schedule', body: scheduleToJson(choice)),
+  );
+
+  @override
+  Future<void> cancel(String postId) async {
+    await _api.post('posts/$postId/cancel');
+    _drop(postId);
+  }
+
+  @override
+  Future<Post> retry(String postId, PlatformId platform) async =>
+      _keep(await _api.post('${_targetPath(postId, platform)}/retry'));
+
+  @override
+  Future<List<EditResult>> editEverywhere(
+    String postId, {
+    String? title,
+    String? caption,
+  }) async {
+    final body = await _api.post(
+      'posts/$postId/edit',
+      body: {'title': ?title, 'caption': ?caption},
+    );
+    _changed();
+    return List.unmodifiable(decodeList(body, editResultFromJson));
+  }
+
+  @override
+  Future<void> confirmAssisted(String postId, PlatformId platform) async {
+    await _api.post('${_targetPath(postId, platform)}/confirm');
+    _changed();
+  }
+
+  @override
+  Future<void> snoozeAssisted(
+    String postId,
+    PlatformId platform,
+    Duration delay,
+  ) async {
+    await _api.post(
+      '${_targetPath(postId, platform)}/snooze',
+      body: {'delay_ms': delay.inMilliseconds},
+    );
+    _changed();
+  }
+
+  /// Starts the deletion, then polls it until no step is pending or waiting
+  /// for the creator. A lost connection only delays the next poll.
+  @override
+  Stream<List<DeletionStep>> deleteEverywhere(String postId) {
+    final path = 'posts/$postId/deletion';
+    Timer? next;
+    var isCancelled = false;
+    late final StreamController<List<DeletionStep>> controller;
+
+    Future<void> ask(Future<Object?> Function() request) async {
+      void askAgain() => next = Timer(
+        pollInterval,
+        () => unawaited(ask(() => _api.get(path))),
+      );
+
+      try {
+        final steps = decodeList(await request(), deletionStepFromJson);
+        if (isCancelled) return;
+        controller.add(List.unmodifiable(steps));
+        if (steps.any(_isUnsettled)) return askAgain();
+      } on NetworkFailure catch (error) {
+        if (isCancelled) return;
+        // `next` is set once the deletion has started.
+        if (next != null) return askAgain();
+        controller.addError(error);
+      } on AppFailure catch (error) {
+        if (isCancelled) return;
+        controller.addError(error);
+      }
+      _changed();
+      unawaited(controller.close());
+    }
+
+    controller = StreamController(
+      onListen: () => unawaited(ask(() => _api.post(path))),
+      onCancel: () {
+        isCancelled = true;
+        next?.cancel();
+        _changed();
+      },
+    );
+    return controller.stream;
+  }
+
+  static bool _isUnsettled(DeletionStep step) => switch (step.outcome) {
+    DeletionOutcome.pending || DeletionOutcome.awaitingUser => true,
+    DeletionOutcome.removed || DeletionOutcome.failed => false,
+  };
+
+  static String _targetPath(String postId, PlatformId platform) =>
+      'posts/$postId/targets/${platform.name}';
+
+  static String _newKey() {
+    final random = Random.secure();
+    return [
+      for (var i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
+  }
+
+  void _userChanged(User? user) {
+    if (user?.id == _userId) return;
+    _userId = user?.id;
+    _posts = null;
+    _asOf = null;
+    _scheduleKeys.clear();
+    _revision++;
+    _poll?.cancel();
+    if (user != null) _refreshIfWatched();
+  }
+
+  /// Puts the post of an answer in the cache, then asks for the rest.
+  Post _keep(Object? body) {
+    final post = decodeObject(body, postFromJson);
+    final others = _without(post.id);
+    if (others != null) {
+      _posts = List.unmodifiable(
+        <Post>[...others, post]
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+      );
+      _changes.add(_posts!);
+    }
+    _changed();
+    return post;
+  }
+
+  void _drop(String id) {
+    final others = _without(id);
+    if (others != null) {
+      _posts = others;
+      _changes.add(others);
+    }
+    _changed();
+  }
+
+  List<Post>? _without(String id) {
+    final posts = _posts;
+    return posts == null
+        ? null
+        : List.unmodifiable(posts.where((p) => p.id != id));
+  }
+
+  void _changed() {
+    _revision++;
+    _refreshIfWatched();
+  }
+
+  void _refreshIfWatched() {
+    if (_changes.hasListener) unawaited(_refresh());
+  }
+
+  Future<void> _refresh() =>
+      _loading ??= _load().whenComplete(() => _loading = null);
+
+  /// Never throws: a failure reaches the listeners only while there is
+  /// nothing to show.
+  Future<void> _load() async {
+    while (true) {
+      final revision = _revision;
+      try {
+        final since = _asOf;
+        final body = await _api.get(
+          'posts',
+          query: since == null ? null : {'updated_since': since},
+        );
+        if (revision != _revision) continue;
+        if (!_merge(decodeObject(body, _pageFromJson), isFull: since == null)) {
+          _asOf = null;
+          continue;
+        }
+      } on AppFailure catch (error) {
+        if (revision != _revision) continue;
+        if (_posts == null && !_changes.isClosed) _changes.addError(error);
+      }
+      _planPoll();
+      return;
+    }
+  }
+
+  /// Returns whether every id is known; if not, everything is asked again.
+  bool _merge(_Page page, {required bool isFull}) {
+    final known = {
+      if (!isFull)
+        for (final post in _posts ?? const <Post>[]) post.id: post,
+      for (final post in page.posts) post.id: post,
+    };
+    if (!page.ids.every(known.containsKey)) {
+      if (isFull) {
+        throw const UnknownFailure(FormatException('A listed post is missing'));
+      }
+      return false;
+    }
+    _asOf = page.asOf;
+    final posts = _posts = List.unmodifiable([
+      for (final id in page.ids) known[id]!,
+    ]);
+    if (!_changes.isClosed) _changes.add(posts);
+    return true;
+  }
+
+  static _Page _pageFromJson(JsonMap json) => (
+    ids: [
+      for (final id in json['ids']! as List<Object?>)
+        if (id is String) id else throw const FormatException('Bad id'),
+    ],
+    posts: json.objects('posts').map(postFromJson).toList(),
+    asOf: json.string('as_of'),
+  );
+
+  /// Asks again soon while the server works on a post, and otherwise when
+  /// the next one is due.
+  void _planPoll() {
+    _poll?.cancel();
+    if (!_changes.hasListener) return;
+    final now = _clock.now();
+    Duration? wait;
+    for (final target in [
+      for (final post in _posts ?? const <Post>[])
+        if (!post.isDraft) ...post.targets,
+    ]) {
+      final untilDue = switch (target) {
+        PostTarget(status: TargetStatus.uploading || TargetStatus.processing) =>
+          Duration.zero,
+        PostTarget(status: TargetStatus.scheduled, :final scheduledAt?) =>
+          scheduledAt.difference(now),
+        _ => null,
+      };
+      if (untilDue == null) continue;
+      final next = untilDue < pollInterval ? pollInterval : untilDue;
+      if (wait == null || next < wait) wait = next;
+    }
+    if (wait != null) _poll = Timer(wait, _refreshIfWatched);
+  }
+}
+
+typedef _Page = ({List<String> ids, List<Post> posts, String asOf});
