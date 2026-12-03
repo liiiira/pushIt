@@ -303,3 +303,9 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-12-03 · #104 · feat(be-activity): `ActivityItem`, `record` and `notify` (logs until A6) · Decision: `post_id` and `post_title` are copied, not a foreign key, since activity sits below posts and a line outlives its post.
 2026-12-03 · #105 · feat(be-accounts): `credentials_for` and `health_of` · Decision: "expiring soon" is within 7 days, owned by the server (API.md §4.2). B's #106 moves `Credentials` into `platforms` (agreed).
 2026-12-03 · #107 · build(deps): `djangorestframework-simplejwt` and `google-auth[requests]` for A1.
+2026-12-03 · #109 · feat(be-users): A1 backend (JWT with rotation and blacklist, register, sign-in, sign-out by refresh token, me, verification and reset emails with one-use links and cooldowns, Continue with Google) · Decisions:
+- An account whose email was never verified loses its password and its sessions when Google claims the address.
+- With no `GOOGLE_CLIENT_IDS` the endpoint refuses without asking Google; an empty audience would accept any app's token.
+- Rate limits live in a Redis cache shared by every worker.
+2026-12-03 · #112 · build(deps): `dio`, `flutter_secure_storage`, `flutter_timezone`. `google_sign_in` waits for Phase 3 (OAuth client ids), behind `GoogleIdTokenSource`.
+2026-12-03 · #113 · feat(remote): `ApiClient` (one refresh on a 401, shared by parallel requests, since the server rotates refresh tokens), `SessionStore`, JSON helpers, `RefreshBus`, `RemoteAuthRepository` (`watchUser` starts from the stored user and never errors).
