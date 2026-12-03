@@ -327,6 +327,20 @@ paths:
                 items:
                   $ref: '#/components/schemas/Plan'
           description: ''
+  /api/v1/referral:
+    get:
+      operationId: referral_retrieve
+      tags:
+      - referral
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Referral'
+          description: ''
   /api/v1/subscription:
     get:
       operationId: subscription_retrieve
@@ -418,6 +432,10 @@ components:
         time_zone:
           type: string
           minLength: 1
+        referral_code:
+          type: string
+          default: ''
+          maxLength: 32
       required:
       - id_token
       - time_zone
@@ -545,6 +563,20 @@ components:
       required:
       - product_id
       - purchase_token
+    Referral:
+      type: object
+      description: docs/api/examples/billing_referral.json.
+      properties:
+        code:
+          type: string
+        joined_count:
+          type: integer
+        months_earned:
+          type: integer
+      required:
+      - code
+      - joined_count
+      - months_earned
     RefreshRequest:
       type: object
       properties:
@@ -569,6 +601,10 @@ components:
         time_zone:
           type: string
           minLength: 1
+        referral_code:
+          type: string
+          default: ''
+          maxLength: 32
       required:
       - email
       - name

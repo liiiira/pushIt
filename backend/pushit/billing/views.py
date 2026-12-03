@@ -8,6 +8,7 @@ from pushit.billing.plans import ALL_PLANS
 from pushit.billing.serializers import (
     PlanSerializer,
     PurchaseSerializer,
+    ReferralSerializer,
     SubscriptionSerializer,
     UsageSerializer,
 )
@@ -39,3 +40,9 @@ class PurchasesView(APIView):
         data.is_valid(raise_exception=True)
         current = services.record_purchase(request.user, **data.validated_data)
         return Response(SubscriptionSerializer(current).data, status=201)
+
+
+class ReferralView(APIView):
+    @extend_schema(responses=ReferralSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(ReferralSerializer(services.referral_of(request.user)).data)

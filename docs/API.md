@@ -71,10 +71,10 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 
 | Method and path | Body or result | Notes |
 |---|---|---|
-| `POST auth/register` | `{name, email, password, time_zone}` → `201` tokens + user | Validation: empty name, invalid email, password under 8 characters, unknown IANA time zone, email taken (in any case). Sends the verification email. |
+| `POST auth/register` | `{name, email, password, time_zone, referral_code?}` → `201` tokens + user | Validation: empty name, invalid email, password under 8 characters, unknown IANA time zone, email taken (in any case). Sends the verification email. `referral_code`: see §4.3, Referral. |
 | `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation` |
 | `POST auth/token/refresh` | `{refresh}` → `{access, refresh}` | Rotates: the used refresh token then answers `401`. Access tokens last 15 minutes, refresh tokens 30 days. |
-| `POST auth/google` | `{id_token, time_zone}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password and is signed out everywhere. Otherwise → `validation`. |
+| `POST auth/google` | `{id_token, time_zone, referral_code?}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password and is signed out everywhere. Otherwise → `validation`. `referral_code` counts only when this sign-in creates the account (§4.3). |
 | `POST auth/sign-out` | `{refresh}` → `204` | No access token needed: the refresh token is the credential (refreshing first would rotate it). Blacklists it; an invalid one is ignored. |
 | `POST auth/verification/resend` | — → `204` | Sends nothing once verified. Again within 60 s → `429 throttled`; the app waits 60 s too. |
 | `POST auth/password-reset` | `{email}` → `204` | Always `204`, whether or not the email exists. At most one email per address per minute. |
@@ -124,10 +124,10 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 | Method and path | Body or result | Example |
 |---|---|---|
 | `GET plans` | → list of `{tier, monthly_price_usd, yearly_price_usd, account_limit, monthly_post_limit (null = unlimited), has_statistics, has_x, has_caption_variants}`, as in `docs/api/cases/plans.json` | — |
-| `GET subscription` | → `{plan, period, renews_on}`. `plan` is the plan object above. On Free, `period` and `renews_on` are null. | `billing_subscription` |
+| `GET subscription` | → `{plan, period, renews_on}`. `plan` is the plan object above. On Free, `period` and `renews_on` are null; during a referral credit, see Referral. | `billing_subscription` |
 | `GET usage` | → `{posts_this_month, connected_accounts, resets_on}` | `billing_usage` |
 | `POST billing/purchases` | `{product_id, purchase_token}` → `201` the subscription | `billing_subscription` |
-| `GET referral` | → `{code, joined_count, months_earned}` | — |
+| `GET referral` | → `{code, joined_count, months_earned}` | `billing_referral` |
 
 **Purchases**
 - A product id names a tier and a period (`docs/api/cases/products.json`). Any other id is `validation`, field `product_id`.
@@ -140,6 +140,23 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 **Usage**
 - `posts_this_month` counts the videos of the creator's month, in their time zone. `resets_on` is the first day of the next one.
 - `connected_accounts` counts every account, expired ones included, as the account limit does.
+
+**Referral** (H5: "When another creator signs up with it, you each get one month of Pro.")
+- **The code:** every creator has one, made the first time they open it: up to 4 letters of their name, then 4 characters without 0, O, 1 or I. For example, `LYES-4F2K`. Names without 2 Latin letters get `PUSH-…`.
+- **Joining:** `auth/register` takes an optional `referral_code`, and so does `auth/google` when it creates the account.
+  - Case and spaces don't matter.
+  - An unknown code is ignored and never blocks a sign-up.
+  - A creator can't use their own code, and joins with one code, set once.
+- **The credit:** when the new creator's email is verified, each of the two gets 30 days of Pro. The email can be verified by the link, or through Google; a first Google sign-in is verified at once.
+  - Each referral counts once.
+  - A credit extends any credit still running.
+  - The inviter's month is lost if they deleted their account; the new creator still gets theirs.
+- **During a credit:** `GET subscription` answers Pro with `period` null, and `renews_on` is the day the credit ends, when the creator is back on Free.
+  - A paid plan in force takes precedence, and the credit resumes when the paid plan lapses.
+  - A purchase never shortens a credit.
+- **Counts:** `joined_count` counts the creators who joined with the code and verified their email. Each earned the inviter one month, so `months_earned` is the same number in v1.
+- **No cap in v1** on the months a creator can earn. Email verification is the only gate.
+- **v1 deviation:** the app's sign-up screen (A6) has no code field, so the app sends none. Creators share the code by hand until an invite link exists (Play install referrer, Phase 3).
 
 **Not in v1:** `POST billing/rtdn`, Google Play's real-time notifications. It comes with real Play verification in Phase 3:
 - The Pub/Sub OIDC token is verified, and every message is refused while its audience is unset.
