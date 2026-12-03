@@ -151,11 +151,11 @@ void main() {
       );
     });
 
-    test('the device line names the app, the system and the locale', () {
+    test('the device line names the app and the system, nothing else', () {
       final line = deviceDetailsLine();
 
       expect(line, startsWith('pushIt 0.1.0 · '));
-      expect(line.split(' · '), hasLength(3));
+      expect(line.split(' · '), hasLength(2));
       expect(line.length, lessThanOrEqualTo(500));
     });
   });

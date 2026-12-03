@@ -28,12 +28,13 @@ final class RemoteFeedbackRepository implements FeedbackRepository {
   }
 }
 
-/// `pushIt 0.1.0 · android <version> · fr_DZ`: what the team needs to
-/// reproduce a problem, and nothing that names the creator.
+/// `pushIt 0.1.0 · android AE3A.240806.036`: the app version and the
+/// system build, which H6's switch promises ("Phone model and app
+/// version"); the model itself needs `device_info_plus` (Phase 3).
 String deviceDetailsLine() {
   final line =
       'pushIt $appVersion · ${Platform.operatingSystem} '
-      '${Platform.operatingSystemVersion} · ${Platform.localeName}';
+      '${Platform.operatingSystemVersion}';
   return line.length <= _maxDetails ? line : line.substring(0, _maxDetails);
 }
 

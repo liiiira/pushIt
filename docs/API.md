@@ -194,7 +194,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 **Feedback**
 - **`kind`:** `problem`, `idea` or `other`. Any other is `validation`, field `kind`, code `unknown`.
 - **`message`:** spaces around it are removed. Empty is `validation`, field `message`, code `required`. More than 5,000 characters is `too_long`.
-- **`device_details`:** null when the creator turns the switch off. Otherwise a line of at most 500 characters (more is `too_long`), such as `pushIt 0.1.0 · android 14 · fr_DZ`.
+- **`device_details`:** null when the creator turns the switch off. Otherwise a line of at most 500 characters (more is `too_long`), such as `pushIt 0.1.0 · android AE3A.240806.036` (app version, system build).
 - **Limits:** 10 messages an hour per creator; more is `429 throttled`.
 - The team reads feedback in the admin; nobody can edit it there.
 
