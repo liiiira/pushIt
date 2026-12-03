@@ -10,6 +10,8 @@ import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/data/remote/remote_accounts_repository.dart';
 import 'package:pushit/data/remote/remote_auth_repository.dart';
+import 'package:pushit/data/remote/remote_referral_repository.dart';
+import 'package:pushit/data/remote/remote_subscription_repository.dart';
 import 'package:pushit/domain/domain.dart';
 
 import '../helpers/helpers.dart';
@@ -114,6 +116,14 @@ void main() {
       expect(
         context.read<AccountsRepository>(),
         isA<RemoteAccountsRepository>(),
+      );
+      expect(
+        context.read<SubscriptionRepository>(),
+        isA<RemoteSubscriptionRepository>(),
+      );
+      expect(
+        context.read<ReferralRepository>(),
+        isA<RemoteReferralRepository>(),
       );
       expect(context.read<DevTools?>(), isNull);
     });

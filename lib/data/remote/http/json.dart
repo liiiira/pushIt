@@ -25,6 +25,15 @@ extension JsonRead on JsonMap {
     return value == null ? null : _parseTime(key, value);
   }
 
+  /// A calendar day, `YYYY-MM-DD`, as that day at local midnight: it names a
+  /// day in the creator's own time zone, not an instant.
+  DateTime date(String key) => _parseDate(key, string(key));
+
+  DateTime? dateOrNull(String key) {
+    final value = stringOrNull(key);
+    return value == null ? null : _parseDate(key, value);
+  }
+
   /// A `…_ms` integer as a [Duration].
   Duration milliseconds(String key) => Duration(milliseconds: integer(key));
 
@@ -52,6 +61,25 @@ extension JsonRead on JsonMap {
     final value = this[key];
     if (value == null || value is T) return value as T?;
     throw FormatException('Expected $T at "$key", got ${value.runtimeType}');
+  }
+
+  static final _day = RegExp(r'^(\d{4})-(\d\d)-(\d\d)$');
+
+  static DateTime _parseDate(String key, String value) {
+    final match = _day.firstMatch(value);
+    final day = match == null
+        ? null
+        : DateTime(
+            int.parse(match[1]!),
+            int.parse(match[2]!),
+            int.parse(match[3]!),
+          );
+    if (day == null ||
+        day.month != int.parse(match![2]!) ||
+        day.day != int.parse(match[3]!)) {
+      throw FormatException('Expected a day at "$key"');
+    }
+    return day;
   }
 
   static DateTime _parseTime(String key, String value) {
