@@ -161,6 +161,11 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - The job answers `GET` for 24 hours after; a daily beat task, `forget_finished_deletions`, removes older ones.
 - **Locks:** the post, then its targets, then the job, as publishing takes them. Nothing is locked while a platform is called.
 
+**Caption suggestions (spec F16, `captions/`)**
+- `POST captions/suggestions` gives one variant per asked platform, in Platform order, from templates (`captions/templates.py`). They are the twins of the app's `fixtureCaptionVariant`, so fake and API show the same variants.
+- Pro and Studio only (`has_caption_variants`); other plans get `limit_reached`.
+- A language model can replace `variant_for` later without changing the contract.
+
 **Accounts**
 - **Connecting.** An automatic account is connected by OAuth (`docs/API.md` §4.2):
   1. the API returns the platform's authorization URL
