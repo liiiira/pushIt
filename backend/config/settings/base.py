@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "pushit.activity",
     "pushit.media",
     "pushit.posts",
+    "pushit.publishing",
 ]
 
 AUTH_USER_MODEL = "users.User"
@@ -170,6 +171,10 @@ CELERY_TIMEZONE = "UTC"
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BEAT_SCHEDULE = {
+    "publishing-tick": {
+        "task": "pushit.publishing.tasks.tick",
+        "schedule": dt.timedelta(minutes=1),
+    },
     "core-back-up-database": {
         "task": "pushit.core.tasks.back_up_database",
         "schedule": crontab(hour=3, minute=0),

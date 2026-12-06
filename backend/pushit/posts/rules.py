@@ -124,5 +124,24 @@ def derive_post_status(
     return status
 
 
+def copy_for(copies: Iterable[Mapping], platform: Platform) -> Mapping | None:
+    """The post's override for this platform, as Post.copyFor in Dart."""
+    return next((c for c in copies if c.get("platform") == platform.value), None)
+
+
+def caption_for(caption: str, copies: Iterable[Mapping], platform: Platform) -> str:
+    """The text this platform gets: its override, or the shared caption."""
+    copy = copy_for(copies, platform)
+    return caption if copy is None else copy.get("text", caption)
+
+
+def title_of(caption: str, copies: Iterable[Mapping]) -> str:
+    """The name lists show, as Post.title in Dart: the YouTube title when set,
+    otherwise the first line of the caption. Creator data, not app text."""
+    youtube = copy_for(copies, Platform.YOUTUBE) or {}
+    title = (youtube.get("title") or "").strip()
+    return title or caption.split("\n", 1)[0].strip()
+
+
 def _ms(duration: dt.timedelta) -> int:
     return duration // dt.timedelta(milliseconds=1)

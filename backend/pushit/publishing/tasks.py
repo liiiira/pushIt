@@ -1,0 +1,31 @@
+import uuid
+
+from celery import shared_task
+
+from pushit.publishing import services
+
+
+@shared_task
+def tick() -> None:
+    """Every minute (beat). Each step commits before its tasks are queued,
+    so a worker never sees a target in its old state. Processing posts are
+    asked about first, so a platform gets at least a minute before the first
+    question."""
+    for target_id in services.processing_targets():
+        refresh_status.delay(str(target_id))
+    for target_id in services.stuck_uploads():
+        publish_target.delay(str(target_id))
+    for target_id in services.take_due_targets():
+        publish_target.delay(str(target_id))
+
+
+@shared_task
+def publish_target(target_id: str) -> None:
+    retry = services.publish(uuid.UUID(target_id))
+    if retry is not None:
+        publish_target.apply_async((target_id,), countdown=retry.after.total_seconds())
+
+
+@shared_task
+def refresh_status(target_id: str) -> None:
+    services.refresh_status(uuid.UUID(target_id))
