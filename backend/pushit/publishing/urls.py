@@ -1,7 +1,17 @@
 from django.urls import path
 
-from pushit.publishing.views import PublishingHealthView
+from pushit.publishing.views import (
+    PublishingHealthView,
+    TargetConfirmView,
+    TargetRetryView,
+    TargetSnoozeView,
+)
+
+_TARGET = "posts/<uuid:post_id>/targets/<str:platform>"
 
 urlpatterns = [
     path("health/publishing", PublishingHealthView.as_view(), name="health-publishing"),
+    path(f"{_TARGET}/retry", TargetRetryView.as_view(), name="target-retry"),
+    path(f"{_TARGET}/confirm", TargetConfirmView.as_view(), name="target-confirm"),
+    path(f"{_TARGET}/snooze", TargetSnoozeView.as_view(), name="target-snooze"),
 ]

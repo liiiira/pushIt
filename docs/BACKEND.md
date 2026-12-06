@@ -116,11 +116,15 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - Each failed target records a `failed` item with its platform.
   - A `published` item is recorded once nothing due is still on its way. Its `platform_count` counts the platforms published since the post's last `published` item, so a post with a time per platform gets one item per time.
   - Each item's push is sent after the commit.
-- `retry` requeues a failed target; it does not publish inline.
+- **Retry** requeues a failed target, `scheduled` now; the tick publishes it, nothing inline.
+  - Its earlier calls count as one attempt, so its first call asks `exists` before publishing, then it has 2 more.
+  - A target left without an account (disconnected) takes the platform's current account. With none, or an expired one, retry is refused.
 - **Assisted targets:**
   - At their time, they become `awaitingUser`, an `assistedReminder` activity item is recorded, and a push is sent.
   - The app's G1 listener reacts to the target's change in `watchPosts`.
-  - The creator confirms or snoozes the target.
+  - **Confirm:** the creator posted it, so it becomes `published`, with no link, and an `assistedConfirmed` item and push. A later `published` item doesn't count it again.
+  - **Snooze:** it goes back to `scheduled`, `delay_ms` from now, and reminds again then.
+- Retry, confirm and snooze lock the post, then the target. A draft, or a platform the post is not on, is `not_found`.
 - **Statistics** refresh every few hours in the first week, then daily (spec F12). A post deleted directly on the platform is marked `removed` at the next refresh (spec F8).
 
 **Upload (spec F3)**
