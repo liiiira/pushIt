@@ -17,12 +17,14 @@ from django.db import transaction
 from django.db.models import Max, Q, QuerySet
 from django.utils import timezone
 
+from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.renewal import fresh_credentials_for
+from pushit.accounts.services import AccountHealth, health_of
 from pushit.activity.models import ActivityItem, ActivityKind
 from pushit.activity.services import notify, record
 from pushit.core.alerts import alert_operators
 from pushit.core.choices import AccountMode, Platform
-from pushit.core.errors import ValidationFailed
+from pushit.core.errors import NotFound, ValidationFailed
 from pushit.media import storage
 from pushit.platforms.adapter import (
     Credentials,
@@ -37,6 +39,7 @@ from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import caption_for, copy_for, title_of
+from pushit.users.models import User
 
 # Publish calls per target. A network error past the last fails the target;
 # an upload taken up again past the last only asks the platform for the post.
@@ -185,6 +188,70 @@ def refresh_status(target_id: uuid.UUID) -> None:
     _finish(target_id, remote=remote)
 
 
+def retry(user: User, post_id: uuid.UUID, platform: str) -> None:
+    """A failed target goes back to scheduled, now. Its earlier calls count as
+    one attempt, so the first call asks the platform before publishing: a post
+    it already has is not published again."""
+    now = timezone.now()
+    with transaction.atomic():
+        post, target = _owned_target(user, post_id, platform)
+        if target.status != TargetStatus.FAILED:
+            raise _refused("status", "notFailed")
+        # A disconnected account left the target without one; a reconnected
+        # one is a new account.
+        account = (
+            target.account
+            or ConnectedAccount.objects.filter(
+                user=user, platform=target.platform
+            ).first()
+        )
+        if account is None or health_of(account, now) == AccountHealth.EXPIRED:
+            raise _refused("account", "expired")
+        target.account = account
+        target.status = TargetStatus.SCHEDULED
+        target.scheduled_at = now
+        target.failure_reason = ""
+        target.attempts = min(target.attempts, 1)
+        target.attempt_started_at = None
+        target.save(
+            update_fields=[
+                "account",
+                "status",
+                "scheduled_at",
+                "failure_reason",
+                "attempts",
+                "attempt_started_at",
+            ]
+        )
+        post.save(update_fields=["updated_at"])
+
+
+def confirm(user: User, post_id: uuid.UUID, platform: str) -> None:
+    """The creator posted it themselves (assisted): published, with no link,
+    and an assistedConfirmed item."""
+    with transaction.atomic():
+        post, target = _owned_target(user, post_id, platform)
+        if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
+            raise _refused("status", "notWaiting")
+        target.status = TargetStatus.PUBLISHED
+        target.published_at = timezone.now()
+        target.save(update_fields=["status", "published_at"])
+        post.save(update_fields=["updated_at"])
+        _tell(post, ActivityKind.ASSISTED_CONFIRMED, platform=target.platform)
+
+
+def snooze(user: User, post_id: uuid.UUID, platform: str, delay: dt.timedelta) -> None:
+    """Asks again later: the target is scheduled `delay` from now."""
+    with transaction.atomic():
+        post, target = _owned_target(user, post_id, platform)
+        if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
+            raise _refused("status", "notWaiting")
+        target.status = TargetStatus.SCHEDULED
+        target.scheduled_at = timezone.now() + delay
+        target.save(update_fields=["status", "scheduled_at"])
+        post.save(update_fields=["updated_at"])
+
+
 def late_targets() -> QuerySet[PostTarget]:
     """Not started, or never finishing, well after their time (spec R4).
     Assisted targets that reached awaitingUser wait for the creator: not late.
@@ -302,7 +369,8 @@ def _announce_if_done(post: Post, now: dt.datetime) -> None:
     last = ActivityItem.objects.filter(
         post_id=post.pk, kind=ActivityKind.PUBLISHED
     ).aggregate(last=Max("occurred_at"))["last"]
-    published = post.targets.filter(status=TargetStatus.PUBLISHED)
+    # Published by the platform: one the creator confirmed had its own item.
+    published = post.targets.filter(status=TargetStatus.PUBLISHED).exclude(remote_id="")
     if last is not None:
         published = published.filter(published_at__gt=last)
     count = published.count()
@@ -326,6 +394,32 @@ def _tell(
     }
     record(post.user, kind, **fields)
     transaction.on_commit(lambda: notify(post.user, kind, **fields))
+
+
+def _owned_target(
+    user: User, post_id: uuid.UUID, platform: str
+) -> tuple[Post, PostTarget]:
+    """Locked, post then target. A draft, or a platform the post is not on,
+    is not found."""
+    post = (
+        Post.objects.select_for_update(of=("self",))
+        .filter(user=user, pk=post_id, is_draft=False)
+        .select_related("user")
+        .first()
+    )
+    target = (
+        post.targets.select_for_update().filter(platform=platform).first()
+        if post is not None
+        else None
+    )
+    if target is None:
+        message = "No such post on this platform."
+        raise NotFound(message)
+    return post, target
+
+
+def _refused(field: str, code: str) -> ValidationFailed:
+    return ValidationFailed(f"{field}: {code}", fields={field: [code]})
 
 
 def _locked(target_id: uuid.UUID) -> tuple[Post, PostTarget] | None:

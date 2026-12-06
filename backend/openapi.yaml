@@ -569,6 +569,82 @@ paths:
               schema:
                 $ref: '#/components/schemas/Post'
           description: ''
+  /api/v1/posts/{post_id}/targets/{platform}/confirm:
+    post:
+      operationId: posts_targets_confirm_create
+      parameters:
+      - in: path
+        name: platform
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/posts/{post_id}/targets/{platform}/retry:
+    post:
+      operationId: posts_targets_retry_create
+      parameters:
+      - in: path
+        name: platform
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+          description: ''
+  /api/v1/posts/{post_id}/targets/{platform}/snooze:
+    post:
+      operationId: posts_targets_snooze_create
+      parameters:
+      - in: path
+        name: platform
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnoozeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/referral:
     get:
       operationId: referral_retrieve
@@ -1395,6 +1471,14 @@ components:
           maxLength: 512
       required:
       - refresh
+    SnoozeRequest:
+      type: object
+      properties:
+        delay_ms:
+          type: integer
+          minimum: 1
+      required:
+      - delay_ms
     StartUploadRequest:
       type: object
       properties:
