@@ -14,7 +14,7 @@ import uuid
 from dataclasses import dataclass
 
 from django.db import transaction
-from django.db.models import Max, Q, QuerySet
+from django.db.models import F, Max, Q, QuerySet
 from django.utils import timezone
 
 from pushit.accounts.models import ConnectedAccount
@@ -58,6 +58,12 @@ UPLOAD_LATE_AFTER = dt.timedelta(hours=1)
 PROCESSING_LATE_AFTER = dt.timedelta(hours=6)
 # Late targets one alert lists; it gives the count of all of them.
 ALERT_LISTS = 10
+# Statistics (spec F12): every few hours in the first week, then daily.
+STATS_FIRST_WEEK = dt.timedelta(days=7)
+STATS_EARLY_EVERY = dt.timedelta(hours=4)
+STATS_LATER_EVERY = dt.timedelta(days=1)
+# Targets one hourly run asks about; the rest wait an hour, oldest first.
+STATS_BATCH = 500
 
 
 @dataclass(frozen=True)
@@ -250,6 +256,80 @@ def snooze(user: User, post_id: uuid.UUID, platform: str, delay: dt.timedelta) -
         target.scheduled_at = timezone.now() + delay
         target.save(update_fields=["status", "scheduled_at"])
         post.save(update_fields=["updated_at"])
+
+
+def stats_due() -> list[uuid.UUID]:
+    """Targets a platform published whose numbers are due, never-asked and
+    oldest first. Left out, as they would never be refreshed and so come
+    first every hour: those the creator confirmed (no numbers to fetch), and
+    those without an account or whose sign-in has ended."""
+    now = timezone.now()
+    first_week = Q(published_at__gte=now - STATS_FIRST_WEEK)
+    due = (
+        Q(stats_refreshed_at__isnull=True)
+        | (first_week & Q(stats_refreshed_at__lte=now - STATS_EARLY_EVERY))
+        | (~first_week & Q(stats_refreshed_at__lte=now - STATS_LATER_EVERY))
+    )
+    return list(
+        PostTarget.objects.filter(
+            due,
+            Q(account__sign_in_expires_at__isnull=True)
+            | Q(account__sign_in_expires_at__gt=now),
+            status=TargetStatus.PUBLISHED,
+            account__isnull=False,
+        )
+        .exclude(remote_id="")
+        .order_by(F("stats_refreshed_at").asc(nulls_first=True))
+        .values_list("pk", flat=True)[:STATS_BATCH]
+    )
+
+
+def refresh_stats(target_id: uuid.UUID) -> None:
+    """Fetches a published target's numbers; one the platform no longer has
+    is marked removed (spec F8). A platform that cannot answer, or an account
+    whose sign-in has ended, is asked again next time."""
+    target = (
+        PostTarget.objects.filter(pk=target_id, status=TargetStatus.PUBLISHED)
+        .exclude(remote_id="")
+        .first()
+    )
+    if target is None:
+        return
+    credentials = _credentials(target)
+    if credentials is None:
+        return
+    adapter = adapter_for(Platform(target.platform))
+    try:
+        remote = adapter.status(credentials, target.remote_id)
+        numbers = (
+            None
+            if remote.status == RemoteStatus.REMOVED
+            else adapter.stats(credentials, target.remote_id)
+        )
+    except PlatformError:
+        return
+    with transaction.atomic():
+        locked = _locked(target_id)
+        if locked is None or locked[1].status != TargetStatus.PUBLISHED:
+            return
+        post, target = locked
+        if numbers is None:
+            target.status = TargetStatus.REMOVED
+            target.save(update_fields=["status"])
+            post.save(update_fields=["updated_at"])
+            return
+        counts = (numbers.views, numbers.likes, numbers.comments)
+        changed = target.stats_refreshed_at is None or counts != (
+            target.views,
+            target.likes,
+            target.comments,
+        )
+        target.views, target.likes, target.comments = counts
+        target.stats_refreshed_at = timezone.now()
+        target.save(update_fields=["views", "likes", "comments", "stats_refreshed_at"])
+        if changed:
+            # Only then does the app need the post again.
+            post.save(update_fields=["updated_at"])
 
 
 def late_targets() -> QuerySet[PostTarget]:
