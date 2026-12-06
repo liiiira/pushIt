@@ -8,6 +8,7 @@ import time_machine
 from rest_framework.test import APIClient
 
 from pushit.core.choices import Platform
+from pushit.core.storage import ensure_bucket
 from pushit.media.models import VideoAsset
 from pushit.platforms.adapter import Credentials, PublishRequest
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
@@ -29,6 +30,12 @@ NOW = dt.datetime(2026, 12, 6, 12, 0, tzinfo=dt.UTC)
 def _frozen():
     with time_machine.travel(NOW, tick=False):
         yield
+
+
+@pytest.fixture(autouse=True)
+def _bucket() -> None:
+    """Deleting a post deletes its video's file once committed."""
+    ensure_bucket()
 
 
 @pytest.fixture
