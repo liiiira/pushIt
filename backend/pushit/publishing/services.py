@@ -11,14 +11,12 @@ platform is called.
 
 import datetime as dt
 import uuid
-from dataclasses import dataclass
 
 from django.db import transaction
 from django.db.models import F, Max, Q, QuerySet
 from django.utils import timezone
 
 from pushit.accounts.models import ConnectedAccount
-from pushit.accounts.renewal import fresh_credentials_for
 from pushit.accounts.services import AccountHealth, health_of
 from pushit.activity.models import ActivityItem, ActivityKind
 from pushit.activity.services import notify, record
@@ -27,7 +25,6 @@ from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import NotFound, ValidationFailed
 from pushit.media import storage
 from pushit.platforms.adapter import (
-    Credentials,
     PlatformError,
     PublishRequest,
     RemotePost,
@@ -39,6 +36,8 @@ from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import caption_for, copy_for, title_of
+from pushit.publishing import deletion
+from pushit.publishing.calls import Retry, credentials_of
 from pushit.users.models import User
 
 # Publish calls per target. A network error past the last fails the target;
@@ -64,13 +63,6 @@ STATS_EARLY_EVERY = dt.timedelta(hours=4)
 STATS_LATER_EVERY = dt.timedelta(days=1)
 # Targets one hourly run asks about; the rest wait an hour, oldest first.
 STATS_BATCH = 500
-
-
-@dataclass(frozen=True)
-class Retry:
-    """Try the publish call again after this long."""
-
-    after: dt.timedelta
 
 
 def take_due_targets() -> list[uuid.UUID]:
@@ -148,7 +140,7 @@ def publish(target_id: uuid.UUID) -> Retry | None:
         target.save(update_fields=["attempts", "attempt_started_at"])
         attempts = target.attempts
         request = _request_for(post, target)
-    credentials = _credentials(target)
+    credentials = credentials_of(target)
     if credentials is None:
         _finish(target_id, failure=TargetFailureReason.SIGN_IN_EXPIRED)
         return None
@@ -179,7 +171,7 @@ def refresh_status(target_id: uuid.UUID) -> None:
     ).first()
     if target is None:
         return
-    credentials = _credentials(target)
+    credentials = credentials_of(target)
     if credentials is None:
         _finish(target_id, failure=TargetFailureReason.SIGN_IN_EXPIRED)
         return
@@ -237,6 +229,8 @@ def confirm(user: User, post_id: uuid.UUID, platform: str) -> None:
     and an assistedConfirmed item."""
     with transaction.atomic():
         post, target = _owned_target(user, post_id, platform)
+        if deletion.confirm_step(post, target):
+            return
         if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
             raise _refused("status", "notWaiting")
         target.status = TargetStatus.PUBLISHED
@@ -295,7 +289,7 @@ def refresh_stats(target_id: uuid.UUID) -> None:
     )
     if target is None:
         return
-    credentials = _credentials(target)
+    credentials = credentials_of(target)
     if credentials is None:
         return
     adapter = adapter_for(Platform(target.platform))
@@ -368,19 +362,6 @@ def alert_late_targets() -> None:
         "\n".join(lines),
         once_key=f"late:{late[0].pk}",
     )
-
-
-def _credentials(target: PostTarget) -> Credentials | None:
-    """None when the account is gone or its sign-in has ended."""
-    if target.account_id is None:
-        return None
-    try:
-        credentials = fresh_credentials_for(target.account_id)
-    except ValidationFailed:
-        return None
-    if credentials.expires_at is not None and credentials.expires_at <= timezone.now():
-        return None
-    return credentials
 
 
 def _finish(

@@ -142,11 +142,24 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Completion:** the server checks the size against the limit and probes the duration and dimensions with `ffprobe` over a signed GET. It then creates the `VideoAsset`.
 - **Cleanup:** sessions left unfinished for 24 hours are aborted. Videos are deleted 7 days after their last publish.
 
-**Delete everywhere**
-- A persisted `DeletionJob` holds one step per platform: method `automatic` or `assisted`, outcome `pending`, `removed`, `awaitingUser` or `failed`.
-- Automatic steps run in Celery. Assisted steps wait for the creator's confirmation.
-- Starting the job again retries the failed steps (F7's Retry).
-- When every step is `removed`, the post and its stored video are deleted.
+**Edit everywhere (spec F11, `publishing/editing.py`)**
+- The post is saved first, as the app's fake does: the shared caption, and the YouTube copy's title and text. A post not on YouTube keeps no title, and other copies keep their own text. Platforms not yet published take the edit when they publish: `applied`.
+- Then each platform that has the post (`published`, or still `processing`) is asked, with no lock held, for only the fields it can edit (`capabilities`):
+  - none of the sent fields → `notSupported`
+  - the platform refuses, or the account's sign-in has ended → `failed`
+- **Known gap:** a target `uploading` while the edit is saved may publish the old text. It reports `applied`.
+
+**Delete everywhere (spec F8, `publishing/deletion.py`)**
+- A persisted `DeletionJob` (one per post, by the post's id, not a foreign key) holds one `DeletionStep` per platform: method `automatic` or `assisted`, outcome `pending`, `removed`, `awaitingUser` or `failed`. The rules are in `docs/API.md` §4.6, Deletion.
+- **Automatic steps** run in Celery (`delete_on_platform`):
+  - A target still `uploading` is looked at again every minute until it settles.
+  - A target with no post on the platform, or one already `removed` there, needs no call.
+  - Network errors are tried 3 times; a refusal or an ended sign-in fails the step.
+- **Assisted steps** wait for the creator's confirm, which during a deletion confirms the step, not the post.
+- Starting the job again restarts the failed steps (F7's Retry) and leaves the others.
+- **Finishing:** when every step is `removed`, the post goes, with its stored video unless another post or draft uses it. Nothing is given back to the month.
+- The job answers `GET` for 24 hours after; a daily beat task, `forget_finished_deletions`, removes older ones.
+- **Locks:** the post, then its targets, then the job, as publishing takes them. Nothing is locked while a platform is called.
 
 **Accounts**
 - **Connecting.** An automatic account is connected by OAuth (`docs/API.md` §4.2):

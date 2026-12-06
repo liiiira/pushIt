@@ -543,6 +543,79 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/posts/{post_id}/deletion:
+    get:
+      operationId: posts_deletion
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeletionStep'
+          description: ''
+    post:
+      operationId: posts_deletion_start
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeletionStep'
+          description: ''
+  /api/v1/posts/{post_id}/edit:
+    post:
+      operationId: posts_edit
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EditResult'
+          description: ''
   /api/v1/posts/{post_id}/schedule:
     put:
       operationId: posts_schedule_update
@@ -944,6 +1017,31 @@ components:
       - platform
       - text
       - title
+    DeletionOutcomeEnum:
+      enum:
+      - pending
+      - removed
+      - awaitingUser
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `removed` - Removed
+        * `awaitingUser` - Awaiting User
+        * `failed` - Failed
+    DeletionStep:
+      type: object
+      properties:
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        method:
+          $ref: '#/components/schemas/ModeEnum'
+        outcome:
+          $ref: '#/components/schemas/DeletionOutcomeEnum'
+      required:
+      - method
+      - outcome
+      - platform
     DeviceRequest:
       type: object
       properties:
@@ -987,6 +1085,36 @@ components:
       - schedule
       - tiktok
       - video_id
+    EditOutcomeEnum:
+      enum:
+      - applied
+      - notSupported
+      - failed
+      type: string
+      description: |-
+        * `applied` - Applied
+        * `notSupported` - Not Supported
+        * `failed` - Failed
+    EditRequest:
+      type: object
+      description: Title (YouTube) and caption; at least one.
+      properties:
+        title:
+          type: string
+          nullable: true
+        caption:
+          type: string
+          nullable: true
+    EditResult:
+      type: object
+      properties:
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        outcome:
+          $ref: '#/components/schemas/EditOutcomeEnum'
+      required:
+      - outcome
+      - platform
     FailureReasonEnum:
       enum:
       - signInExpired
