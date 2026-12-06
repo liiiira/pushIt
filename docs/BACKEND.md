@@ -197,6 +197,7 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 
 - **TDD**, as in `docs/CONVENTIONS.md` §7: write the failing test first.
 - **Tests run against PostgreSQL, Redis and the S3 stand-in** from `compose.yaml`, never SQLite. Row locking with `skip_locked` behaves differently there.
+- **Locally, the tests need** `ffmpeg` (media) and `pg_dump` and `pg_restore` 17 or newer (backups). On Fedora they come from `ffmpeg-free` and `postgresql`; on Debian or Ubuntu, from `ffmpeg` and `postgresql-client-17`. CI installs them.
 - **Celery runs eagerly in unit tests.** One smoke test runs a real worker: schedule, tick, then published on the sandbox.
 - **Time is frozen with `time-machine`.** The reference instant matches the app's tests: Thu 12 Nov 2026, 15:48.
 - **The shared contract files** in `docs/api/` are read by both pytest and `flutter test` (`docs/API.md` §5).
@@ -228,13 +229,27 @@ Videos live in Cloudflare R2, not on the server.
 
 **Before deploying a change to the stack,** run `tool/smoke_prod.sh`. It builds the stack locally with throwaway secrets, behind Caddy on ports 8080 and 8443 with Caddy's local certificate. It then checks:
 - health, the HTTP redirect, HSTS, the admin page and its static files
-- that migrations ran and the worker answers
+- that migrations ran, `pg_dump` in the worker reaches the database, and the worker answers
 - that the database and Redis are not published
 
 Finally it removes the stack and its volumes. With Podman, set `DOCKER_HOST` as in §6.
 
+**Backups:**
+- Every night at 03:00 UTC, beat runs `pushit.core.tasks.back_up_database`. It runs `pg_dump` (custom format) and uploads the dump to `S3_BACKUP_BUCKET`, as `backups/pushit-<UTC time>.dump`.
+- Only the newest 14 dumps stay (`BACKUPS_KEPT`).
+- Production refuses to start without `S3_BACKUP_BUCKET`. Elsewhere, leaving it empty turns backups off.
+- **To restore a dump:**
+  1. Download it from R2.
+  2. Run, from `backend/`:
+
+     ```sh
+     docker compose -f compose.prod.yaml --env-file .env.prod stop api worker beat
+     docker compose -f compose.prod.yaml --env-file .env.prod exec -T db \
+       pg_restore --clean --if-exists --no-owner -U pushit -d pushit < pushit-2026-12-06T0300Z.dump
+     docker compose -f compose.prod.yaml --env-file .env.prod start api worker beat
+     ```
+
 **Still to come (Phase 4):**
-- the nightly `pg_dump` to R2
 - the lateness alert (R4)
 - the privacy and data-deletion pages
 - a release build on the production URL

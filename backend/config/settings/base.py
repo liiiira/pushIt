@@ -4,6 +4,7 @@ import datetime as dt
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -136,13 +137,17 @@ S3_REGION = env.str("S3_REGION", default="auto")
 S3_ACCESS_KEY_ID = env.str("S3_ACCESS_KEY_ID", default="")
 S3_SECRET_ACCESS_KEY = env.str("S3_SECRET_ACCESS_KEY", default="")
 S3_BUCKET = env.str("S3_BUCKET", default="pushit-videos")
+# Nightly pg_dump (pushit/core/backup.py): its own private bucket, and how many
+# dumps stay. Empty turns backups off; production requires it.
+S3_BACKUP_BUCKET = env.str("S3_BACKUP_BUCKET", default="")
+BACKUPS_KEPT = 14
 
-# Accepts "sandbox-" purchase tokens without Google Play (docs/API.md §4.3).
-# Off unless set; production refuses to start with it on.
 # The push sender class (pushit/activity/push.py). The log sender until
 # Firebase Cloud Messaging is set up (Phase 3).
 PUSH_SENDER = env.str("PUSH_SENDER", default="pushit.activity.push.LogSender")
 
+# Accepts "sandbox-" purchase tokens without Google Play (docs/API.md §4.3).
+# Off unless set; production refuses to start with it on.
 BILLING_SANDBOX = env.bool("BILLING_SANDBOX", default=False)
 
 CELERY_BROKER_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
@@ -158,11 +163,15 @@ CELERY_TIMEZONE = "UTC"
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BEAT_SCHEDULE = {
-    # Renews sign-ins before they expire; reminds when one cannot be renewed.
+    "core-back-up-database": {
+        "task": "pushit.core.tasks.back_up_database",
+        "schedule": crontab(hour=3, minute=0),
+    },
     "activity-forget-old": {
         "task": "pushit.activity.tasks.forget_old_activity",
         "schedule": dt.timedelta(days=1),
     },
+    # Renews sign-ins before they expire; reminds when one cannot be renewed.
     "accounts-keep-sign-ins-fresh": {
         "task": "pushit.accounts.tasks.keep_sign_ins_fresh",
         "schedule": dt.timedelta(hours=1),
