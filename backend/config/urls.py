@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/v1/", include("pushit.media.urls")),
     path("api/v1/", include("pushit.posts.urls")),
     path("api/v1/", include("pushit.publishing.urls")),
+    path("api/v1/", include("pushit.captions.urls")),
     path("", include("pushit.users.page_urls")),
     path("", include("pushit.accounts.page_urls")),
 ]

@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "pushit.media",
     "pushit.posts",
     "pushit.publishing",
+    "pushit.captions",
 ]
 
 AUTH_USER_MODEL = "users.User"
