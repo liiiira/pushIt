@@ -4,6 +4,8 @@
 
 All 54 screens from `docs/design/pushIt_UI_Light_and_Dark.pdf` running in Flutter (Android), in light (Fog) and dark mode, on fake in-memory data behind repository interfaces. When the Django REST backend arrives later, it replaces only `lib/data`.
 
+> **Since 2026-12-06, Agent A works alone and owns every path, Agent B's included.** The split and ownership tables below record who built what. New dependencies still get their own `build(deps)` PR; nothing is announced in an issue any more.
+
 ## Split
 
 | | Agent A | Agent B |
@@ -61,7 +63,7 @@ Architecture: `docs/BACKEND.md`. Wire contract: `docs/API.md`.
 
 ## Split: by domain, full stack
 
-Each agent builds the Django apps **and** the Flutter remote repositories for the features it already owns.
+Until 2026-12-06 (see the note at the top), each agent built the Django apps **and** the Flutter remote repositories for the features it already owned. Agent A now builds B's remaining slices (B3 to B7) too.
 
 | | Agent A | Agent B |
 |---|---|---|

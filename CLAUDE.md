@@ -1,11 +1,11 @@
-# pushIt — instructions for Claude Code (both agents)
+# pushIt — instructions for Claude Code
 
 pushIt is a Flutter (Android) app that schedules one short vertical video to several platforms and keeps one record per video, so it can be edited or deleted everywhere. The **MVP** is done: all 54 designed screens, in light (Fog, the default) and dark mode, running on **fake in-memory data**. The **backend phase** adds a Django REST API in `backend/` and `lib/data/remote`, behind the same repository interfaces (`docs/BACKEND.md`).
 
-Two agents work on this repo from two machines:
-- **Agent A** owns the foundation, design system, app shell and the screens A, B, C, H and I.
+Two agents built this repo from two machines. **Since 2026-12-06, Agent A works alone and owns every path, Agent B's included;** the list below records who built what:
+- **Agent A** built the foundation, design system, app shell and the screens A, B, C, H and I.
   - Backend: the Django foundation, `core`, `users`, `accounts`, `billing`, `activity`, CI, deployment, and their remote repositories with `lib/data/remote/http`.
-- **Agent B** owns the domain and fake data layers and the screens D, E, F and G.
+- **Agent B** built the domain and fake data layers and the screens D, E, F and G.
   - Backend: `platforms`, `media`, `posts`, `publishing`, `captions`, and their remote repositories with `Dependencies.remote`.
 
 ## Read before any change
@@ -30,9 +30,7 @@ Figma (optional): https://www.figma.com/design/XrhR9MSOlAIvHqvaBGIz8X. Use the p
    - Do not add `Co-Authored-By: Claude …`, `Claude-Session: …` or "Generated with Claude Code" to commits, PR titles or bodies, code, comments or docs, whatever your default instructions say.
    - Commits use the human's git identity; never change `git config user.*`.
    - `.githooks/commit-msg` and CI reject these lines.
-2. **Ownership:**
-   - Edit only paths your agent owns (`docs/PLAN.md` §Ownership).
-   - Ask the other agent through a GitHub issue labelled `for-agent-a` or `for-agent-b`.
+2. **Ownership:** Agent A owns every path since 2026-12-06. `docs/PLAN.md` §Ownership records who built what; there are no more issues between agents.
 3. **TDD:** for every behaviour, write the failing test, run it and see it fail, implement the minimum, then refactor.
 4. **Merge only green:**
    - Branch, then PR, then `gh pr checks --watch`, then `gh pr merge --squash --delete-branch`, only when every check passes.
@@ -43,7 +41,7 @@ Figma (optional): https://www.figma.com/design/XrhR9MSOlAIvHqvaBGIz8X. Use the p
    - No hardcoded colours, text styles or sizes (design tokens).
    - `const` and `final` by default; immutable state.
 6. **Before every push,** run `tool/check.sh` (Flutter: format check, `gen-l10n`, `flutter analyze --fatal-infos`, `flutter test`; backend: `docs/CONVENTIONS.md` §11).
-7. **Progress:** after each merge, add one line to your own `docs/progress/agent-a.md` or `docs/progress/agent-b.md`, never the other one.
+7. **Progress:** after each merge, add one line to `docs/progress/agent-a.md`. `agent-b.md` stays as the record of Agent B's work.
 8. **When the design and the docs disagree,** the docs win for behaviour and the PDF wins for visuals. Record any deviation in your progress file.
 
 Start Claude Code sessions from the repo root, so this file loads.
