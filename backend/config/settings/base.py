@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "pushit.activity",
     "pushit.media",
     "pushit.posts",
+    "pushit.publishing",
 ]
 
 AUTH_USER_MODEL = "users.User"
@@ -129,6 +130,15 @@ vars().update(EMAIL_CONFIG)
 DEFAULT_FROM_EMAIL = env.str(
     "DEFAULT_FROM_EMAIL", default="pushIt <no-reply@localhost>"
 )
+# Who runs pushIt: core.alerts mails them (a late post, R4), and so does Django
+# for a server error. Comma-separated; empty sends alerts to the log only.
+ADMINS = [
+    ("pushIt operator", email.strip())
+    for email in env.list("ADMIN_EMAILS", default=[])
+    if email.strip()
+]
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_SUBJECT_PREFIX = "[pushIt] "
 
 # Fernet keys for EncryptedTextField: the first encrypts, all decrypt.
 FIELD_ENCRYPTION_KEYS = env.list("FIELD_ENCRYPTION_KEYS", default=[])
@@ -165,6 +175,14 @@ CELERY_TIMEZONE = "UTC"
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BEAT_SCHEDULE = {
+    "publishing-tick": {
+        "task": "pushit.publishing.tasks.tick",
+        "schedule": dt.timedelta(minutes=1),
+    },
+    "publishing-alert-late": {
+        "task": "pushit.publishing.tasks.alert_late_targets",
+        "schedule": dt.timedelta(minutes=1),
+    },
     "core-back-up-database": {
         "task": "pushit.core.tasks.back_up_database",
         "schedule": crontab(hour=3, minute=0),

@@ -1,0 +1,360 @@
+import datetime as dt
+from typing import Any
+
+import pytest
+from django.conf import settings as django_settings
+from django.utils import timezone
+
+from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.activity.services import register_device
+from pushit.core.choices import AccountMode, Platform
+from pushit.platforms.adapter import (
+    Credentials,
+    PublishRequest,
+    RemotePost,
+    RemoteStatus,
+)
+from pushit.platforms.choices import TargetFailureReason
+from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
+from pushit.posts.choices import TargetStatus
+from pushit.posts.models import PostTarget
+from pushit.publishing import services
+from pushit.publishing.services import MAX_ATTEMPTS
+from pushit.publishing.tasks import publish_target, tick
+from tests.activity.recording_sender import RecordingSender
+from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def run(django_capture_on_commit_callbacks):
+    """One beat tick, with what it queues run as the workers would."""
+
+    def tick_once() -> None:
+        with django_capture_on_commit_callbacks(execute=True):
+            tick()
+
+    return tick_once
+
+
+@pytest.fixture(autouse=True)
+def pushes(settings: Any) -> list:
+    settings.PUSH_SENDER = "tests.activity.recording_sender.RecordingSender"
+    RecordingSender.sent.clear()
+    return RecordingSender.sent
+
+
+def fresh(target: PostTarget) -> PostTarget:
+    return PostTarget.objects.get(pk=target.pk)
+
+
+def remote_posts_for(target: PostTarget) -> list[str]:
+    """Every post the sandbox made for this target."""
+    return SandboxAdapter(Platform(target.platform))._ids(str(target.pk))
+
+
+def activity_of(target: PostTarget) -> list[tuple]:
+    return list(
+        ActivityItem.objects.filter(user=target.post.user)
+        .order_by("occurred_at", "kind")
+        .values_list("kind", "platform", "platform_count")
+    )
+
+
+class TestPublishing:
+    def test_a_due_target_is_published(self, run) -> None:
+        target = TargetFactory()
+
+        run()
+        assert fresh(target).status == TargetStatus.PROCESSING
+        assert fresh(target).remote_id == remote_posts_for(target)[0]
+
+        run()
+        published = fresh(target)
+        assert published.status == TargetStatus.PUBLISHED
+        assert published.url
+        assert published.published_at is not None
+
+    def test_a_target_not_yet_due_waits(self, run) -> None:
+        target = TargetFactory(scheduled_at=timezone.now() + dt.timedelta(minutes=1))
+
+        run()
+
+        assert fresh(target).status == TargetStatus.SCHEDULED
+
+    def test_a_draft_is_never_published(self, run) -> None:
+        target = TargetFactory(post=PostFactory(is_draft=True))
+
+        run()
+
+        assert fresh(target).status == TargetStatus.SCHEDULED
+
+    def test_each_change_marks_the_post_changed(self, run) -> None:
+        target = TargetFactory()
+        before = target.post.updated_at
+
+        run()
+
+        target.post.refresh_from_db()
+        assert target.post.updated_at > before
+
+    def test_the_platform_gets_its_caption_title_and_video(
+        self, run, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: list[PublishRequest] = []
+
+        class Spy(SandboxAdapter):
+            def publish(self, credentials, request):
+                asked.append(request)
+                return super().publish(credentials, request)
+
+        monkeypatch.setattr(services, "adapter_for", Spy)
+        post = PostFactory(
+            caption="Shared caption",
+            copies=[{"platform": "youtube", "title": "Tour", "text": "For YouTube"}],
+        )
+        target = TargetFactory(post=post)
+
+        run()
+
+        [request] = asked
+        assert request.reference == str(target.pk)
+        assert (request.title, request.caption) == ("Tour", "For YouTube")
+        assert post.video.storage_key in request.video_url
+
+
+class TestAssisted:
+    def test_waits_for_the_creator_with_a_reminder(self, run, pushes) -> None:
+        post = PostFactory()
+        account = AccountFactory(
+            user=post.user, platform=Platform.INSTAGRAM, mode=AccountMode.ASSISTED
+        )
+        target = TargetFactory(post=post, platform=Platform.INSTAGRAM, account=account)
+        register_device(post.user, "phone")
+
+        run()
+
+        assert fresh(target).status == TargetStatus.AWAITING_USER
+        assert activity_of(target) == [
+            (ActivityKind.ASSISTED_REMINDER, "instagram", None)
+        ]
+        assert pushes == [
+            (
+                "phone",
+                {
+                    "kind": "assistedReminder",
+                    "post_id": str(post.pk),
+                    "post_title": "Studio tour, part 2",
+                    "platform": "instagram",
+                },
+            )
+        ]
+
+
+class TestFailures:
+    def test_without_an_account_the_target_fails(self, run) -> None:
+        target = TargetFactory(account=None)
+
+        run()
+
+        failed = fresh(target)
+        assert failed.status == TargetStatus.FAILED
+        assert failed.failure_reason == TargetFailureReason.SIGN_IN_EXPIRED
+        assert activity_of(target) == [(ActivityKind.FAILED, "youtube", None)]
+
+    def test_an_expired_sign_in_fails_the_target(self, run) -> None:
+        post = PostFactory()
+        account = AccountFactory(
+            user=post.user,
+            refresh_token=None,
+            sign_in_expires_at=timezone.now() - dt.timedelta(days=1),
+        )
+        target = TargetFactory(post=post, account=account)
+
+        run()
+
+        assert fresh(target).failure_reason == TargetFailureReason.SIGN_IN_EXPIRED
+
+    def test_a_refusal_fails_at_once(self, run, monkeypatch) -> None:
+        monkeypatch.setenv(FAILURES_VARIABLE, "youtube:publish:rejectedByPlatform")
+        target = TargetFactory()
+
+        run()
+
+        failed = fresh(target)
+        assert (failed.status, failed.failure_reason, failed.attempts) == (
+            TargetStatus.FAILED,
+            TargetFailureReason.REJECTED_BY_PLATFORM,
+            1,
+        )
+
+    def test_network_errors_are_tried_again_then_fail(self, run, monkeypatch) -> None:
+        monkeypatch.setenv(FAILURES_VARIABLE, "youtube:publish:network")
+        target = TargetFactory()
+
+        run()
+
+        failed = fresh(target)
+        assert (failed.status, failed.failure_reason, failed.attempts) == (
+            TargetStatus.FAILED,
+            TargetFailureReason.NETWORK,
+            MAX_ATTEMPTS,
+        )
+        assert activity_of(target) == [(ActivityKind.FAILED, "youtube", None)]
+
+
+class TestNeverTwice:
+    def test_a_lost_answer_is_found_instead_of_published_again(
+        self, run, monkeypatch
+    ) -> None:
+        monkeypatch.setenv(FAILURES_VARIABLE, "youtube:publish_answer:network")
+        target = TargetFactory()
+
+        run()
+
+        assert len(remote_posts_for(target)) == 1
+        found = fresh(target)
+        assert found.status == TargetStatus.PROCESSING
+        assert found.remote_id == remote_posts_for(target)[0]
+
+    def test_a_target_stuck_uploading_is_taken_up_again(self, run) -> None:
+        target = TargetFactory(
+            status=TargetStatus.UPLOADING,
+            attempts=1,
+            attempt_started_at=timezone.now() - dt.timedelta(minutes=31),
+        )
+        # The platform made the post, then the worker died before saving it.
+        SandboxAdapter(Platform.YOUTUBE).publish(
+            Credentials("access", None, None),
+            PublishRequest(reference=str(target.pk), video_url="", caption=""),
+        )
+
+        run()
+
+        assert fresh(target).status == TargetStatus.PROCESSING
+        assert len(remote_posts_for(target)) == 1
+
+    def test_out_of_attempts_the_platform_is_only_asked(self, run) -> None:
+        target = TargetFactory(
+            status=TargetStatus.UPLOADING,
+            attempts=MAX_ATTEMPTS,
+            attempt_started_at=timezone.now() - dt.timedelta(minutes=31),
+        )
+
+        run()
+
+        failed = fresh(target)
+        assert (failed.status, failed.failure_reason) == (
+            TargetStatus.FAILED,
+            TargetFailureReason.UNKNOWN,
+        )
+        assert remote_posts_for(target) == []
+
+    def test_out_of_attempts_a_post_the_platform_has_is_kept(self, run) -> None:
+        target = TargetFactory(
+            status=TargetStatus.UPLOADING,
+            attempts=MAX_ATTEMPTS,
+            attempt_started_at=timezone.now() - dt.timedelta(minutes=31),
+        )
+        SandboxAdapter(Platform.YOUTUBE).publish(
+            Credentials("access", None, None),
+            PublishRequest(reference=str(target.pk), video_url="", caption=""),
+        )
+
+        run()
+
+        assert fresh(target).status == TargetStatus.PROCESSING
+        assert len(remote_posts_for(target)) == 1
+
+    def test_a_recent_upload_is_left_to_its_worker(self, run) -> None:
+        target = TargetFactory(
+            status=TargetStatus.UPLOADING,
+            attempts=1,
+            attempt_started_at=timezone.now() - dt.timedelta(minutes=2),
+        )
+
+        run()
+
+        assert fresh(target).status == TargetStatus.UPLOADING
+        assert remote_posts_for(target) == []
+
+    def test_a_target_taken_meanwhile_is_not_published(self, run) -> None:
+        target = TargetFactory(status=TargetStatus.PUBLISHED)
+
+        publish_target(str(target.pk))
+
+        assert remote_posts_for(target) == []
+
+
+class TestProcessing:
+    def test_a_post_still_processing_is_not_marked_changed(
+        self, run, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class StillProcessing(SandboxAdapter):
+            def status(self, credentials, post_id):
+                return RemotePost(post_id, RemoteStatus.PROCESSING)
+
+        monkeypatch.setattr(services, "adapter_for", StillProcessing)
+        target = TargetFactory(status=TargetStatus.PROCESSING, remote_id="remote-1")
+        before = PostTarget.objects.get(pk=target.pk).post.updated_at
+
+        run()
+
+        assert fresh(target).status == TargetStatus.PROCESSING
+        assert fresh(target).post.updated_at == before
+
+
+class TestActivity:
+    def test_published_once_when_the_last_automatic_target_is_done(
+        self, run, pushes
+    ) -> None:
+        post = PostFactory()
+        youtube = TargetFactory(post=post)
+        TargetFactory(post=post, platform=Platform.TIKTOK)
+        register_device(post.user, "phone")
+
+        run()
+        run()
+        run()
+
+        assert activity_of(youtube) == [(ActivityKind.PUBLISHED, "", 2)]
+        assert [data["kind"] for _, data in pushes] == ["published"]
+        assert pushes[0][1]["platform_count"] == "2"
+
+    def test_a_failure_is_reported_and_the_rest_still_published(
+        self, run, monkeypatch
+    ) -> None:
+        monkeypatch.setenv(FAILURES_VARIABLE, "tiktok:publish:rejectedByPlatform")
+        post = PostFactory()
+        youtube = TargetFactory(post=post)
+        TargetFactory(post=post, platform=Platform.TIKTOK)
+
+        run()
+        run()
+
+        assert sorted(activity_of(youtube)) == [
+            (ActivityKind.FAILED, "tiktok", None),
+            (ActivityKind.PUBLISHED, "", 1),
+        ]
+
+    def test_the_title_is_the_youtube_title_or_the_first_line(self, run) -> None:
+        titled = PostFactory(
+            copies=[{"platform": "youtube", "title": " Tour ", "text": "x"}]
+        )
+        TargetFactory(post=titled, account=None)
+        plain = TargetFactory(account=None)
+
+        run()
+
+        titles = dict(
+            ActivityItem.objects.values_list("post_id", "post_title").distinct()
+        )
+        assert titles == {titled.pk: "Tour", plain.post.pk: "Studio tour, part 2"}
+
+
+def test_tick_runs_every_minute() -> None:
+    entry = django_settings.CELERY_BEAT_SCHEDULE["publishing-tick"]
+
+    assert entry["task"] == "pushit.publishing.tasks.tick"
+    assert entry["schedule"] == dt.timedelta(minutes=1)

@@ -66,6 +66,14 @@ class PostTarget(BaseModel):
     failure_reason = models.CharField(
         max_length=32, choices=TargetFailureReason.choices, blank=True, default=""
     )
+    # Publishing (pushit/publishing): the platform's id for the post once it
+    # answered; publish calls started (past the first, the platform is asked
+    # whether it has the post already); when the current call started, to take
+    # up one whose worker died; when the platform showed it published.
+    remote_id = models.CharField(max_length=255, blank=True, default="")
+    attempts = models.PositiveSmallIntegerField(default=0)
+    attempt_started_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
     views = models.PositiveBigIntegerField(default=0)
     likes = models.PositiveBigIntegerField(default=0)
     comments = models.PositiveBigIntegerField(default=0)
@@ -77,6 +85,10 @@ class PostTarget(BaseModel):
             models.UniqueConstraint(
                 fields=("post", "platform"), name="posts_one_target_per_platform"
             ),
+        ]
+        indexes: ClassVar[list] = [
+            # The tick's query: due targets, and those still on their way.
+            models.Index(fields=("status", "scheduled_at"), name="posts_target_due"),
         ]
 
     def __str__(self) -> str:

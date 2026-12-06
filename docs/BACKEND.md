@@ -102,10 +102,20 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 ## 5. Key mechanisms
 
 **Publishing (spec F6, R4)**
-- Beat runs `publishing.tick` every minute. It selects due targets with `select_for_update(skip_locked=True)`, so two workers never take the same target.
-- A target moves through `scheduled`, `uploading`, `processing`, then `published` or `failed`. Each move is a service call that records why.
-- Before a retry after a timeout, the worker asks the adapter whether the post already exists (`exists`). A post is never published twice.
-- An expired account fails the target with `signInExpired`.
+- Beat runs `publishing.tick` every minute:
+  1. It asks the platform about each `processing` target first, so a platform gets at least a minute.
+  2. It takes up again any upload whose worker has said nothing for 30 minutes.
+  3. It moves the due targets on. It locks their posts with `skip_locked`, so two ticks never take the same post.
+- A target moves through `scheduled`, `uploading`, `processing`, then `published` or `failed`. Each move saves its post, so `GET posts?updated_since` sees it.
+- **Locks:** every change locks the post, then its targets, as rescheduling and cancelling do, so they never wait on each other in a circle. Nothing is locked while a platform is called.
+- **A post is never published twice.** Each publish call counts as an attempt (`attempts`). From the second on, the worker first asks the adapter whether the post already exists (`exists`, by the target's id as reference). A network error is tried 3 times, a minute more apart each time; any other refusal fails at once.
+- **An upload is never stuck.** One taken up again after its 3 attempts only asks the platform: a post found goes on to `processing`; otherwise the target fails with `unknown`.
+- A `processing` target whose platform answers "still processing" is left as it is, so the app doesn't fetch the post again every minute.
+- A missing account, or a sign-in that has ended, fails the target with `signInExpired`.
+- **Activity and pushes:**
+  - Each failed target records a `failed` item with its platform.
+  - A `published` item is recorded once nothing due is still on its way. Its `platform_count` counts the platforms published since the post's last `published` item, so a post with a time per platform gets one item per time.
+  - Each item's push is sent after the commit.
 - `retry` requeues a failed target; it does not publish inline.
 - **Assisted targets:**
   - At their time, they become `awaitingUser`, an `assistedReminder` activity item is recorded, and a push is sent.
@@ -249,7 +259,20 @@ Finally it removes the stack and its volumes. With Podman, set `DOCKER_HOST` as 
      docker compose -f compose.prod.yaml --env-file .env.prod start api worker beat
      ```
 
+**Monitoring (spec R4):**
+- **Late targets:**
+  - still `scheduled` 5 minutes after their time
+  - still `uploading` an hour after it, which is past every attempt and the last look
+  - still `processing` 6 hours after it
+  - A retry sets the time again.
+- **The workers alert:**
+  - Every minute, beat runs `publishing.alert_late_targets`. Through `core.alerts`, it sends one message listing up to 10 late targets and the total count.
+  - It sends again only once the oldest late target changes or a day passes, so an outage sends one message, not hundreds.
+  - Django also mails `ADMIN_EMAILS` a server error.
+  - The alerts carry ids and times only, never creator content.
+  - Until `EMAIL_URL` is set, alerts and emails go to the API's and the worker's logs only.
+- **An outside monitor:** point any uptime monitor at `GET /api/v1/health/publishing`. It answers `200 {"late": 0}`, or `503 {"late": n}` while a post is late. It sees what the workers can't: beat or every worker being down.
+
 **Still to come (Phase 4):**
-- the lateness alert (R4)
 - the privacy and data-deletion pages
 - a release build on the production URL
