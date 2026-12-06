@@ -179,6 +179,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "pushit.publishing.tasks.tick",
         "schedule": dt.timedelta(minutes=1),
     },
+    "publishing-refresh-stats": {
+        "task": "pushit.publishing.tasks.refresh_all_stats",
+        "schedule": dt.timedelta(hours=1),
+    },
     "publishing-alert-late": {
         "task": "pushit.publishing.tasks.alert_late_targets",
         "schedule": dt.timedelta(minutes=1),

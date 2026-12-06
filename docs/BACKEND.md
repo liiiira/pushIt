@@ -125,7 +125,12 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - **Confirm:** the creator posted it, so it becomes `published`, with no link, and an `assistedConfirmed` item and push. A later `published` item doesn't count it again.
   - **Snooze:** it goes back to `scheduled`, `delay_ms` from now, and reminds again then.
 - Retry, confirm and snooze lock the post, then the target. A draft, or a platform the post is not on, is `not_found`.
-- **Statistics** refresh every few hours in the first week, then daily (spec F12). A post deleted directly on the platform is marked `removed` at the next refresh (spec F8).
+- **Statistics (spec F12):** every hour, beat runs `publishing.refresh_all_stats`.
+  - A target a platform published gets its numbers every 4 hours in its first week, then daily. A run takes up to 500, never-asked first, then oldest.
+  - Each refresh asks `status` first. A post the platform no longer has (deleted there directly) becomes `removed` (spec F8).
+  - A platform that can't answer is asked again next hour.
+  - Left out, as they would always come first: confirmed targets (no numbers to fetch), and targets without an account or whose sign-in has ended.
+  - Unchanged numbers don't mark the post changed, so the app doesn't fetch it again.
 
 **Upload (spec F3)**
 - The phone uploads with S3 multipart:

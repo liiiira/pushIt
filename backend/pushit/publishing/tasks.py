@@ -35,3 +35,15 @@ def publish_target(target_id: str) -> None:
 @shared_task
 def refresh_status(target_id: str) -> None:
     services.refresh_status(uuid.UUID(target_id))
+
+
+@shared_task
+def refresh_all_stats() -> None:
+    """Every hour (beat)."""
+    for target_id in services.stats_due():
+        refresh_stats.delay(str(target_id))
+
+
+@shared_task
+def refresh_stats(target_id: str) -> None:
+    services.refresh_stats(uuid.UUID(target_id))
