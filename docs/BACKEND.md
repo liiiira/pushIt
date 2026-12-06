@@ -200,3 +200,41 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 - **Celery runs eagerly in unit tests.** One smoke test runs a real worker: schedule, tick, then published on the sandbox.
 - **Time is frozen with `time-machine`.** The reference instant matches the app's tests: Thu 12 Nov 2026, 15:48.
 - **The shared contract files** in `docs/api/` are read by both pytest and `flutter test` (`docs/API.md` §5).
+
+## 8. Production
+
+One server runs `backend/compose.prod.yaml`:
+
+| Service | Role |
+|---|---|
+| `caddy` | HTTPS for `DOMAIN`, with automatic certificates; redirects HTTP to HTTPS; sends HSTS; serves the admin's static files (`deploy/Caddyfile`) |
+| `migrate` | Runs once per deploy, before the API: `migrate`, then `collectstatic` into the volume Caddy serves |
+| `api` | gunicorn, the image's command. Healthy once `/api/v1/health` reaches the database. |
+| `worker`, `beat` | Celery |
+| `db`, `redis` | Postgres 17 and Redis on the internal network only, with no published port |
+
+Videos live in Cloudflare R2, not on the server.
+
+**Deploying:**
+1. Copy `backend/.env.prod.example` to `backend/.env.prod` on the server and fill it in. `.env.prod` is git-ignored.
+2. Point `DOMAIN`'s DNS at the server and open ports 80 and 443.
+3. Run, from `backend/`:
+
+   ```sh
+   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build --wait
+   ```
+
+`DOMAIN` sets the allowed host and `PUBLIC_BASE_URL`, so the links in emails use it.
+
+**Before deploying a change to the stack,** run `tool/smoke_prod.sh`. It builds the stack locally with throwaway secrets, behind Caddy on ports 8080 and 8443 with Caddy's local certificate. It then checks:
+- health, the HTTP redirect, HSTS, the admin page and its static files
+- that migrations ran and the worker answers
+- that the database and Redis are not published
+
+Finally it removes the stack and its volumes. With Podman, set `DOCKER_HOST` as in §6.
+
+**Still to come (Phase 4):**
+- the nightly `pg_dump` to R2
+- the lateness alert (R4)
+- the privacy and data-deletion pages
+- a release build on the production URL

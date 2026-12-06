@@ -1,0 +1,16 @@
+# In front of the API (backend/compose.prod.yaml). Caddy gets and renews the
+# certificate for DOMAIN, and redirects HTTP to HTTPS (prod.py relies on both).
+{$DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+
+	# The admin's files, collected by the migrate service.
+	handle_path /static/* {
+		root * /srv/static
+		file_server
+	}
+
+	handle {
+		reverse_proxy api:8000
+	}
+}
