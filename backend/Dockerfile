@@ -19,7 +19,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY . .
-RUN useradd --create-home app && chown -R app /app
+# staticfiles exists and belongs to app, so the volume mounted there does too.
+RUN useradd --create-home app && mkdir -p staticfiles && chown -R app /app
 USER app
 
 EXPOSE 8000
