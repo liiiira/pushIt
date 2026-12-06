@@ -34,6 +34,7 @@ HTTPS_PORT=$https_port
 POSTGRES_PASSWORD=$(secret)
 DJANGO_SECRET_KEY=$(secret)
 FIELD_ENCRYPTION_KEYS=$(fernet_key)
+S3_BACKUP_BUCKET=pushit-backups
 EOF
 
 if ! compose up -d --build --wait --wait-timeout 300; then
@@ -59,6 +60,7 @@ check "HSTS" 1 "$(curl -skI "$https/api/v1/health" | grep -ci '^strict-transport
 check "admin sign-in page" 200 "$(status "$https/admin/login/")"
 check "static files from Caddy" 200 "$(status "$https/static/admin/css/base.css")"
 check "migrations applied" 0 "$(compose exec -T api python manage.py migrate --check >/dev/null 2>&1; echo $?)"
+check "pg_dump in the worker reaches the database" 0 "$(compose exec -T worker sh -c 'pg_dump --format=custom --file=/tmp/smoke.dump "$DATABASE_URL"' >/dev/null 2>&1; echo $?)"
 check "worker answers" 1 "$(compose exec -T worker celery -A config inspect ping 2>/dev/null | grep -c pong)"
 # Docker prints nothing for a port that isn't published, Podman ':0'.
 published() { [[ "$(compose port "$1" "$2" 2>/dev/null)" =~ :[1-9] ]] && echo yes || echo no; }
