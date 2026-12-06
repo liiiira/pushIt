@@ -20,6 +20,12 @@ def tick() -> None:
 
 
 @shared_task
+def alert_late_targets() -> None:
+    """Every minute (beat)."""
+    services.alert_late_targets()
+
+
+@shared_task
 def publish_target(target_id: str) -> None:
     retry = services.publish(uuid.UUID(target_id))
     if retry is not None:

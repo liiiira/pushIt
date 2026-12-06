@@ -14,12 +14,13 @@ import uuid
 from dataclasses import dataclass
 
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Max, Q, QuerySet
 from django.utils import timezone
 
 from pushit.accounts.renewal import fresh_credentials_for
 from pushit.activity.models import ActivityItem, ActivityKind
 from pushit.activity.services import notify, record
+from pushit.core.alerts import alert_operators
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import ValidationFailed
 from pushit.media import storage
@@ -46,6 +47,8 @@ STUCK_AFTER = dt.timedelta(minutes=30)
 BATCH = 100
 # Long enough for a platform to fetch the whole video.
 VIDEO_LINK_LASTS = dt.timedelta(hours=6)
+# A target still scheduled this long after its time is late (spec R4).
+LATE_AFTER = dt.timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -168,6 +171,28 @@ def refresh_status(target_id: uuid.UUID) -> None:
             _finish(target_id, failure=TargetFailureReason(error.reason))
         return
     _finish(target_id, remote=remote)
+
+
+def late_targets() -> QuerySet[PostTarget]:
+    """Due more than LATE_AFTER ago and not started (spec R4). Assisted
+    targets that reached awaitingUser are waiting for the creator, not late."""
+    return PostTarget.objects.filter(
+        status=TargetStatus.SCHEDULED,
+        scheduled_at__lt=timezone.now() - LATE_AFTER,
+        post__is_draft=False,
+    ).order_by("scheduled_at")
+
+
+def alert_late_targets() -> None:
+    """Tells the operators about each late target, once a day each. Only ids
+    and times: no creator content leaves the server this way."""
+    for target in late_targets()[:BATCH]:
+        alert_operators(
+            "A post has not started",
+            f"Target {target.pk} ({target.platform}) of post {target.post_id} "
+            f"was due at {target.scheduled_at:%Y-%m-%d %H:%M} UTC.",
+            once_key=f"late:{target.pk}",
+        )
 
 
 def _credentials(target: PostTarget) -> Credentials | None:

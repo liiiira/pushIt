@@ -132,7 +132,11 @@ DEFAULT_FROM_EMAIL = env.str(
 )
 # Who runs pushIt: core.alerts mails them (a late post, R4), and so does Django
 # for a server error. Comma-separated; empty sends alerts to the log only.
-ADMINS = [("pushIt operator", email) for email in env.list("ADMIN_EMAILS", default=[])]
+ADMINS = [
+    ("pushIt operator", email.strip())
+    for email in env.list("ADMIN_EMAILS", default=[])
+    if email.strip()
+]
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_SUBJECT_PREFIX = "[pushIt] "
 
@@ -173,6 +177,10 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BEAT_SCHEDULE = {
     "publishing-tick": {
         "task": "pushit.publishing.tasks.tick",
+        "schedule": dt.timedelta(minutes=1),
+    },
+    "publishing-alert-late": {
+        "task": "pushit.publishing.tasks.alert_late_targets",
         "schedule": dt.timedelta(minutes=1),
     },
     "core-back-up-database": {
