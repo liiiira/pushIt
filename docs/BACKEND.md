@@ -109,6 +109,8 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - A target moves through `scheduled`, `uploading`, `processing`, then `published` or `failed`. Each move saves its post, so `GET posts?updated_since` sees it.
 - **Locks:** every change locks the post, then its targets, as rescheduling and cancelling do, so they never wait on each other in a circle. Nothing is locked while a platform is called.
 - **A post is never published twice.** Each publish call counts as an attempt (`attempts`). From the second on, the worker first asks the adapter whether the post already exists (`exists`, by the target's id as reference). A network error is tried 3 times, a minute more apart each time; any other refusal fails at once.
+- **An upload is never stuck.** One taken up again after its 3 attempts only asks the platform: a post found goes on to `processing`; otherwise the target fails with `unknown`.
+- A `processing` target whose platform answers "still processing" is left as it is, so the app doesn't fetch the post again every minute.
 - A missing account, or a sign-in that has ended, fails the target with `signInExpired`.
 - **Activity and pushes:**
   - Each failed target records a `failed` item with its platform.
@@ -258,8 +260,17 @@ Finally it removes the stack and its volumes. With Podman, set `DOCKER_HOST` as 
      ```
 
 **Monitoring (spec R4):**
-- A target still `scheduled` 5 minutes after its time is late.
-- **The workers alert:** every minute, beat runs `publishing.alert_late_targets`, which mails `ADMIN_EMAILS` through `core.alerts`, at most once a day per target. Django also mails them a server error. The alerts carry ids and times only, never creator content.
+- **Late targets:**
+  - still `scheduled` 5 minutes after their time
+  - still `uploading` an hour after it, which is past every attempt and the last look
+  - still `processing` 6 hours after it
+  - A retry sets the time again.
+- **The workers alert:**
+  - Every minute, beat runs `publishing.alert_late_targets`. Through `core.alerts`, it sends one message listing up to 10 late targets and the total count.
+  - It sends again only once the oldest late target changes or a day passes, so an outage sends one message, not hundreds.
+  - Django also mails `ADMIN_EMAILS` a server error.
+  - The alerts carry ids and times only, never creator content.
+  - Until `EMAIL_URL` is set, alerts and emails go to the API's and the worker's logs only.
 - **An outside monitor:** point any uptime monitor at `GET /api/v1/health/publishing`. It answers `200 {"late": 0}`, or `503 {"late": n}` while a post is late. It sees what the workers can't: beat or every worker being down.
 
 **Still to come (Phase 4):**

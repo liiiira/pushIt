@@ -8,7 +8,12 @@ from django.utils import timezone
 from pushit.activity.models import ActivityItem, ActivityKind
 from pushit.activity.services import register_device
 from pushit.core.choices import AccountMode, Platform
-from pushit.platforms.adapter import Credentials, PublishRequest
+from pushit.platforms.adapter import (
+    Credentials,
+    PublishRequest,
+    RemotePost,
+    RemoteStatus,
+)
 from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
@@ -230,6 +235,38 @@ class TestNeverTwice:
         assert fresh(target).status == TargetStatus.PROCESSING
         assert len(remote_posts_for(target)) == 1
 
+    def test_out_of_attempts_the_platform_is_only_asked(self, run) -> None:
+        target = TargetFactory(
+            status=TargetStatus.UPLOADING,
+            attempts=MAX_ATTEMPTS,
+            attempt_started_at=timezone.now() - dt.timedelta(minutes=31),
+        )
+
+        run()
+
+        failed = fresh(target)
+        assert (failed.status, failed.failure_reason) == (
+            TargetStatus.FAILED,
+            TargetFailureReason.UNKNOWN,
+        )
+        assert remote_posts_for(target) == []
+
+    def test_out_of_attempts_a_post_the_platform_has_is_kept(self, run) -> None:
+        target = TargetFactory(
+            status=TargetStatus.UPLOADING,
+            attempts=MAX_ATTEMPTS,
+            attempt_started_at=timezone.now() - dt.timedelta(minutes=31),
+        )
+        SandboxAdapter(Platform.YOUTUBE).publish(
+            Credentials("access", None, None),
+            PublishRequest(reference=str(target.pk), video_url="", caption=""),
+        )
+
+        run()
+
+        assert fresh(target).status == TargetStatus.PROCESSING
+        assert len(remote_posts_for(target)) == 1
+
     def test_a_recent_upload_is_left_to_its_worker(self, run) -> None:
         target = TargetFactory(
             status=TargetStatus.UPLOADING,
@@ -248,6 +285,24 @@ class TestNeverTwice:
         publish_target(str(target.pk))
 
         assert remote_posts_for(target) == []
+
+
+class TestProcessing:
+    def test_a_post_still_processing_is_not_marked_changed(
+        self, run, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class StillProcessing(SandboxAdapter):
+            def status(self, credentials, post_id):
+                return RemotePost(post_id, RemoteStatus.PROCESSING)
+
+        monkeypatch.setattr(services, "adapter_for", StillProcessing)
+        target = TargetFactory(status=TargetStatus.PROCESSING, remote_id="remote-1")
+        before = PostTarget.objects.get(pk=target.pk).post.updated_at
+
+        run()
+
+        assert fresh(target).status == TargetStatus.PROCESSING
+        assert fresh(target).post.updated_at == before
 
 
 class TestActivity:

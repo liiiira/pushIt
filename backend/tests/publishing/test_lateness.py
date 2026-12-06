@@ -36,15 +36,27 @@ def test_a_target_not_started_5_minutes_after_its_time_is_late() -> None:
     assert [target.pk for target in late_targets()] == [late.pk]
 
 
-def test_the_operators_are_told_once_per_late_target() -> None:
-    late = due(6)
+def test_an_upload_or_processing_that_never_ends_is_late() -> None:
+    stuck = due(61, status=TargetStatus.UPLOADING)
+    slow = due(6 * 60 + 1, status=TargetStatus.PROCESSING)
+    due(59, status=TargetStatus.UPLOADING)
+    due(6 * 60 - 1, status=TargetStatus.PROCESSING)
+
+    assert {target.pk for target in late_targets()} == {stuck.pk, slow.pk}
+
+
+def test_the_operators_get_one_message_per_run_once_a_day() -> None:
+    first = due(7)
+    second = due(6)
 
     alert_late_targets()
     alert_late_targets()
 
     [message] = mail.outbox
-    assert str(late.pk) in message.body
-    assert late.post.caption not in message.body
+    assert "2 " in message.subject
+    assert str(first.pk) in message.body
+    assert str(second.pk) in message.body
+    assert first.post.caption not in message.body
 
 
 def test_an_outside_monitor_sees_late_posts(client) -> None:

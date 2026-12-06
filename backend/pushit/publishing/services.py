@@ -38,7 +38,8 @@ from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import caption_for, copy_for, title_of
 
-# Publish calls per target before a network error fails it.
+# Publish calls per target. A network error past the last fails the target;
+# an upload taken up again past the last only asks the platform for the post.
 MAX_ATTEMPTS = 3
 # An upload whose worker has said nothing for this long is taken up again
 # (asking the platform first). Long enough for a slow upload to finish.
@@ -47,8 +48,13 @@ STUCK_AFTER = dt.timedelta(minutes=30)
 BATCH = 100
 # Long enough for a platform to fetch the whole video.
 VIDEO_LINK_LASTS = dt.timedelta(hours=6)
-# A target still scheduled this long after its time is late (spec R4).
+# Late (spec R4): still scheduled this long after its time; still uploading
+# (past every attempt and the last look) or processing, these long after it.
 LATE_AFTER = dt.timedelta(minutes=5)
+UPLOAD_LATE_AFTER = dt.timedelta(hours=1)
+PROCESSING_LATE_AFTER = dt.timedelta(hours=6)
+# Late targets one alert lists; it gives the count of all of them.
+ALERT_LISTS = 10
 
 
 @dataclass(frozen=True)
@@ -126,7 +132,9 @@ def publish(target_id: uuid.UUID) -> Retry | None:
             return None
         post, target = locked
         asked_before = target.attempts > 0
-        target.attempts += 1
+        out_of_attempts = target.attempts >= MAX_ATTEMPTS
+        if not out_of_attempts:
+            target.attempts += 1
         target.attempt_started_at = now
         target.save(update_fields=["attempts", "attempt_started_at"])
         attempts = target.attempts
@@ -140,6 +148,10 @@ def publish(target_id: uuid.UUID) -> Retry | None:
         remote = (
             adapter.exists(credentials, request.reference) if asked_before else None
         )
+        if remote is None and out_of_attempts:
+            # Taken up again after every attempt: its worker died or broke.
+            _finish(target_id, failure=TargetFailureReason.UNKNOWN)
+            return None
         if remote is None:
             remote = adapter.publish(credentials, request)
     except PlatformError as error:
@@ -174,25 +186,41 @@ def refresh_status(target_id: uuid.UUID) -> None:
 
 
 def late_targets() -> QuerySet[PostTarget]:
-    """Due more than LATE_AFTER ago and not started (spec R4). Assisted
-    targets that reached awaitingUser are waiting for the creator, not late."""
+    """Not started, or never finishing, well after their time (spec R4).
+    Assisted targets that reached awaitingUser wait for the creator: not late.
+    Retrying sets the time again, so it counts from the retry."""
+    now = timezone.now()
     return PostTarget.objects.filter(
-        status=TargetStatus.SCHEDULED,
-        scheduled_at__lt=timezone.now() - LATE_AFTER,
+        Q(status=TargetStatus.SCHEDULED, scheduled_at__lt=now - LATE_AFTER)
+        | Q(status=TargetStatus.UPLOADING, scheduled_at__lt=now - UPLOAD_LATE_AFTER)
+        | Q(
+            status=TargetStatus.PROCESSING,
+            scheduled_at__lt=now - PROCESSING_LATE_AFTER,
+        ),
         post__is_draft=False,
     ).order_by("scheduled_at")
 
 
 def alert_late_targets() -> None:
-    """Tells the operators about each late target, once a day each. Only ids
-    and times: no creator content leaves the server this way."""
-    for target in late_targets()[:BATCH]:
-        alert_operators(
-            "A post has not started",
-            f"Target {target.pk} ({target.platform}) of post {target.post_id} "
-            f"was due at {target.scheduled_at:%Y-%m-%d %H:%M} UTC.",
-            once_key=f"late:{target.pk}",
-        )
+    """One message for all late targets, again only once the oldest has
+    changed or a day has passed, so an outage sends one, not hundreds. Only
+    ids and times: no creator content leaves the server this way."""
+    late = list(late_targets()[:ALERT_LISTS])
+    if not late:
+        return
+    count = late_targets().count()
+    lines = [
+        f"- target {target.pk} ({target.platform}, {target.status}) of post "
+        f"{target.post_id}, due {target.scheduled_at:%Y-%m-%d %H:%M} UTC"
+        for target in late
+    ]
+    if count > len(late):
+        lines.append(f"- and {count - len(late)} more")
+    alert_operators(
+        f"{count} late post target{'' if count == 1 else 's'}",
+        "\n".join(lines),
+        once_key=f"late:{late[0].pk}",
+    )
 
 
 def _credentials(target: PostTarget) -> Credentials | None:
@@ -229,6 +257,11 @@ def _finish(
             # Gone before it was ever shown: the platform took it down.
             _fail(post, target, TargetFailureReason.REJECTED_BY_PLATFORM, now)
         elif remote is not None:
+            if (target.status, target.remote_id) == (
+                TargetStatus.PROCESSING,
+                remote.post_id,
+            ) and remote.status == RemoteStatus.PROCESSING:
+                return  # Nothing new: the post stays unchanged for the app.
             target.remote_id = remote.post_id
             target.status = TargetStatus.PROCESSING
             if remote.status == RemoteStatus.PUBLISHED:
