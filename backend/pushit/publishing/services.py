@@ -148,7 +148,7 @@ def publish(target_id: uuid.UUID) -> Retry | None:
         target.save(update_fields=["attempts", "attempt_started_at"])
         attempts = target.attempts
         request = _request_for(post, target)
-    credentials = _credentials(target)
+    credentials = credentials_of(target)
     if credentials is None:
         _finish(target_id, failure=TargetFailureReason.SIGN_IN_EXPIRED)
         return None
@@ -179,7 +179,7 @@ def refresh_status(target_id: uuid.UUID) -> None:
     ).first()
     if target is None:
         return
-    credentials = _credentials(target)
+    credentials = credentials_of(target)
     if credentials is None:
         _finish(target_id, failure=TargetFailureReason.SIGN_IN_EXPIRED)
         return
@@ -295,7 +295,7 @@ def refresh_stats(target_id: uuid.UUID) -> None:
     )
     if target is None:
         return
-    credentials = _credentials(target)
+    credentials = credentials_of(target)
     if credentials is None:
         return
     adapter = adapter_for(Platform(target.platform))
@@ -370,7 +370,7 @@ def alert_late_targets() -> None:
     )
 
 
-def _credentials(target: PostTarget) -> Credentials | None:
+def credentials_of(target: PostTarget) -> Credentials | None:
     """None when the account is gone or its sign-in has ended."""
     if target.account_id is None:
         return None

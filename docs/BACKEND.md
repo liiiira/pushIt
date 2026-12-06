@@ -142,6 +142,13 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Completion:** the server checks the size against the limit and probes the duration and dimensions with `ffprobe` over a signed GET. It then creates the `VideoAsset`.
 - **Cleanup:** sessions left unfinished for 24 hours are aborted. Videos are deleted 7 days after their last publish.
 
+**Edit everywhere (spec F11, `publishing/editing.py`)**
+- The post is saved first, as the app's fake does: the shared caption, and the YouTube copy's title and text. A post not on YouTube keeps no title, and other copies keep their own text. Platforms not yet published take the edit when they publish: `applied`.
+- Then each platform that has the post (`published`, or still `processing`) is asked, with no lock held, for only the fields it can edit (`capabilities`):
+  - none of the sent fields → `notSupported`
+  - the platform refuses, or the account's sign-in has ended → `failed`
+- **Known gap:** a target `uploading` while the edit is saved may publish the old text. It reports `applied`.
+
 **Delete everywhere**
 - A persisted `DeletionJob` holds one step per platform: method `automatic` or `assisted`, outcome `pending`, `removed`, `awaitingUser` or `failed`.
 - Automatic steps run in Celery. Assisted steps wait for the creator's confirmation.
