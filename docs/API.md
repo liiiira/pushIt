@@ -324,6 +324,12 @@ Then:
 
 **Snooze** puts the target back to `scheduled`, `delay_ms` from now.
 
+**Videos**
+- A `video_id` that does not exist, or belongs to another user, is `not_found`.
+- Several drafts and posts can use one video. A video that none of them uses is deleted 7 days after its upload.
+
+**Accounts:** a target takes the account connected to its platform when the draft is saved or the post is scheduled. Disconnecting it makes `account_id` `null`, and the post counts as changed.
+
 ### 4.7 Caption suggestions (B, `CaptionSuggestionsRepository`)
 
 | Method and path | Body | Result | Errors | Example |

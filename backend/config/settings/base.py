@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "pushit.billing",
     "pushit.activity",
     "pushit.media",
+    "pushit.posts",
 ]
 
 AUTH_USER_MODEL = "users.User"
@@ -111,6 +112,7 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {"PlatformEnum": "pushit.core.choices.Platform"},
 }
 
 # OAuth client ids whose Google ID tokens we accept (web, and Android if used as
@@ -179,5 +181,9 @@ CELERY_BEAT_SCHEDULE = {
     "media-forget-unfinished-uploads": {
         "task": "pushit.media.tasks.forget_unfinished_uploads",
         "schedule": dt.timedelta(hours=1),
+    },
+    "posts-delete-unused-videos": {
+        "task": "pushit.posts.tasks.delete_unused_videos",
+        "schedule": dt.timedelta(days=1),
     },
 }
