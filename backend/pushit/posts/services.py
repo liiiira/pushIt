@@ -109,6 +109,14 @@ def cancel_post(user: User, post_id: uuid.UUID) -> None:
     release_post(user)
 
 
+def delete_post(post: Post) -> None:
+    """Deletes a post, and its stored video unless another post or draft
+    uses it. Nothing is given back to the month (cancel does that)."""
+    video = post.video
+    post.delete()
+    _delete_if_unused(video)
+
+
 def delete_unused_videos() -> int:
     """Videos older than 7 days that no post or draft uses."""
     with transaction.atomic():

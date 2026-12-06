@@ -113,7 +113,13 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
-    "ENUM_NAME_OVERRIDES": {"PlatformEnum": "pushit.core.choices.Platform"},
+    "ENUM_NAME_OVERRIDES": {
+        "PlatformEnum": "pushit.core.choices.Platform",
+        # An account's mode and a deletion step's method share these values.
+        "ModeEnum": "pushit.core.choices.AccountMode",
+        "EditOutcomeEnum": "pushit.publishing.choices.EditOutcome",
+        "DeletionOutcomeEnum": "pushit.publishing.choices.DeletionOutcome",
+    },
 }
 
 # OAuth client ids whose Google ID tokens we accept (web, and Android if used as
@@ -182,6 +188,10 @@ CELERY_BEAT_SCHEDULE = {
     "publishing-refresh-stats": {
         "task": "pushit.publishing.tasks.refresh_all_stats",
         "schedule": dt.timedelta(hours=1),
+    },
+    "publishing-forget-deletions": {
+        "task": "pushit.publishing.tasks.forget_finished_deletions",
+        "schedule": dt.timedelta(days=1),
     },
     "publishing-alert-late": {
         "task": "pushit.publishing.tasks.alert_late_targets",

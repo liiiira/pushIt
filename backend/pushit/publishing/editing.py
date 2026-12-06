@@ -19,8 +19,8 @@ from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.selectors import found
+from pushit.publishing.calls import credentials_of
 from pushit.publishing.choices import EditOutcome
-from pushit.publishing.services import credentials_of
 from pushit.users.models import User
 
 # The platform has the post: an edit must go to it.

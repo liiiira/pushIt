@@ -9,10 +9,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from pushit.core.choices import Platform
+from pushit.platforms.choices import DeleteMethod
 from pushit.posts.selectors import get_post
 from pushit.posts.serializers import PostSerializer
-from pushit.publishing import services
-from pushit.publishing.choices import EditOutcome
+from pushit.publishing import deletion, services, tasks
+from pushit.publishing.choices import DeletionOutcome, EditOutcome
 from pushit.publishing.editing import edit_everywhere
 from pushit.publishing.services import late_targets
 
@@ -105,3 +106,29 @@ class PostEditView(APIView):
             caption=data.validated_data.get("caption"),
         )
         return Response(EditResultSerializer(results, many=True).data)
+
+
+class DeletionStepSerializer(serializers.Serializer):
+    platform = serializers.ChoiceField(choices=Platform.choices)
+    method = serializers.ChoiceField(choices=DeleteMethod.choices)
+    outcome = serializers.ChoiceField(choices=DeletionOutcome.choices)
+
+
+class PostDeletionView(APIView):
+    @extend_schema(
+        operation_id="posts_deletion_start",
+        request=None,
+        responses={202: DeletionStepSerializer(many=True)},
+    )
+    def post(self, request: Request, post_id: uuid.UUID) -> Response:
+        steps = deletion.start_deletion(
+            request.user, post_id, queue=tasks.queue_deletion_step
+        )
+        return Response(DeletionStepSerializer(steps, many=True).data, status=202)
+
+    @extend_schema(
+        operation_id="posts_deletion", responses=DeletionStepSerializer(many=True)
+    )
+    def get(self, request: Request, post_id: uuid.UUID) -> Response:
+        steps = deletion.steps_of(request.user, post_id)
+        return Response(DeletionStepSerializer(steps, many=True).data)

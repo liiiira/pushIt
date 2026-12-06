@@ -2,7 +2,7 @@ import uuid
 
 from celery import shared_task
 
-from pushit.publishing import services
+from pushit.publishing import deletion, services
 
 
 @shared_task
@@ -47,3 +47,22 @@ def refresh_all_stats() -> None:
 @shared_task
 def refresh_stats(target_id: str) -> None:
     services.refresh_stats(uuid.UUID(target_id))
+
+
+@shared_task
+def delete_on_platform(step_id: str) -> None:
+    retry = deletion.delete_step(uuid.UUID(step_id))
+    if retry is not None:
+        delete_on_platform.apply_async(
+            (step_id,), countdown=retry.after.total_seconds()
+        )
+
+
+def queue_deletion_step(step_id: uuid.UUID) -> None:
+    delete_on_platform.delay(str(step_id))
+
+
+@shared_task
+def forget_finished_deletions() -> None:
+    """Daily (beat)."""
+    deletion.forget_finished_deletions()

@@ -312,9 +312,10 @@ Then:
 - Removed platforms are not listed.
 
 **Deletion**
-- There is one step per platform the post is still on. `method` comes from `cases/capabilities.json`.
+- There is one step per platform the post is still on. `method` comes from `cases/capabilities.json`, except for a post the creator published themselves (confirmed): pushIt has no id to delete it with, so its step is `assisted`.
 - Automatic steps start `pending`, then become `removed` or `failed`. Assisted steps become `awaitingUser`.
-- A target still `scheduled` is `removed` at once, whatever its method: nothing was posted there.
+- A target with nothing posted is `removed` at once, whatever its method: still `scheduled`, `awaitingUser` (the creator has not posted it), or `failed` with no post.
+- A target still `uploading` stays `pending` until the upload settles, then is deleted.
 - `POST` again starts the `failed` steps again and leaves the others as they are.
 - When every step is `removed`, the post and its stored video are deleted. `GET posts/{id}/deletion` keeps answering for 24 hours, so the last poll sees every step `removed`.
 

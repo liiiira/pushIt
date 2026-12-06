@@ -543,6 +543,51 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/posts/{post_id}/deletion:
+    get:
+      operationId: posts_deletion
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeletionStep'
+          description: ''
+    post:
+      operationId: posts_deletion_start
+      parameters:
+      - in: path
+        name: post_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeletionStep'
+          description: ''
   /api/v1/posts/{post_id}/edit:
     post:
       operationId: posts_edit
@@ -972,6 +1017,31 @@ components:
       - platform
       - text
       - title
+    DeletionOutcomeEnum:
+      enum:
+      - pending
+      - removed
+      - awaitingUser
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `removed` - Removed
+        * `awaitingUser` - Awaiting User
+        * `failed` - Failed
+    DeletionStep:
+      type: object
+      properties:
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        method:
+          $ref: '#/components/schemas/ModeEnum'
+        outcome:
+          $ref: '#/components/schemas/DeletionOutcomeEnum'
+      required:
+      - method
+      - outcome
+      - platform
     DeviceRequest:
       type: object
       properties:
@@ -1015,6 +1085,16 @@ components:
       - schedule
       - tiktok
       - video_id
+    EditOutcomeEnum:
+      enum:
+      - applied
+      - notSupported
+      - failed
+      type: string
+      description: |-
+        * `applied` - Applied
+        * `notSupported` - Not Supported
+        * `failed` - Failed
     EditRequest:
       type: object
       description: Title (YouTube) and caption; at least one.
@@ -1031,7 +1111,7 @@ components:
         platform:
           $ref: '#/components/schemas/PlatformEnum'
         outcome:
-          $ref: '#/components/schemas/OutcomeEnum'
+          $ref: '#/components/schemas/EditOutcomeEnum'
       required:
       - outcome
       - platform
@@ -1169,16 +1249,6 @@ components:
           maxLength: 128
       required:
       - result
-    OutcomeEnum:
-      enum:
-      - applied
-      - notSupported
-      - failed
-      type: string
-      description: |-
-        * `applied` - Applied
-        * `notSupported` - Not Supported
-        * `failed` - Failed
     PartNumbersRequest:
       type: object
       properties:
