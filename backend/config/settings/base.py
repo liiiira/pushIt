@@ -129,6 +129,11 @@ vars().update(EMAIL_CONFIG)
 DEFAULT_FROM_EMAIL = env.str(
     "DEFAULT_FROM_EMAIL", default="pushIt <no-reply@localhost>"
 )
+# Who runs pushIt: core.alerts mails them (a late post, R4), and so does Django
+# for a server error. Comma-separated; empty sends alerts to the log only.
+ADMINS = [("pushIt operator", email) for email in env.list("ADMIN_EMAILS", default=[])]
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_SUBJECT_PREFIX = "[pushIt] "
 
 # Fernet keys for EncryptedTextField: the first encrypts, all decrypt.
 FIELD_ENCRYPTION_KEYS = env.list("FIELD_ENCRYPTION_KEYS", default=[])
