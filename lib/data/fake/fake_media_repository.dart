@@ -6,7 +6,8 @@ import 'package:pushit/data/fake/fake_database.dart';
 import 'package:pushit/data/fake/fixtures/fixture_media.dart';
 import 'package:pushit/domain/domain.dart';
 
-/// The fixture gallery, and a simulated upload in ten chunks. Offline, the
+/// A picker that gives the first fixture video, and a simulated upload in
+/// ten chunks. Offline, the
 /// upload pauses until [resume] (D3).
 final class FakeMediaRepository implements MediaRepository {
   new(this._database);
@@ -15,7 +16,8 @@ final class FakeMediaRepository implements MediaRepository {
   _UploadSession? _session;
 
   @override
-  Future<List<GalleryItem>> gallery() => _database.load(() => fixtureGallery);
+  Future<GalleryItem?> pickVideo() =>
+      _database.load(() => fixtureGallery.firstOrNull);
 
   @override
   Stream<UploadProgress> upload(String galleryItemId) {

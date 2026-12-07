@@ -4,36 +4,33 @@ enum PickVideoTab { gallery, drafts }
 
 final class PickVideoState extends Equatable {
   const new({
-    this.status = ViewStatus.initial,
-    this.gallery = const [],
-    this.selectedId,
     this.tab = PickVideoTab.gallery,
+    this.isPicking = false,
+    this.picked,
     this.failure,
   });
 
-  final ViewStatus status;
-  final List<GalleryItem> gallery;
-  final String? selectedId;
   final PickVideoTab tab;
+
+  /// The photo picker is open.
+  final bool isPicking;
+
+  /// The video the creator chose, until the view has started its upload.
+  final GalleryItem? picked;
   final AppFailure? failure;
 
-  GalleryItem? get selected =>
-      gallery.where((item) => item.id == selectedId).firstOrNull;
-
   PickVideoState copyWith({
-    ViewStatus? status,
-    List<GalleryItem>? gallery,
-    String? Function()? selectedId,
     PickVideoTab? tab,
+    bool? isPicking,
+    GalleryItem? Function()? picked,
     AppFailure? Function()? failure,
   }) => PickVideoState(
-    status: status ?? this.status,
-    gallery: gallery != null ? List.unmodifiable(gallery) : this.gallery,
-    selectedId: selectedId != null ? selectedId() : this.selectedId,
     tab: tab ?? this.tab,
+    isPicking: isPicking ?? this.isPicking,
+    picked: picked != null ? picked() : this.picked,
     failure: failure != null ? failure() : this.failure,
   );
 
   @override
-  List<Object?> get props => [status, gallery, selectedId, tab, failure];
+  List<Object?> get props => [tab, isPicking, picked, failure];
 }

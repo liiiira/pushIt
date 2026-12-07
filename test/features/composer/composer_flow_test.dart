@@ -35,9 +35,9 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester);
-    expect(find.text('Use this video'), findsOneWidget);
+    expect(find.text('Choose a video'), findsOneWidget);
 
-    await tester.tap(find.text('Use this video'));
+    await tester.tap(find.text('Choose a video'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Uploading studio_tour_p2.mp4'), findsOneWidget);
@@ -54,7 +54,7 @@ void main() {
 
   testWidgets('offline: the upload pauses (D3)', (tester) async {
     await _pumpApp(tester, scenario: Scenario.offline);
-    await tester.tap(find.text('Use this video'));
+    await tester.tap(find.text('Choose a video'));
     await tester.pump();
     await tester.pumpAndSettle();
     expect(find.text('Upload paused'), findsOneWidget);
@@ -72,7 +72,7 @@ void main() {
 
   testWidgets('D4: closing saves the post as a draft', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.text('Use this video'));
+    await tester.tap(find.text('Choose a video'));
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));

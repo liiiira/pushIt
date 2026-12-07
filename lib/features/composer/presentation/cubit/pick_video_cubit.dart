@@ -3,43 +3,34 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:pushit/core/failures.dart';
-import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
 
 part 'pick_video_state.dart';
 
-/// D1: the device gallery, with the first video preselected.
+/// D1: "Choose a video" opens Android's photo picker (#130); the chosen
+/// video is handed over once, through [PickVideoState.picked].
 class PickVideoCubit extends Cubit<PickVideoState> {
   new({required this._media}) : super(const PickVideoState());
 
   final MediaRepository _media;
 
-  void started() => unawaited(_load());
-
-  Future<void> _load() async {
-    emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
+  Future<void> chooseTapped() async {
+    if (state.isPicking) return;
+    emit(state.copyWith(isPicking: true, failure: () => null));
     try {
-      final gallery = await _media.gallery();
+      final item = await _media.pickVideo();
       if (isClosed) return;
-      emit(
-        state.copyWith(
-          status: gallery.isEmpty ? ViewStatus.empty : ViewStatus.ready,
-          gallery: gallery,
-          selectedId: () => gallery.firstOrNull?.id,
-        ),
-      );
+      emit(state.copyWith(isPicking: false, picked: () => item));
     } on Object catch (error) {
       if (isClosed) return;
       emit(
-        state.copyWith(
-          status: ViewStatus.failure,
-          failure: () => AppFailure.from(error),
-        ),
+        state.copyWith(isPicking: false, failure: () => AppFailure.from(error)),
       );
     }
   }
 
-  void itemTapped(String id) => emit(state.copyWith(selectedId: () => id));
+  /// The view started the upload with [PickVideoState.picked].
+  void pickHandled() => emit(state.copyWith(picked: () => null));
 
   void tabChanged(PickVideoTab tab) => emit(state.copyWith(tab: tab));
 }

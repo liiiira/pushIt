@@ -148,6 +148,44 @@ void main() {
       expect(asset.copyWith(), asset);
     });
 
+    test('a picked video may lack its duration and size in pixels', () {
+      const picked = GalleryItem(
+        id: 'g1',
+        uri: 'content://media/picker/0/1',
+        fileName: 'a.mp4',
+        sizeBytes: 10,
+      );
+      expect(
+        [picked.duration, picked.width, picked.height],
+        [null, null, null],
+      );
+      final measured = picked.copyWith(
+        duration: () => const Duration(seconds: 3),
+        width: () => 1080,
+        height: () => 1920,
+      );
+      expect(
+        measured,
+        const GalleryItem(
+          id: 'g1',
+          uri: 'content://media/picker/0/1',
+          fileName: 'a.mp4',
+          sizeBytes: 10,
+          duration: Duration(seconds: 3),
+          width: 1080,
+          height: 1920,
+        ),
+      );
+      expect(
+        measured.copyWith(
+          duration: () => null,
+          width: () => null,
+          height: () => null,
+        ),
+        picked,
+      );
+    });
+
     test('PlatformCopy can clear its title', () {
       const copy = PlatformCopy(
         platform: PlatformId.youtube,

@@ -28,7 +28,7 @@ enum EditOutcome { applied, notSupported, failed }
 ```
 User(id, name, email, isEmailVerified)
 ConnectedAccount(id, platform, handle, label, accountType, mode, health, signInExpiresAt?)
-GalleryItem(id, uri, fileName, duration?, sizeBytes, width, height)  // uri: the local file, content:// or file:// (a String, so items stay const); duration: null when the picker doesn't give it
+GalleryItem(id, uri, fileName, duration?, sizeBytes, width?, height?)  // uri: the local file, content:// or file:// (a String, so items stay const); duration, width, height: null when the picker doesn't give them (Android's never does); the server measures them after upload (VideoAsset)
 VideoAsset(id, fileName, duration, sizeBytes, width, height)
 TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false)
 PlatformCopy(platform, title?, text)                 // per-platform caption override

@@ -41,7 +41,7 @@ void main() {
     // Compose: pick the first video, upload it, write a caption.
     router.go(RoutePaths.compose);
     await tester.pumpAndSettle();
-    await tap('Use this video');
+    await tap('Choose a video');
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     await tap('Continue');
