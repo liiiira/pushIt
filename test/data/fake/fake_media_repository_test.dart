@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/data/fake/fake_media_repository.dart';
+import 'package:pushit/data/fake/fixtures/fixture_media.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
 
@@ -15,14 +16,18 @@ void main() {
 
       setUp(() => repository = FakeMediaRepository(fakeDatabase(scenario)));
 
-      test('gallery', () async {
-        final gallery = repository.gallery();
+      test('the picker gives the first fixture video', () async {
+        final picked = repository.pickVideo();
         if (scenario == Scenario.error) {
-          await expectLater(gallery, throwsA(isA<NetworkFailure>()));
+          await expectLater(picked, throwsA(isA<NetworkFailure>()));
           return;
         }
-        final items = await gallery;
-        expect(items.map((i) => i.duration.inSeconds), [
+        expect(await picked, fixtureGallery.first);
+      });
+
+      test('the fixture videos', () {
+        const items = fixtureGallery;
+        expect(items.map((i) => i.duration?.inSeconds), [
           102,
           38,
           59,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/data/fake/fixtures/fixture_media.dart';
 import 'package:pushit/data/fake/fixtures/fixture_posts.dart';
@@ -70,19 +71,18 @@ void main() {
   );
 
   group('D1 pick video', () {
-    final ready = PickVideoState(
-      status: ViewStatus.ready,
-      gallery: fixtureGallery,
-      selectedId: _studio.id,
-    );
+    const gallery = PickVideoState();
 
-    testAcrossLayouts('the gallery grid', (tester, layout) async {
-      when(() => pick.state).thenReturn(ready);
+    testAcrossLayouts('the gallery tab offers the photo picker', (
+      tester,
+      layout,
+    ) async {
+      when(() => pick.state).thenReturn(gallery);
       await pump(tester, const PickVideoView(), layout: layout);
       expect(find.text('New post'), findsOneWidget);
       expect(find.text('Gallery'), findsOneWidget);
       expect(find.text('Drafts · 2'), findsOneWidget);
-      expect(find.text('1:42'), findsOneWidget);
+      expect(find.text('Pick a vertical video'), findsOneWidget);
       expect(
         find.text(
           'You can also share a video to pushIt from another app. '
@@ -90,27 +90,58 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Use this video'), findsOneWidget);
+      expect(find.text('Choose a video'), findsOneWidget);
     });
 
     testAcrossLayouts('the drafts tab', (tester, layout) async {
       when(() => pick.state)
-          .thenReturn(ready.copyWith(tab: PickVideoTab.drafts));
+          .thenReturn(gallery.copyWith(tab: PickVideoTab.drafts));
       await pump(tester, const PickVideoView(), layout: layout);
       expect(find.text('Unboxing the lav mic'), findsOneWidget);
-      expect(find.text('Use this video'), findsNothing);
+      expect(find.text('Choose a video'), findsNothing);
     });
 
-    testWidgets('Use this video starts the upload and opens D2', (
+    testWidgets('Choose a video opens the picker', (tester) async {
+      when(() => pick.state).thenReturn(gallery);
+      when(() => pick.chooseTapped()).thenAnswer((_) async {});
+      await pump(tester, const PickVideoView());
+      await tester.tap(find.text('Choose a video'));
+      verify(() => pick.chooseTapped()).called(1);
+    });
+
+    testWidgets('while the picker is open, the button waits', (tester) async {
+      when(() => pick.state).thenReturn(gallery.copyWith(isPicking: true));
+      await pump(tester, const PickVideoView());
+      await tester.tap(find.text('Choose a video'));
+      verifyNever(() => pick.chooseTapped());
+    });
+
+    testWidgets('a chosen video starts the upload and opens D2', (
       tester,
     ) async {
-      when(() => pick.state).thenReturn(ready);
+      whenListen(
+        pick,
+        Stream.value(PickVideoState(picked: _studio)),
+        initialState: gallery,
+      );
       final router = MockGoRouter();
       when(() => router.push<Object?>(any())).thenAnswer((_) async => null);
       await pump(tester, const PickVideoView(), router: router);
-      await tester.tap(find.text('Use this video'));
+      await tester.pump();
       verify(() => composer.uploadStarted(_studio)).called(1);
+      verify(() => pick.pickHandled()).called(1);
       verify(() => router.push<Object?>(RoutePaths.composeUpload)).called(1);
+    });
+
+    testWidgets('a picker that fails says so', (tester) async {
+      whenListen(
+        pick,
+        Stream.value(const PickVideoState(failure: UnknownFailure())),
+        initialState: gallery,
+      );
+      await pump(tester, const PickVideoView());
+      await tester.pump();
+      expect(find.text('That did not work. Try again.'), findsOneWidget);
     });
   });
 

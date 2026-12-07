@@ -64,10 +64,10 @@ const List<GalleryItem> fixtureGallery = [
 VideoAsset fixtureVideoFrom(GalleryItem item) => VideoAsset(
   id: 'video-${item.id}',
   fileName: item.fileName,
-  duration: item.duration,
+  duration: item.duration ?? Duration.zero,
   sizeBytes: item.sizeBytes,
-  width: item.width,
-  height: item.height,
+  width: item.width ?? 0,
+  height: item.height ?? 0,
 );
 
 VideoAsset fixtureVideo(String galleryId) =>

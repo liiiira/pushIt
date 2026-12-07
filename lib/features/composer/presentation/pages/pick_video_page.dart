@@ -14,7 +14,7 @@ class PickVideoPage extends StatelessWidget {
     providers: [
       BlocProvider(
         create: (context) =>
-            PickVideoCubit(media: context.read<MediaRepository>())..started(),
+            PickVideoCubit(media: context.read<MediaRepository>()),
       ),
       BlocProvider(
         create: (context) =>

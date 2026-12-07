@@ -61,69 +61,76 @@ void main() {
 
   group('PickVideoCubit', () {
     blocTest<PickVideoCubit, PickVideoState>(
-      'loads the gallery and selects the first video',
-      setUp: () => when(() => media.gallery()).thenAnswer((_) async => _items),
+      'chooseTapped opens the picker and hands over the chosen video',
+      setUp: () =>
+          when(() => media.pickVideo()).thenAnswer((_) async => _items[0]),
       build: () => PickVideoCubit(media: media),
-      act: (cubit) => cubit.started(),
+      act: (cubit) => cubit.chooseTapped(),
       expect: () => [
-        const PickVideoState(status: ViewStatus.loading),
-        const PickVideoState(
-          status: ViewStatus.ready,
-          gallery: _items,
-          selectedId: 'g1',
-        ),
+        const PickVideoState(isPicking: true),
+        PickVideoState(picked: _items[0]),
       ],
     );
 
     blocTest<PickVideoCubit, PickVideoState>(
-      'an empty gallery is empty; a failure is a failure',
-      setUp: () =>
-          when(() => media.gallery()).thenThrow(const NetworkFailure()),
+      'closing the picker without choosing leaves D1 as it was',
+      setUp: () => when(() => media.pickVideo()).thenAnswer((_) async => null),
       build: () => PickVideoCubit(media: media),
-      act: (cubit) => cubit.started(),
-      skip: 1,
+      act: (cubit) => cubit.chooseTapped(),
       expect: () => [
-        const PickVideoState(
-          status: ViewStatus.failure,
-          failure: NetworkFailure(),
-        ),
+        const PickVideoState(isPicking: true),
+        const PickVideoState(),
       ],
     );
 
-    test('leaving while the gallery loads emits nothing more', () async {
-      final done = Completer<List<GalleryItem>>();
-      when(() => media.gallery()).thenAnswer((_) => done.future);
-      final cubit = PickVideoCubit(media: media)..started();
+    blocTest<PickVideoCubit, PickVideoState>(
+      'a failure is shown, and cleared by the next try',
+      setUp: () =>
+          when(() => media.pickVideo()).thenThrow(const UnknownFailure()),
+      build: () => PickVideoCubit(media: media),
+      seed: () => const PickVideoState(failure: NetworkFailure()),
+      act: (cubit) => cubit.chooseTapped(),
+      expect: () => [
+        const PickVideoState(isPicking: true),
+        const PickVideoState(failure: UnknownFailure()),
+      ],
+    );
+
+    test('a second tap while the picker is open is ignored', () async {
+      final done = Completer<GalleryItem?>();
+      when(() => media.pickVideo()).thenAnswer((_) => done.future);
+      final cubit = PickVideoCubit(media: media);
+
+      unawaited(cubit.chooseTapped());
+      unawaited(cubit.chooseTapped());
+      done.complete(null);
+      await pumpEventQueue();
+
+      verify(() => media.pickVideo()).called(1);
       await cubit.close();
-      done.complete(_items);
+    });
+
+    test('leaving while the picker is open emits nothing more', () async {
+      final done = Completer<GalleryItem?>();
+      when(() => media.pickVideo()).thenAnswer((_) => done.future);
+      final cubit = PickVideoCubit(media: media);
+      unawaited(cubit.chooseTapped());
+      await cubit.close();
+      done.complete(_items[0]);
       await pumpEventQueue();
     });
 
     blocTest<PickVideoCubit, PickVideoState>(
-      'itemTapped selects; tabChanged switches tabs',
+      'pickHandled forgets the video; tabChanged switches tabs',
       build: () => PickVideoCubit(media: media),
-      seed: () => const PickVideoState(
-        status: ViewStatus.ready,
-        gallery: _items,
-        selectedId: 'g1',
-      ),
+      seed: () => PickVideoState(picked: _items[0]),
       act: (cubit) => cubit
-        ..itemTapped('g2')
+        ..pickHandled()
         ..tabChanged(PickVideoTab.drafts),
       expect: () => [
-        const PickVideoState(
-          status: ViewStatus.ready,
-          gallery: _items,
-          selectedId: 'g2',
-        ),
-        const PickVideoState(
-          status: ViewStatus.ready,
-          gallery: _items,
-          selectedId: 'g2',
-          tab: PickVideoTab.drafts,
-        ),
+        const PickVideoState(),
+        const PickVideoState(tab: PickVideoTab.drafts),
       ],
-      verify: (cubit) => expect(cubit.state.selected, _items[1]),
     );
   });
 

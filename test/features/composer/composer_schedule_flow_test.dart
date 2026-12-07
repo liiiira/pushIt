@@ -27,7 +27,7 @@ Future<void> _toCheck(
   await tester.pumpAndSettle();
   router.go(RoutePaths.compose);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Use this video'));
+  await tester.tap(find.text('Choose a video'));
   await tester.pump(const Duration(seconds: 2));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Continue'));

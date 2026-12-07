@@ -1441,14 +1441,6 @@
   "@composerEditedYesterday": {
     "description": "A draft last edited yesterday."
   },
-  "composerGalleryEmptyBody": "Record or save a vertical video on this phone, then come back.",
-  "@composerGalleryEmptyBody": {
-    "description": "D1: the gallery has no videos."
-  },
-  "composerGalleryEmptyTitle": "No videos on this phone",
-  "@composerGalleryEmptyTitle": {
-    "description": "D1: the gallery has no videos."
-  },
   "composerGalleryHint": "You can also share a video to pushIt from another app. Up to {limit}.",
   "@composerGalleryHint": {
     "description": "D1: footnote under the gallery; 'limit' is the maximum file size.",
@@ -1860,9 +1852,13 @@
       }
     }
   },
-  "composerUseVideo": "Use this video",
-  "@composerUseVideo": {
-    "description": "D1: uploads the selected video."
+  "composerChooseVideo": "Choose a video",
+  "@composerChooseVideo": {
+    "description": "D1 Gallery tab: opens Android's photo picker."
+  },
+  "composerPickTitle": "Pick a vertical video",
+  "@composerPickTitle": {
+    "description": "D1 Gallery tab: above the size hint, before the photo picker opens."
   },
   "composerVariantsIntro": "Optional, on the Pro plan. Edit any of them before using it.",
   "@composerVariantsIntro": {
@@ -1883,16 +1879,6 @@
   "composerVariantsUsed": "Used",
   "@composerVariantsUsed": {
     "description": "D11: this suggestion was taken."
-  },
-  "composerVideoLabel": "Video, {duration}",
-  "@composerVideoLabel": {
-    "description": "D1: screen reader label of a gallery video.",
-    "placeholders": {
-      "duration": {
-        "type": "String",
-        "example": "1:42"
-      }
-    }
   },
   "composerWhenDayLabel": "{day}, {selected, select, true{selected} other{not selected}}",
   "@composerWhenDayLabel": {

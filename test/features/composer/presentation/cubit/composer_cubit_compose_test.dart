@@ -131,7 +131,7 @@ void main() {
 
       await cubit.cancelUploadTapped();
       cubit.uploadStarted(
-        _item.copyWith(id: 'g2', duration: const Duration(seconds: 38)),
+        _item.copyWith(id: 'g2', duration: () => const Duration(seconds: 38)),
       );
       await Future<void>.delayed(Duration.zero);
     },

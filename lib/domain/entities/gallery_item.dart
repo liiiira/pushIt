@@ -1,15 +1,17 @@
 import 'package:equatable/equatable.dart';
 
-/// A video on the device, before upload.
+/// A video on the device, before upload. The photo picker gives no
+/// duration or size in pixels: those come from the server once it is
+/// uploaded (`VideoAsset`).
 final class GalleryItem extends Equatable {
   const new({
     required this.id,
     required this.uri,
     required this.fileName,
-    required this.duration,
     required this.sizeBytes,
-    required this.width,
-    required this.height,
+    this.duration,
+    this.width,
+    this.height,
   });
 
   final String id;
@@ -18,27 +20,27 @@ final class GalleryItem extends Equatable {
   /// `file://` URI. A string, so the entity keeps its `const` constructor.
   final String uri;
   final String fileName;
-  final Duration duration;
+  final Duration? duration;
   final int sizeBytes;
-  final int width;
-  final int height;
+  final int? width;
+  final int? height;
 
   GalleryItem copyWith({
     String? id,
     String? uri,
     String? fileName,
-    Duration? duration,
+    Duration? Function()? duration,
     int? sizeBytes,
-    int? width,
-    int? height,
+    int? Function()? width,
+    int? Function()? height,
   }) => GalleryItem(
     id: id ?? this.id,
     uri: uri ?? this.uri,
     fileName: fileName ?? this.fileName,
-    duration: duration ?? this.duration,
+    duration: duration != null ? duration() : this.duration,
     sizeBytes: sizeBytes ?? this.sizeBytes,
-    width: width ?? this.width,
-    height: height ?? this.height,
+    width: width != null ? width() : this.width,
+    height: height != null ? height() : this.height,
   );
 
   @override
