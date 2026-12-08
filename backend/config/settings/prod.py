@@ -13,6 +13,8 @@ if not ALLOWED_HOSTS:
     raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS is required in production.")
 if BILLING_SANDBOX:
     raise ImproperlyConfigured("BILLING_SANDBOX must be off in production.")
+if PLATFORMS_SANDBOX:
+    raise ImproperlyConfigured("PLATFORMS_SANDBOX must be off in production.")
 if not S3_BACKUP_BUCKET:
     raise ImproperlyConfigured("S3_BACKUP_BUCKET is required in production.")
 

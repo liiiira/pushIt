@@ -96,9 +96,10 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 Another user's account is `not_found`.
 
 **`connect` checks, in this order.** A request that can never work is refused before any plan rule, so the app never offers an upgrade for it.
-1. `automatic` on a platform that is assisted only for now (`publish_method`, `docs/api/cases/capabilities.json`) → `validation`, field `mode`.
-2. A platform that needs a paid plan (X) on Free → `limit_reached`.
-3. The plan's account limit, counting the user's accounts on *other* platforms, expired ones included → `limit_reached`.
+1. A platform with no adapter on this server (no real adapter yet, and the sandbox off, as in production; docs/BACKEND.md §5) → `validation`, field `platform`.
+2. `automatic` on a platform that is assisted only for now (`publish_method`, `docs/api/cases/capabilities.json`) → `validation`, field `mode`.
+3. A platform that needs a paid plan (X) on Free → `limit_reached`.
+4. The plan's account limit, counting the user's accounts on *other* platforms, expired ones included → `limit_reached`.
 
 **Assisted.** The account is added without signing in: `handle` is `""` and `label` is the platform's name. Replacing an automatic account revokes its tokens.
 

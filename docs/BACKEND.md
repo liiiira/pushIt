@@ -196,7 +196,10 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - a consent page that approves at once
   - deterministic outcomes that reproduce the fakes' behaviour
   - failure injection through the environment
-- Real adapters follow in Phase 3.
+- Only where `PLATFORMS_SANDBOX` is on: dev and tests turn it on, it is off unless set, and production refuses to start with it.
+  - Without it, a platform with no real adapter is unavailable: `connect` refuses it (`docs/API.md` §4.2) and the consent page answers 404.
+  - So production offers no platform until its real adapter ships.
+- Real adapters follow in Phase 3; each one replaces the sandbox for its platform everywhere (`pushit/platforms/registry.py`).
 
 ## 6. Running locally
 

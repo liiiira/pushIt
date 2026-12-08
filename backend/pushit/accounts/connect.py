@@ -15,7 +15,7 @@ from pushit.billing.services import entitlements_for
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import LimitReached, NotFound, ValidationFailed
 from pushit.platforms.adapter import Credentials, PlatformError
-from pushit.platforms.registry import adapter_for
+from pushit.platforms.registry import adapter_for, is_available
 from pushit.platforms.sandbox import SandboxAdapter
 from pushit.users.models import User
 
@@ -59,9 +59,13 @@ def disconnect(user: User, account_id: str) -> None:
 
 def check_can_connect(user: User, platform: Platform, mode: AccountMode) -> None:
     """In this order, so a request that can never work is not sold a plan:
-    the mode the platform allows, then a paid plan (X), then the account limit
-    (other platforms only, expired ones included: the same platform reconnects).
+    a platform with no adapter here, the mode the platform allows, then a paid
+    plan (X), then the account limit (other platforms only, expired ones
+    included: the same platform reconnects).
     """
+    if not is_available(platform):
+        message = f"{platform.label} is not available yet."
+        raise ValidationFailed(message, fields={"platform": ["unavailable"]})
     capability = adapter_for(platform).capabilities
     if (
         mode == AccountMode.AUTOMATIC

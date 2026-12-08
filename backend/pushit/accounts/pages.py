@@ -3,7 +3,8 @@ attempt in the cache says whose connection it is."""
 
 from typing import ClassVar
 
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.conf import settings
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -21,6 +22,8 @@ class AppRedirect(HttpResponseRedirect):
 @require_http_methods(["GET", "POST"])
 def sandbox_consent(request: HttpRequest) -> HttpResponse:
     """The sandbox's stand-in for a platform's consent screen."""
+    if not settings.PLATFORMS_SANDBOX:
+        raise Http404
     state = request.GET.get("state") or request.POST.get("state", "")
     attempt = oauth.peek(state)
     if attempt is None:
