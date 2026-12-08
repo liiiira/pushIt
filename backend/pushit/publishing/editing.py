@@ -117,4 +117,4 @@ def _write(
     if caption is not None:
         post.caption = caption
     post.copies = copies
-    post.save(update_fields=["caption", "copies", "updated_at"])
+    post.save(update_fields=["caption", "copies"])

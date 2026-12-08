@@ -65,7 +65,7 @@ def start_deletion(
             elif step is not None and step.outcome == DeletionOutcome.FAILED:
                 step.outcome = DeletionOutcome.PENDING
                 step.attempts = 0
-                step.save(update_fields=["outcome", "attempts", "updated_at"])
+                step.save(update_fields=["outcome", "attempts"])
             else:
                 continue
             if step.outcome == DeletionOutcome.PENDING:
@@ -124,7 +124,7 @@ def _delete_on_platform(
     if credentials is None:
         return DeletionOutcome.FAILED
     step.attempts += 1
-    step.save(update_fields=["attempts", "updated_at"])
+    step.save(update_fields=["attempts"])
     try:
         adapter_for(Platform(target.platform)).delete(credentials, target.remote_id)
     except PlatformError as error:
@@ -229,7 +229,7 @@ def _finish_if_done(job: DeletionJob, post: Post | None) -> None:
     if job.steps.exclude(outcome=DeletionOutcome.REMOVED).exists():
         return
     job.finished_at = timezone.now()
-    job.save(update_fields=["finished_at", "updated_at"])
+    job.save(update_fields=["finished_at"])
     if post is not None:
         delete_post(post)
 
