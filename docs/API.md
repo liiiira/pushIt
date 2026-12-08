@@ -235,10 +235,10 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 | Method and path | Body | Result | Errors | Example |
 |---|---|---|---|---|
-| `POST uploads` | `{file_name, size_bytes}` | `201` upload: `{id, part_size_bytes, part_count}` | `validation`: empty name, size 0 or less, size over 300,000,000 (`cases/video_limits.json`) | `uploads_create` |
-| `POST uploads/{id}/parts` | `{numbers: [1, 2]}` | `200` `{parts: [{number, url, expires_at}]}` | `validation`: no number, or a number outside 1 to `part_count` | `uploads_parts` |
+| `POST uploads` | `{file_name, size_bytes}` | `201` upload: `{id, part_size_bytes, part_count}` | `validation`: empty name; size 0 or less, or over 300,000,000 (`cases/video_limits.json`): field `size_bytes`, code `out_of_range` | `uploads_create` |
+| `POST uploads/{id}/parts` | `{numbers: [1, 2]}` | `200` `{parts: [{number, url, expires_at}]}` | `validation`: no number, or a number outside 1 to `part_count`: field `numbers`, code `out_of_range` | `uploads_parts` |
 | `GET uploads/{id}` | — | `200` `{id, part_size_bytes, part_count, stored_parts: [{number, size_bytes}]}` | — | `uploads_get` |
-| `POST uploads/{id}/complete` | — | `201` `VideoAsset`: `{id, file_name, duration_ms, size_bytes, width, height}` | `validation`: a part is missing, the stored size differs from `size_bytes`, or the file is not a readable video | `uploads_complete` |
+| `POST uploads/{id}/complete` | — | `201` `VideoAsset`: `{id, file_name, duration_ms, size_bytes, width, height}` | `validation`: a part is missing or the stored size differs from `size_bytes` (field `parts`, code `mismatch`); the file is not a readable video (field `file`, code `not_a_video`) | `uploads_complete` |
 | `DELETE uploads/{id}` | — | `204` | — | — |
 
 - **Parts** are numbered from 1. Each is `part_size_bytes` long, except the last one.
