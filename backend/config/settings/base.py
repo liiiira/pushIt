@@ -147,6 +147,32 @@ ADMINS = [
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_SUBJECT_PREFIX = "[pushIt] "
 
+# One console stream with time, level and name. The API (gunicorn) has no
+# `-l info` as the Celery processes do, so pushit's INFO lines would be lost
+# (docs/BACKEND.md §8). Naming `django` replaces its handlers: the server-error
+# mail to ADMINS is declared again.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"}},
+    "formatters": {
+        "plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "plain"},
+        "mail_admins": {
+            "class": "django.utils.log.AdminEmailHandler",
+            "level": "ERROR",
+            "filters": ["require_debug_false"],
+        },
+    },
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "pushit": {"level": "INFO"},
+        "django": {"handlers": ["mail_admins"], "level": "WARNING"},
+    },
+}
+
 # Fernet keys for EncryptedTextField: the first encrypts, all decrypt.
 FIELD_ENCRYPTION_KEYS = env.list("FIELD_ENCRYPTION_KEYS", default=[])
 
