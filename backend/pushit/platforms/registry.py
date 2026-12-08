@@ -9,7 +9,8 @@ real adapter is unavailable there.
 from django.conf import settings
 
 from pushit.core.choices import Platform
-from pushit.platforms.adapter import PlatformAdapter
+from pushit.platforms.adapter import PlatformAdapter, PlatformError
+from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.sandbox import SandboxAdapter
 
 _REAL: dict[Platform, PlatformAdapter] = {}
@@ -18,8 +19,14 @@ _SANDBOX: dict[Platform, PlatformAdapter] = {
 }
 
 
-class PlatformUnavailableError(Exception):
-    """No adapter may speak for this platform here."""
+class PlatformUnavailableError(PlatformError):
+    """No adapter may speak for this platform here. Accounts and targets made
+    while it had one (a copied database, a withdrawn adapter) fail as
+    `unknown`, like any platform error: renewal tries again later, a target or
+    step fails, a revocation is logged."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(TargetFailureReason.UNKNOWN, message)
 
 
 def is_available(platform: Platform) -> bool:
