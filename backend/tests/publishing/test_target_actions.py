@@ -230,7 +230,10 @@ class TestConfirm:
     def test_any_other_target_is_refused(self, status: TargetStatus) -> None:
         target = TargetFactory(status=status)
 
-        assert code_of(act(target, "confirm")) == (400, "validation")
+        response = act(target, "confirm")
+
+        assert code_of(response) == (400, "validation")
+        assert response.json()["error"]["fields"] == {"status": ["notWaiting"]}
         assert not ActivityItem.objects.exists()
 
 
@@ -261,6 +264,7 @@ class TestSnooze:
         response = act(target, "snooze", {"delay_ms": 60_000})
 
         assert code_of(response) == (400, "validation")
+        assert response.json()["error"]["fields"] == {"status": ["notWaiting"]}
 
 
 @pytest.mark.parametrize("action", ["retry", "confirm", "snooze"])

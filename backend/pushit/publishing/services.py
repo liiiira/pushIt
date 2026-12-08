@@ -234,8 +234,7 @@ def confirm(user: User, post_id: uuid.UUID, platform: str) -> None:
         post, target = _owned_target(user, post_id, platform)
         if deletion.confirm_step(post, target):
             return
-        if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
-            raise refused("status", "notWaiting")
+        _require_waiting(target)
         target.status = TargetStatus.PUBLISHED
         target.published_at = timezone.now()
         target.save(update_fields=["status", "published_at"])
@@ -247,8 +246,7 @@ def snooze(user: User, post_id: uuid.UUID, platform: str, delay: dt.timedelta) -
     """Asks again later: the target is scheduled `delay` from now."""
     with transaction.atomic():
         post, target = _owned_target(user, post_id, platform)
-        if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
-            raise refused("status", "notWaiting")
+        _require_waiting(target)
         target.status = TargetStatus.SCHEDULED
         target.scheduled_at = timezone.now() + delay
         target.save(update_fields=["status", "scheduled_at"])
@@ -480,6 +478,12 @@ def _owned_target(
         message = "No such post on this platform."
         raise NotFound(message)
     return post, target
+
+
+def _require_waiting(target: PostTarget) -> None:
+    """Confirm and snooze: the creator's turn, or not yet started."""
+    if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
+        raise refused("status", "notWaiting")
 
 
 def _locked(target_id: uuid.UUID) -> tuple[Post, PostTarget] | None:
