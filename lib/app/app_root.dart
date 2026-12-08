@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app.dart';
 import 'package:pushit/app/push/push_coordinator.dart';
 import 'package:pushit/app/refresh_on_resume.dart';
-import 'package:pushit/app/remote_dependencies.dart';
 import 'package:pushit/app/router/app_access_notifier.dart';
 import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/open_from_outside.dart';
@@ -130,7 +129,7 @@ final class _Session {
     final onResume = refreshOnResume(refreshBus);
     // Firebase Cloud Messaging arrives with a Firebase project (Phase 3).
     const PushMessages push = PushUnavailable();
-    final dependencies = remoteDependencies(
+    final dependencies = Dependencies.remote(
       apiBaseUrl: apiBaseUrl,
       clock: root.clock,
       refreshBus: refreshBus,

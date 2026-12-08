@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/data/fake/fake_accounts_repository.dart';
 import 'package:pushit/data/fake/fake_activity_repository.dart';
@@ -13,13 +14,32 @@ import 'package:pushit/data/fake/fake_push_token_repository.dart';
 import 'package:pushit/data/fake/fake_referral_repository.dart';
 import 'package:pushit/data/fake/fake_subscription_repository.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/remote/device_connectivity_repository.dart';
+import 'package:pushit/data/remote/device_time_zone.dart';
+import 'package:pushit/data/remote/http/api_client.dart';
+import 'package:pushit/data/remote/http/refresh_bus.dart';
+import 'package:pushit/data/remote/http/session_store.dart';
+import 'package:pushit/data/remote/purchase_token_source.dart';
+import 'package:pushit/data/remote/push_messages.dart';
+import 'package:pushit/data/remote/remote_accounts_repository.dart';
+import 'package:pushit/data/remote/remote_activity_repository.dart';
+import 'package:pushit/data/remote/remote_auth_repository.dart';
+import 'package:pushit/data/remote/remote_caption_suggestions_repository.dart';
+import 'package:pushit/data/remote/remote_feedback_repository.dart';
+import 'package:pushit/data/remote/remote_media_repository.dart';
+import 'package:pushit/data/remote/remote_notification_settings_repository.dart';
+import 'package:pushit/data/remote/remote_posts_repository.dart';
+import 'package:pushit/data/remote/remote_push_token_repository.dart';
+import 'package:pushit/data/remote/remote_referral_repository.dart';
+import 'package:pushit/data/remote/remote_subscription_repository.dart';
+import 'package:pushit/data/remote/video_picker.dart';
 import 'package:pushit/domain/domain.dart';
 
 /// Every repository the app needs, plus the [clock].
 ///
-/// `main.dart` builds it once and `PushItApp` exposes each repository
-/// through `MultiRepositoryProvider`. A later `Dependencies.remote` will
-/// implement the same interfaces.
+/// `AppRoot` builds it once per session and `PushItApp` exposes each
+/// repository through `MultiRepositoryProvider`: [Dependencies.fake] for the
+/// scenarios and tests, [Dependencies.remote] for the API.
 final class Dependencies {
   const new({
     required this.clock,
@@ -67,6 +87,66 @@ final class Dependencies {
       feedback: FakeFeedbackRepository(database),
       connectivity: FakeConnectivityRepository(database),
       pushTokens: FakePushTokenRepository(database),
+    );
+  }
+
+  /// Every repository on the API at [apiBaseUrl] (docs/API.md), sharing
+  /// one [ApiClient], and the device's connectivity, time zone and photo
+  /// picker.
+  ///
+  /// Debug builds buy plans with sandbox tokens, which only a dev server
+  /// with `BILLING_SANDBOX` accepts; release builds wait for Google Play
+  /// billing.
+  factory remote({
+    required String apiBaseUrl,
+    required Clock clock,
+    required RefreshBus refreshBus,
+    required PushMessages push,
+    SessionStore? session,
+  }) {
+    final store = session ?? SecureSessionStore();
+    final api = ApiClient(baseUrl: apiBaseUrl, session: store);
+    final auth = RemoteAuthRepository(
+      api: api,
+      session: store,
+      refreshBus: refreshBus,
+      timeZone: deviceTimeZone,
+      pushToken: push.token,
+    );
+    return Dependencies(
+      clock: clock,
+      auth: auth,
+      accounts: RemoteAccountsRepository(
+        api: api,
+        refreshBus: refreshBus,
+        users: auth.watchUser(),
+      ),
+      media: RemoteMediaRepository(api: api, picker: PhotoPicker()),
+      posts: RemotePostsRepository(
+        api: api,
+        clock: clock,
+        refreshBus: refreshBus,
+        users: auth.watchUser(),
+      ),
+      captionSuggestions: RemoteCaptionSuggestionsRepository(api: api),
+      activity: RemoteActivityRepository(
+        api: api,
+        refreshBus: refreshBus,
+        users: auth.watchUser(),
+      ),
+      subscription: RemoteSubscriptionRepository(
+        api: api,
+        refreshBus: refreshBus,
+        users: auth.watchUser(),
+        purchases: kDebugMode
+            ? const SandboxPurchases()
+            : const PurchasesUnavailable(),
+      ),
+      notificationSettings: RemoteNotificationSettingsRepository(api),
+      referral: RemoteReferralRepository(api),
+      feedback: RemoteFeedbackRepository(api),
+      connectivity: DeviceConnectivityRepository(),
+      pushTokens: RemotePushTokenRepository(api),
     );
   }
 
