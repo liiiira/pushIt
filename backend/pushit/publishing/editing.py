@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from django.db import transaction
 
-from pushit.core.choices import Platform
+from pushit.core.choices import Platform, in_platform_order
 from pushit.core.errors import refused
 from pushit.platforms.adapter import PlatformError
 from pushit.platforms.capabilities import capability_of
@@ -69,10 +69,9 @@ def edit_everywhere(
                 title=title if EditableField.TITLE in editable else None,
                 caption=caption if EditableField.CAPTION in editable else None,
             )
-    order = list(Platform)
     return [
         EditResult(platform, results[platform])
-        for platform in sorted(results, key=order.index)
+        for platform in in_platform_order(results)
     ]
 
 

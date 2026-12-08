@@ -6,14 +6,14 @@ Nothing is locked while a platform is called.
 
 import datetime as dt
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from functools import partial
 
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from pushit.core.choices import Platform
+from pushit.core.choices import Platform, in_platform_order
 from pushit.core.errors import NotFound, refused
 from pushit.platforms.adapter import PlatformError
 from pushit.platforms.capabilities import capability_of
@@ -232,6 +232,5 @@ def _finish_if_done(job: DeletionJob, post: Post | None) -> None:
         delete_post(post)
 
 
-def _in_order(steps) -> list[DeletionStep]:
-    order = list(Platform)
-    return sorted(steps, key=lambda step: order.index(Platform(step.platform)))
+def _in_order(steps: Iterable[DeletionStep]) -> list[DeletionStep]:
+    return in_platform_order(steps, key=lambda step: step.platform)

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from pushit.accounts.services import AccountHealth
 from pushit.billing.plans import Plan
-from pushit.core.choices import Platform
+from pushit.core.choices import Platform, in_platform_order
 from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import TikTokPrivacy
 from pushit.platforms.limits import MAX_VIDEO_SIZE_BYTES, max_duration_for
@@ -66,8 +66,7 @@ def check_platforms(
     if size_bytes is not None and size_bytes > MAX_VIDEO_SIZE_BYTES:
         sizes = {"limit_bytes": MAX_VIDEO_SIZE_BYTES, "actual_bytes": size_bytes}
         issues.append(PlatformIssue("fileTooLarge", details=sizes))
-    selected = set(platforms)
-    for platform in (p for p in Platform if p in selected):
+    for platform in in_platform_order(set(platforms)):
         health = health_by_platform.get(platform, AccountHealth.EXPIRED)
         if health == AccountHealth.EXPIRED:
             issues.append(PlatformIssue("notConnected", platform))

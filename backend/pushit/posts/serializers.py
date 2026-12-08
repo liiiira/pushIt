@@ -5,15 +5,13 @@ from typing import Any
 
 from rest_framework import serializers
 
-from pushit.core.choices import Platform
+from pushit.core.choices import Platform, in_platform_order
 from pushit.media.serializers import VideoAssetSerializer
 from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import Schedule
 from pushit.posts.services import Draft
-
-_PLATFORM_ORDER = {platform: index for index, platform in enumerate(Platform.values)}
 
 
 class CopySerializer(serializers.Serializer):
@@ -156,7 +154,9 @@ class PostSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance: Post) -> dict[str, Any]:
         data = super().to_representation(instance)
-        data["targets"].sort(key=lambda target: _PLATFORM_ORDER[target["platform"]])
+        data["targets"] = in_platform_order(
+            data["targets"], key=lambda target: target["platform"]
+        )
         return data
 
 
