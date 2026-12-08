@@ -1816,6 +1816,16 @@
   "@composerUploadPaused": {
     "description": "D3: title of the paused upload."
   },
+  "composerUploadHeldBody": "Paused at {sent} MB. Resume when you are ready.",
+  "@composerUploadHeldBody": {
+    "description": "D3, after the creator tapped Pause: where the upload waits.",
+    "placeholders": {
+      "sent": {
+        "type": "int",
+        "example": "184"
+      }
+    }
+  },
   "composerUploadPausedBody": "No connection. The upload resumes by itself from {sent} MB when you are back online.",
   "@composerUploadPausedBody": {
     "description": "D3: why the upload paused.",
@@ -1837,6 +1847,10 @@
   "composerUploadPick": "Pick a video",
   "@composerUploadPick": {
     "description": "D2 opened without a video: back to D1."
+  },
+  "composerUploadResume": "Resume",
+  "@composerUploadResume": {
+    "description": "D3, after the creator tapped Pause: carries on with the upload."
   },
   "composerUploadRetryNow": "Retry now",
   "@composerUploadRetryNow": {

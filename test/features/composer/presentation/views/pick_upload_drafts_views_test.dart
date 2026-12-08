@@ -179,6 +179,24 @@ void main() {
       expect(find.text('Retry now'), findsOneWidget);
     });
 
+    testAcrossLayouts('D3: paused by the creator', (tester, layout) async {
+      when(() => composer.state).thenReturn(
+        uploading(Paused(sentBytes: 184 * _mb, totalBytes: _studio.sizeBytes))
+            .copyWith(isPausedByCreator: true),
+      );
+      await pump(tester, const UploadView(), layout: layout);
+      expect(find.text('Upload paused'), findsOneWidget);
+      expect(
+        find.text('Paused at 184 MB. Resume when you are ready.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('No connection'), findsNothing);
+      expect(find.text('Retry now'), findsNothing);
+
+      await tester.tap(find.text('Resume'));
+      verify(() => composer.resumeTapped()).called(1);
+    });
+
     testAcrossLayouts('uploaded, failed and no video', (tester, layout) async {
       when(() => composer.state)
           .thenReturn(uploading(Uploaded(fixtureVideoFrom(_studio))));

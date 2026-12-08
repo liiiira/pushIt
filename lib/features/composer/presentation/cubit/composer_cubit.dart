@@ -17,16 +17,19 @@ class ComposerCubit extends Cubit<ComposerState>
     with CubitSubscriptions<ComposerState> {
   new({
     required this._media,
+    required this._connectivity,
     required this._posts,
     required this._accounts,
     required this._subscription,
   }) : super(const ComposerState());
 
   final MediaRepository _media;
+  final ConnectivityRepository _connectivity;
   final PostsRepository _posts;
   final AccountsRepository _accounts;
   final SubscriptionRepository _subscription;
   StreamSubscription<UploadProgress>? _upload;
+  bool _isFollowingConnection = false;
 
   /// Follows the connected accounts and the plan.
   void started() {
@@ -49,11 +52,13 @@ class ComposerCubit extends Cubit<ComposerState>
 
   /// Uploads [item] and keeps the video once uploaded (D1 → D2).
   void uploadStarted(GalleryItem item) {
+    _followConnection();
     unawaited(_upload?.cancel());
     emit(
       state.copyWith(
         uploadItem: () => item,
         upload: () => Uploading(sentBytes: 0, totalBytes: item.sizeBytes),
+        isPausedByCreator: false,
         draft: state.draft.copyWith(video: () => null),
       ),
     );
@@ -73,9 +78,29 @@ class ComposerCubit extends Cubit<ComposerState>
         );
   }
 
-  Future<void> pauseTapped() => _media.pause();
+  Future<void> pauseTapped() async {
+    emit(state.copyWith(isPausedByCreator: true));
+    await _media.pause();
+  }
 
-  Future<void> resumeTapped() => _media.resume();
+  Future<void> resumeTapped() async {
+    emit(state.copyWith(isPausedByCreator: false));
+    await _media.resume();
+  }
+
+  /// D3: an upload paused for lack of connection resumes once the device is
+  /// back online; one the creator paused waits for them.
+  void _followConnection() {
+    if (_isFollowingConnection) return;
+    _isFollowingConnection = true;
+    addSubscriptions([
+      _connectivity.watchOnline().listen((isOnline) {
+        if (isOnline && state.upload is Paused && !state.isPausedByCreator) {
+          unawaited(_media.resume());
+        }
+      }, onError: (Object _) {}),
+    ]);
+  }
 
   /// Starts the failed upload over.
   void retryUploadTapped() {
@@ -90,6 +115,7 @@ class ComposerCubit extends Cubit<ComposerState>
     await _media.cancel();
     emit(
       state.copyWith(
+        isPausedByCreator: false,
         uploadItem: () => null,
         upload: () => null,
         draft: state.draft.copyWith(video: () => null),

@@ -13,6 +13,7 @@ class ComposerShell extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
     create: (context) => ComposerCubit(
       media: context.read<MediaRepository>(),
+      connectivity: context.read<ConnectivityRepository>(),
       posts: context.read<PostsRepository>(),
       accounts: context.read<AccountsRepository>(),
       subscription: context.read<SubscriptionRepository>(),

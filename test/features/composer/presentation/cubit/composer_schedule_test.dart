@@ -7,6 +7,8 @@ import 'package:pushit/core/failures.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
 
+import '../../../../helpers/helpers.dart';
+
 class _MockMedia extends Mock implements MediaRepository;
 
 class _MockPosts extends Mock implements PostsRepository;
@@ -85,6 +87,7 @@ void main() {
 
   ComposerCubit build() => ComposerCubit(
     media: _MockMedia(),
+    connectivity: const AlwaysOnline(),
     posts: posts,
     accounts: accounts,
     subscription: _MockSubscription(),
