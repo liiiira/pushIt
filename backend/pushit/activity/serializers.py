@@ -1,14 +1,15 @@
-from typing import Any
-
 from rest_framework import serializers
 
 from pushit.activity.models import ActivityItem, ActivityKind
 from pushit.core.choices import Platform
+from pushit.core.serializers import NullWhenBlank
 
 
-class ActivityItemSerializer(serializers.ModelSerializer):
+class ActivityItemSerializer(NullWhenBlank, serializers.ModelSerializer):
     """docs/api/examples/activity_list.json, one item. What an item does not
     have is null, as the app's fields are."""
+
+    null_when_blank = ("post_title", "platform")
 
     kind = serializers.ChoiceField(choices=ActivityKind.choices)
     post_title = serializers.CharField(allow_null=True)
@@ -25,12 +26,6 @@ class ActivityItemSerializer(serializers.ModelSerializer):
             "platform",
             "platform_count",
         )
-
-    def to_representation(self, instance: ActivityItem) -> dict[str, Any]:
-        data = super().to_representation(instance)
-        for key in ("post_title", "platform"):
-            data[key] = data[key] or None
-        return data
 
 
 class NotificationPreferencesSerializer(serializers.Serializer):

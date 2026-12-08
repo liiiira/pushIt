@@ -6,6 +6,7 @@ from typing import Any
 from rest_framework import serializers
 
 from pushit.core.choices import Platform, in_platform_order
+from pushit.core.serializers import NullWhenBlank
 from pushit.media.serializers import VideoAssetSerializer
 from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
 from pushit.posts.choices import TargetStatus
@@ -96,8 +97,10 @@ class PostStatsSerializer(serializers.ModelSerializer):
         fields = ("views", "likes", "comments", "refreshed_at")
 
 
-class PostTargetSerializer(serializers.ModelSerializer):
+class PostTargetSerializer(NullWhenBlank, serializers.ModelSerializer):
     """What a target does not have is null, as the app's fields are."""
+
+    null_when_blank = ("url", "failure_reason")
 
     platform = serializers.ChoiceField(choices=Platform.choices)
     account_id = serializers.UUIDField(allow_null=True)
@@ -122,8 +125,6 @@ class PostTargetSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance: PostTarget) -> dict[str, Any]:
         data = super().to_representation(instance)
-        for key in ("url", "failure_reason"):
-            data[key] = data[key] or None
         if instance.stats_refreshed_at is None:
             data["stats"] = None
         return data
