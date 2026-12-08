@@ -205,7 +205,7 @@ Architecture and layout: `docs/BACKEND.md`. Wire contract: `docs/API.md`. The ru
 - **Errors.** Services raise `core.errors` exceptions (`NotFound`, `LimitReached`, `ValidationFailed`). Only the exception handler turns them into the envelope; views never build error responses.
 - **Time.** Use `django.utils.timezone.now()`, never `datetime.now()`. Store UTC.
 - **Secrets** come from the environment (`.env`, never committed); `.env.example` lists every key with a harmless value.
-- **Platform rules** (limits, capabilities, quotas) are constants in `pushit/platforms/`, each with its official source in a comment.
+- **Platform rules** (limits, capabilities, quotas) are constants in `pushit/platforms/`, each with its official source in a comment. The video size limit is in `pushit/core/limits.py`, as `media` needs it too.
 
 **Testing**
 - `pytest` with `pytest-django` and `factory_boy`. Test files mirror `pushit/` under `tests/` and start with `test_`.

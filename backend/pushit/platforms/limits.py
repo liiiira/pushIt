@@ -1,16 +1,13 @@
 """Video limits, each checked on 2 Dec 2026 against the source above it.
 
 Twin of lib/domain/rules/video_limits.dart. Both sides run
-docs/api/cases/video_limits.json.
+docs/api/cases/video_limits.json. The size limit is in core.limits, as media
+needs it too.
 """
 
 import datetime as dt
 
 from pushit.core.choices import Platform
-
-# Bluesky's limit, the strictest (VIDEO_MAX_SIZE in its app, powers of ten).
-# https://github.com/bluesky-social/social-app/blob/main/src/lib/constants.ts
-MAX_VIDEO_SIZE_BYTES = 300_000_000
 
 _MAX_DURATIONS = {
     # Square or vertical videos only.

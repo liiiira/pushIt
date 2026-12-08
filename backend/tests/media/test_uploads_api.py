@@ -9,9 +9,10 @@ import time_machine
 from botocore.exceptions import ClientError
 from rest_framework.test import APIClient
 
+from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.core.storage import ensure_bucket, storage_bucket, storage_client
 from pushit.media.models import Upload, VideoAsset
-from pushit.media.services import MAX_VIDEO_SIZE_BYTES, PART_SIZE_BYTES
+from pushit.media.services import PART_SIZE_BYTES
 from pushit.media.tasks import forget_unfinished_uploads
 from tests.contract import assert_shape, case_file
 from tests.media.clips import make_clip

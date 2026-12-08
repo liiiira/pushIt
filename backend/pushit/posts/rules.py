@@ -10,9 +10,10 @@ from dataclasses import dataclass, field
 from pushit.accounts.services import AccountHealth
 from pushit.billing.plans import Plan
 from pushit.core.choices import Platform, in_platform_order
+from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import TikTokPrivacy
-from pushit.platforms.limits import MAX_VIDEO_SIZE_BYTES, max_duration_for
+from pushit.platforms.limits import max_duration_for
 from pushit.posts.choices import PostStatus, ScheduleProblem, TargetStatus
 
 _IN_PROGRESS = {

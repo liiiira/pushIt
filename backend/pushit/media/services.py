@@ -9,14 +9,12 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from pushit.core.errors import NotFound, ValidationFailed
+from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.media import storage
 from pushit.media.models import Upload, VideoAsset
 from pushit.media.probe import probe
 from pushit.users.models import User
 
-# Every platform's size limit: docs/api/cases/video_limits.json. platforms.limits
-# has it too, but platforms and media do not import each other (BACKEND.md §4).
-MAX_VIDEO_SIZE_BYTES = 300_000_000
 PART_SIZE_BYTES = 8 * 1024 * 1024
 UNFINISHED_KEPT_FOR = dt.timedelta(hours=24)
 

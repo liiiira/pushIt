@@ -3,9 +3,10 @@ import datetime as dt
 import pytest
 
 from pushit.core.choices import Platform
+from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import DeleteMethod, TargetFailureReason, TikTokPrivacy
-from pushit.platforms.limits import MAX_VIDEO_SIZE_BYTES, max_duration_for
+from pushit.platforms.limits import max_duration_for
 from tests.contract import case_file
 from tests.dart_enums import dart_enum_names
 
