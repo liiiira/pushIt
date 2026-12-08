@@ -1,6 +1,4 @@
-import base64
 import datetime as dt
-import hashlib
 import uuid
 from urllib.parse import parse_qs, urlsplit
 
@@ -15,6 +13,7 @@ from pushit.platforms.adapter import (
     RemoteStatus,
 )
 from pushit.platforms.choices import TargetFailureReason
+from pushit.platforms.pkce import pkce_challenge
 from pushit.platforms.registry import adapter_for
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 
@@ -32,14 +31,9 @@ def request(reference: str | None = None) -> PublishRequest:
     )
 
 
-def challenge_of(verifier: str) -> str:
-    digest = hashlib.sha256(verifier.encode()).digest()
-    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
-
-
 def approve(adapter: SandboxAdapter, verifier: str) -> dict[str, list[str]]:
     url = adapter.authorization_url(
-        state="s1", redirect_uri=REDIRECT, code_challenge=challenge_of(verifier)
+        state="s1", redirect_uri=REDIRECT, code_challenge=pkce_challenge(verifier)
     )
     assert url.startswith(f"{REDIRECT}?")
     return parse_qs(urlsplit(url).query)
