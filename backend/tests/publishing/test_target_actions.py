@@ -15,7 +15,7 @@ from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.sandbox import SandboxAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget
-from pushit.publishing.services import MAX_ATTEMPTS
+from pushit.publishing.calls import MAX_ATTEMPTS
 from pushit.publishing.tasks import tick
 from tests.activity.recording_sender import RecordingSender
 from tests.contract import assert_shape

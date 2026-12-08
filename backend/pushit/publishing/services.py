@@ -37,14 +37,17 @@ from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import caption_for, copy_for, title_of
 from pushit.publishing import deletion
-from pushit.publishing.calls import Retry, credentials_of
+from pushit.publishing.calls import (
+    MAX_ATTEMPTS,
+    Retry,
+    credentials_of,
+    retry_on_network,
+)
 from pushit.users.models import User
 
-# Publish calls per target. A network error past the last fails the target;
-# an upload taken up again past the last only asks the platform for the post.
-MAX_ATTEMPTS = 3
 # An upload whose worker has said nothing for this long is taken up again
-# (asking the platform first). Long enough for a slow upload to finish.
+# (asking the platform first; past calls.MAX_ATTEMPTS, only asking). Long
+# enough for a slow upload to finish.
 STUCK_AFTER = dt.timedelta(minutes=30)
 # Posts the tick takes at once; the rest wait a minute.
 BATCH = 100
@@ -156,8 +159,8 @@ def publish(target_id: uuid.UUID) -> Retry | None:
         if remote is None:
             remote = adapter.publish(credentials, request)
     except PlatformError as error:
-        if error.reason == TargetFailureReason.NETWORK and attempts < MAX_ATTEMPTS:
-            return Retry(after=dt.timedelta(minutes=attempts))
+        if retry := retry_on_network(error, attempts):
+            return retry
         _finish(target_id, failure=TargetFailureReason(error.reason))
         return None
     _finish(target_id, remote=remote)

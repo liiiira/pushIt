@@ -17,19 +17,17 @@ from pushit.core.choices import Platform, in_platform_order
 from pushit.core.errors import NotFound, refused
 from pushit.platforms.adapter import PlatformError
 from pushit.platforms.capabilities import capability_of
-from pushit.platforms.choices import DeleteMethod, TargetFailureReason
+from pushit.platforms.choices import DeleteMethod
 from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.selectors import found
 from pushit.posts.services import delete_post
-from pushit.publishing.calls import Retry, credentials_of
+from pushit.publishing.calls import Retry, credentials_of, retry_on_network
 from pushit.publishing.choices import DeletionOutcome
 from pushit.publishing.models import DeletionJob, DeletionStep
 from pushit.users.models import User
 
-# Delete calls per step before a network error fails it.
-MAX_ATTEMPTS = 3
 # A finished deletion still answers GET for this long.
 KEPT_FOR = dt.timedelta(hours=24)
 # How often a step looks again at a target still uploading.
@@ -127,9 +125,7 @@ def _delete_on_platform(
     try:
         adapter_for(Platform(target.platform)).delete(credentials, target.remote_id)
     except PlatformError as error:
-        if error.reason == TargetFailureReason.NETWORK and step.attempts < MAX_ATTEMPTS:
-            return Retry(after=dt.timedelta(minutes=step.attempts))
-        return DeletionOutcome.FAILED
+        return retry_on_network(error, step.attempts) or DeletionOutcome.FAILED
     return DeletionOutcome.REMOVED
 
 
