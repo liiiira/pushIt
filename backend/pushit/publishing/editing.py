@@ -18,6 +18,7 @@ from pushit.platforms.choices import EditableField
 from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
+from pushit.posts.rules import copy_for
 from pushit.posts.selectors import found
 from pushit.publishing.calls import credentials_of
 from pushit.publishing.choices import EditOutcome
@@ -96,7 +97,7 @@ def _write(
     and text. Titles are YouTube's: a post not on YouTube keeps none. Other
     copies keep their own text."""
     copies = list(post.copies)
-    youtube = next((c for c in copies if c.get("platform") == Platform.YOUTUBE), None)
+    youtube = copy_for(copies, Platform.YOUTUBE)
     on_youtube = any(t.platform == Platform.YOUTUBE for t in targets)
     if youtube is not None or (title is not None and on_youtube):
         edited = dict(
