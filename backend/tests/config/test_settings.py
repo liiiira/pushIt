@@ -15,6 +15,7 @@ django.setup()
 logging.getLogger("pushit.accounts.connect").info("refused the code")
 logging.getLogger("django.request").info("routine request")
 logging.getLogger("django.request").warning("bad request")
+logging.getLogger("django.server").info('"GET /api/v1/health HTTP/1.1" 200 15')
 """
 
 
@@ -47,6 +48,11 @@ def test_a_django_process_logs_pushit_info_with_time_level_and_name() -> None:
     ), lines
     assert any(line.endswith("WARNING django.request bad request") for line in lines)
     assert not any("routine request" in line for line in lines)
+    # runserver's request lines, which the emulator runs read.
+    assert any(
+        line.endswith('INFO django.server "GET /api/v1/health HTTP/1.1" 200 15')
+        for line in lines
+    )
 
 
 def test_a_server_error_still_mails_the_operators(settings: Any, mailoutbox) -> None:

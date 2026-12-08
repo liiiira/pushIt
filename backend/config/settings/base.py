@@ -149,8 +149,9 @@ EMAIL_SUBJECT_PREFIX = "[pushIt] "
 
 # One console stream with time, level and name. The API (gunicorn) has no
 # `-l info` as the Celery processes do, so pushit's INFO lines would be lost
-# (docs/BACKEND.md §8). Naming `django` replaces its handlers: the server-error
-# mail to ADMINS is declared again.
+# (docs/BACKEND.md §8). Naming `django` resets Django's own setup below it, so
+# the server-error mail to ADMINS and runserver's request lines are declared
+# again.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -170,6 +171,7 @@ LOGGING = {
     "loggers": {
         "pushit": {"level": "INFO"},
         "django": {"handlers": ["mail_admins"], "level": "WARNING"},
+        "django.server": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
 
