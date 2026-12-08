@@ -306,7 +306,7 @@ A platform the post is not on is `not_found`.
 
 Then:
 - It creates a new post id and deletes the draft `draft_id`. A `draft_id` that is not one of the user's drafts is ignored.
-- `Idempotency-Key` is required. For 24 hours, the same key returns the first result, without creating or counting a second post. A refused request is not remembered.
+- `Idempotency-Key` is required, at most 255 characters (`validation`, field `Idempotency-Key`, code `required` or `max_length`). For 24 hours, the same key returns the first result, without creating or counting a second post. A refused request is not remembered.
 
 **Reschedule and cancel** are refused once any target has left `scheduled` (`cases/reschedule_check.json`). Cancel deletes the post and gives one video of the month back.
 

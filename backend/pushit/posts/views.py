@@ -112,7 +112,10 @@ class DraftView(APIView):
 
 def _key_of(request: Request) -> str:
     key = request.headers.get(_KEY_HEADER, "").strip()
-    if not 0 < len(key) <= _KEY_MAX_LENGTH:
+    if not key:
         message = f"The {_KEY_HEADER} header is required."
-        raise ValidationFailed(message)
+        raise ValidationFailed(message, fields={_KEY_HEADER: ["required"]})
+    if len(key) > _KEY_MAX_LENGTH:
+        message = f"The {_KEY_HEADER} header is over {_KEY_MAX_LENGTH} characters."
+        raise ValidationFailed(message, fields={_KEY_HEADER: ["max_length"]})
     return key
