@@ -63,7 +63,7 @@ def mark_email_verified(user: User) -> None:
 
 def request_password_reset(email: str) -> None:
     """Emails a reset link if the address has an account; says nothing either way."""
-    user = User.objects.filter(email__iexact=email, is_active=True).first()
+    user = _active_user_with(email)
     if user is None:
         return
     cooldown = int(RESET_EMAIL_COOLDOWN.total_seconds())
@@ -85,7 +85,7 @@ def sign_out_everywhere(user: User) -> None:
 
 
 def authenticate(*, email: str, password: str) -> User:
-    user = User.objects.filter(email__iexact=email, is_active=True).first()
+    user = _active_user_with(email)
     if user is None or not user.check_password(password):
         message = "That email and password do not match."
         raise ValidationFailed(message, fields={"password": ["mismatch"]})
@@ -157,6 +157,11 @@ def update_me(user: User, *, time_zone: str | None = None) -> User:
 def delete_account(user: User) -> None:
     """Deletes the user and, by cascade, everything they own (spec F1, R12)."""
     user.delete()
+
+
+def _active_user_with(email: str) -> User | None:
+    """Emails are unique whatever their case (User.email)."""
+    return User.objects.filter(email__iexact=email, is_active=True).first()
 
 
 def _require_time_zone(name: str) -> None:
