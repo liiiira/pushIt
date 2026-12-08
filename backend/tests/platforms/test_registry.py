@@ -133,6 +133,29 @@ class TestDataOnAnUnavailablePlatform:
             user=stranded.user, kind=ActivityKind.RECONNECT_NEEDED
         ).exists()
 
+    def test_a_due_target_fails(self) -> None:
+        target = TargetFactory()
+
+        for target_id in services.take_due_targets():
+            services.publish(target_id)
+
+        target.refresh_from_db()
+        assert (target.status, target.failure_reason) == (
+            TargetStatus.FAILED,
+            TargetFailureReason.UNKNOWN,
+        )
+
+    def test_statistics_wait_for_the_next_run(self) -> None:
+        target = TargetFactory(status=TargetStatus.PUBLISHED, remote_id="v1")
+
+        services.refresh_stats(target.pk)
+
+        target.refresh_from_db()
+        assert (target.status, target.stats_refreshed_at) == (
+            TargetStatus.PUBLISHED,
+            None,
+        )
+
     def test_a_processing_target_fails(self) -> None:
         target = TargetFactory(status=TargetStatus.PROCESSING, remote_id="v1")
 
