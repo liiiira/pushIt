@@ -14,7 +14,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from pushit.core.choices import Platform
-from pushit.core.errors import NotFound, ValidationFailed
+from pushit.core.errors import NotFound, refused
 from pushit.platforms.adapter import PlatformError
 from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import DeleteMethod, TargetFailureReason
@@ -50,8 +50,7 @@ def start_deletion(
             .first()
         )
         if post.is_draft:
-            message = "id: draft"
-            raise ValidationFailed(message, fields={"id": ["draft"]})
+            raise refused("id", "draft")
         targets = list(post.targets.select_for_update())
         job, _ = DeletionJob.objects.get_or_create(
             post_id=post.pk, defaults={"user": user}
@@ -147,8 +146,7 @@ def confirm_step(post: Post, target: PostTarget) -> bool:
         return False
     step = job.steps.filter(platform=target.platform).first()
     if step is None or step.outcome != DeletionOutcome.AWAITING_USER:
-        message = "status: notWaiting"
-        raise ValidationFailed(message, fields={"status": ["notWaiting"]})
+        raise refused("status", "notWaiting")
     _resolve(step, post, target, DeletionOutcome.REMOVED)
     _finish_if_done(job, post)
     return True

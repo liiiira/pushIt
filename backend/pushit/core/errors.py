@@ -41,6 +41,11 @@ class ValidationFailed(AppError):
     code = "validation"
 
 
+def refused(field: str, *codes: str) -> ValidationFailed:
+    """A request refused for one field, with its codes (API.md §2)."""
+    return ValidationFailed(f"{field}: {', '.join(codes)}", fields={field: [*codes]})
+
+
 _CODE_BY_STATUS = {
     400: "validation",
     401: "unauthorized",

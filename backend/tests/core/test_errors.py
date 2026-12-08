@@ -3,7 +3,7 @@ import logging
 import pytest
 from rest_framework.test import APIClient
 
-from pushit.core.errors import api_exception_handler
+from pushit.core.errors import ValidationFailed, api_exception_handler, refused
 
 pytestmark = pytest.mark.urls("tests.core.error_urls")
 
@@ -80,3 +80,13 @@ def test_an_unexpected_error_is_logged_with_its_own_traceback(
     (logged,) = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert logged.exc_info is not None
     assert logged.exc_info[1] is error
+
+
+def test_a_refusal_names_its_field_and_codes() -> None:
+    error = refused("platforms", "notConnected", "paidPlanRequired")
+
+    assert isinstance(error, ValidationFailed)
+    assert (error.message, error.fields) == (
+        "platforms: notConnected, paidPlanRequired",
+        {"platforms": ["notConnected", "paidPlanRequired"]},
+    )

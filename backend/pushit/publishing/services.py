@@ -22,7 +22,7 @@ from pushit.activity.models import ActivityItem, ActivityKind
 from pushit.activity.services import notify, record
 from pushit.core.alerts import alert_operators
 from pushit.core.choices import AccountMode, Platform
-from pushit.core.errors import NotFound, ValidationFailed
+from pushit.core.errors import NotFound, refused
 from pushit.media import storage
 from pushit.platforms.adapter import (
     PlatformError,
@@ -194,7 +194,7 @@ def retry(user: User, post_id: uuid.UUID, platform: str) -> None:
     with transaction.atomic():
         post, target = _owned_target(user, post_id, platform)
         if target.status != TargetStatus.FAILED:
-            raise _refused("status", "notFailed")
+            raise refused("status", "notFailed")
         # A disconnected account left the target without one; a reconnected
         # one is a new account.
         account = (
@@ -204,7 +204,7 @@ def retry(user: User, post_id: uuid.UUID, platform: str) -> None:
             ).first()
         )
         if account is None or health_of(account, now) == AccountHealth.EXPIRED:
-            raise _refused("account", "expired")
+            raise refused("account", "expired")
         target.account = account
         target.status = TargetStatus.SCHEDULED
         target.scheduled_at = now
@@ -232,7 +232,7 @@ def confirm(user: User, post_id: uuid.UUID, platform: str) -> None:
         if deletion.confirm_step(post, target):
             return
         if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
-            raise _refused("status", "notWaiting")
+            raise refused("status", "notWaiting")
         target.status = TargetStatus.PUBLISHED
         target.published_at = timezone.now()
         target.save(update_fields=["status", "published_at"])
@@ -245,7 +245,7 @@ def snooze(user: User, post_id: uuid.UUID, platform: str, delay: dt.timedelta) -
     with transaction.atomic():
         post, target = _owned_target(user, post_id, platform)
         if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
-            raise _refused("status", "notWaiting")
+            raise refused("status", "notWaiting")
         target.status = TargetStatus.SCHEDULED
         target.scheduled_at = timezone.now() + delay
         target.save(update_fields=["status", "scheduled_at"])
@@ -477,10 +477,6 @@ def _owned_target(
         message = "No such post on this platform."
         raise NotFound(message)
     return post, target
-
-
-def _refused(field: str, code: str) -> ValidationFailed:
-    return ValidationFailed(f"{field}: {code}", fields={field: [code]})
 
 
 def _locked(target_id: uuid.UUID) -> tuple[Post, PostTarget] | None:
