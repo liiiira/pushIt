@@ -89,11 +89,7 @@ class _Content extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        _ProgressCard(
-          item: item,
-          upload: upload,
-          isPausedByCreator: isPausedByCreator,
-        ),
+        _ProgressCard(upload: upload, isPausedByCreator: isPausedByCreator),
         if (upload is Uploading) ...[
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -146,13 +142,8 @@ class _Content extends StatelessWidget {
 }
 
 class _ProgressCard extends StatelessWidget {
-  const new({
-    required this.item,
-    required this.upload,
-    required this.isPausedByCreator,
-  });
+  const new({required this.upload, required this.isPausedByCreator});
 
-  final GalleryItem item;
   final UploadProgress upload;
   final bool isPausedByCreator;
 
@@ -162,10 +153,7 @@ class _ProgressCard extends StatelessWidget {
     final colors = context.colors;
     final styles = context.textStyles;
     final (title, fraction) = switch (upload) {
-      Uploading(:final fraction) => (
-        l10n.composerUploading(item.fileName),
-        fraction,
-      ),
+      Uploading(:final fraction) => (l10n.composerUploading, fraction),
       Paused(:final fraction) => (l10n.composerUploadPaused, fraction),
       UploadFailed() => (l10n.composerUploadFailed, 0.0),
       Uploaded() => (l10n.composerUploadDone, 1.0),
@@ -199,7 +187,7 @@ class _ProgressCard extends StatelessWidget {
         style: styles.small.copyWith(color: colors.text),
       ),
       Uploaded() => Text(
-        l10n.composerUploadDoneBody(item.fileName),
+        l10n.composerUploadDoneBody,
         style: styles.small.copyWith(color: colors.sub),
       ),
     };

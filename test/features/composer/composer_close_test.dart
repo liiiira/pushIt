@@ -47,7 +47,7 @@ void main() {
     await tester.tap(find.text('Choose a video'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Uploading studio_tour_p2.mp4'), findsOneWidget);
+    expect(find.text('Uploading your video'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Close').last);
     await tester.pumpAndSettle();
