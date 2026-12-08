@@ -19,7 +19,7 @@ from django.utils import timezone
 from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.services import AccountHealth, health_of
 from pushit.activity.models import ActivityItem, ActivityKind
-from pushit.activity.services import notify, record
+from pushit.activity.services import record_and_notify
 from pushit.core.alerts import alert_operators
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import NotFound, refused
@@ -447,15 +447,14 @@ def _tell(
     platform: str = "",
     platform_count: int | None = None,
 ) -> None:
-    """The activity item now; the push once the change is committed."""
-    fields = {
-        "post_id": post.pk,
-        "post_title": title_of(post.caption, post.copies),
-        "platform": platform,
-        "platform_count": platform_count,
-    }
-    record(post.user, kind, **fields)
-    transaction.on_commit(lambda: notify(post.user, kind, **fields))
+    record_and_notify(
+        post.user,
+        kind,
+        post_id=post.pk,
+        post_title=title_of(post.caption, post.copies),
+        platform=platform,
+        platform_count=platform_count,
+    )
 
 
 def _owned_target(
