@@ -9,6 +9,7 @@ final class ComposerState extends Equatable {
     this.draftId,
     this.uploadItem,
     this.upload,
+    this.isPausedByCreator = false,
     this.accounts = const [],
     this.plan = freePlan,
     this.hasPlatformChoice = false,
@@ -28,6 +29,10 @@ final class ComposerState extends Equatable {
 
   /// `null` before a video is picked.
   final UploadProgress? upload;
+
+  /// The creator paused the upload (D2's Pause): it waits for them, even
+  /// once the connection is back (D3).
+  final bool isPausedByCreator;
 
   /// The connected accounts (D4's platforms).
   final List<ConnectedAccount> accounts;
@@ -72,6 +77,7 @@ final class ComposerState extends Equatable {
     String? Function()? draftId,
     GalleryItem? Function()? uploadItem,
     UploadProgress? Function()? upload,
+    bool? isPausedByCreator,
     List<ConnectedAccount>? accounts,
     Plan? plan,
     bool? hasPlatformChoice,
@@ -84,6 +90,7 @@ final class ComposerState extends Equatable {
     draftId: draftId != null ? draftId() : this.draftId,
     uploadItem: uploadItem != null ? uploadItem() : this.uploadItem,
     upload: upload != null ? upload() : this.upload,
+    isPausedByCreator: isPausedByCreator ?? this.isPausedByCreator,
     accounts: accounts != null ? List.unmodifiable(accounts) : this.accounts,
     plan: plan ?? this.plan,
     hasPlatformChoice: hasPlatformChoice ?? this.hasPlatformChoice,
@@ -101,6 +108,7 @@ final class ComposerState extends Equatable {
     draftId,
     uploadItem,
     upload,
+    isPausedByCreator,
     accounts,
     plan,
     hasPlatformChoice,

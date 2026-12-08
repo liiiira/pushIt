@@ -14,6 +14,8 @@ class _MockAccounts extends Mock implements AccountsRepository;
 
 class _MockSubscription extends Mock implements SubscriptionRepository;
 
+class _MockConnectivity extends Mock implements ConnectivityRepository;
+
 const _item = GalleryItem(
   id: 'g1',
   uri: 'content://media/g1',
@@ -36,8 +38,13 @@ const _video = VideoAsset(
 void main() {
   late _MockMedia media; // fresh for each test
   late StreamController<UploadProgress> upload; // fresh for each test
+  late _MockConnectivity connectivity; // fresh for each test
+  late StreamController<bool> online; // fresh for each test
 
   setUp(() {
+    connectivity = _MockConnectivity();
+    online = StreamController.broadcast();
+    when(() => connectivity.watchOnline()).thenAnswer((_) => online.stream);
     media = _MockMedia();
     upload = StreamController.broadcast();
     when(() => media.upload('g1')).thenAnswer((_) => upload.stream);
@@ -47,10 +54,14 @@ void main() {
   });
 
   // close() only completes once a listener got the done event.
-  tearDown(() => unawaited(upload.close()));
+  tearDown(() {
+    unawaited(upload.close());
+    unawaited(online.close());
+  });
 
   ComposerCubit build() => ComposerCubit(
     media: media,
+    connectivity: connectivity,
     posts: _MockPosts(),
     accounts: _MockAccounts(),
     subscription: _MockSubscription(),
@@ -90,10 +101,15 @@ void main() {
       cubit.uploadStarted(_item);
       await cubit.pauseTapped();
       upload.add(const Paused(sentBytes: 184, totalBytes: 300));
+      await Future<void>.delayed(Duration.zero);
       await cubit.resumeTapped();
     },
-
     expect: () => [
+      started.copyWith(isPausedByCreator: true),
+      started.copyWith(
+        upload: () => const Paused(sentBytes: 184, totalBytes: 300),
+        isPausedByCreator: true,
+      ),
       started.copyWith(
         upload: () => const Paused(sentBytes: 184, totalBytes: 300),
       ),
@@ -103,6 +119,75 @@ void main() {
       verify(() => media.resume()).called(1);
     },
   );
+
+  group('back online (D3)', () {
+    blocTest<ComposerCubit, ComposerState>(
+      'an upload paused for lack of connection resumes by itself',
+      build: build,
+      act: (cubit) async {
+        cubit.uploadStarted(_item);
+        upload.add(const Paused(sentBytes: 184, totalBytes: 300));
+        await Future<void>.delayed(Duration.zero);
+        online
+          ..add(false)
+          ..add(true);
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (_) => verify(() => media.resume()).called(1),
+    );
+
+    blocTest<ComposerCubit, ComposerState>(
+      'an upload the creator paused waits for them',
+      build: build,
+      act: (cubit) async {
+        cubit.uploadStarted(_item);
+        await cubit.pauseTapped();
+        upload.add(const Paused(sentBytes: 184, totalBytes: 300));
+        await Future<void>.delayed(Duration.zero);
+        online.add(true);
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (_) => verifyNever(() => media.resume()),
+    );
+
+    blocTest<ComposerCubit, ComposerState>(
+      'nothing is resumed while uploading or offline',
+      build: build,
+      act: (cubit) async {
+        cubit.uploadStarted(_item);
+        upload.add(const Uploading(sentBytes: 10, totalBytes: 300));
+        await Future<void>.delayed(Duration.zero);
+        online.add(true);
+        upload.add(const Paused(sentBytes: 10, totalBytes: 300));
+        await Future<void>.delayed(Duration.zero);
+        online.add(false);
+        await Future<void>.delayed(Duration.zero);
+      },
+      verify: (_) => verifyNever(() => media.resume()),
+    );
+
+    blocTest<ComposerCubit, ComposerState>(
+      'cancelling forgets that the creator paused',
+      build: build,
+      act: (cubit) async {
+        cubit.uploadStarted(_item);
+        await cubit.pauseTapped();
+        await cubit.cancelUploadTapped();
+      },
+      verify: (cubit) => expect(cubit.state, const ComposerState()),
+    );
+
+    blocTest<ComposerCubit, ComposerState>(
+      'a new upload forgets that the creator paused the last one',
+      build: build,
+      act: (cubit) async {
+        cubit.uploadStarted(_item);
+        await cubit.pauseTapped();
+        cubit.uploadStarted(_item);
+      },
+      verify: (cubit) => expect(cubit.state.isPausedByCreator, isFalse),
+    );
+  });
 
   blocTest<ComposerCubit, ComposerState>(
     'cancelUploadTapped stops the upload and forgets the video',

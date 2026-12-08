@@ -9,6 +9,8 @@ import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/presentation/cubit/caption_variants_cubit.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
 
+import '../../../../helpers/helpers.dart';
+
 class _MockMedia extends Mock implements MediaRepository;
 
 class _MockPosts extends Mock implements PostsRepository;
@@ -30,6 +32,7 @@ void main() {
   group('ComposerCubit copies', () {
     ComposerCubit build() => ComposerCubit(
       media: _MockMedia(),
+      connectivity: const AlwaysOnline(),
       posts: _MockPosts(),
       accounts: _MockAccounts(),
       subscription: _MockSubscription(),

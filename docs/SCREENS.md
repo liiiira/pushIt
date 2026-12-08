@@ -25,7 +25,7 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 17 | C6 | X on paid plans | Bottom sheet on C2 | A | F15, F10 | See plans | 17 / 71 |
 | 18 | D1 | Pick video | `/compose (full screen)` | B | F3, F19 | Gallery tab: "Choose a video" opens Android's photo picker (deviation); Drafts tab | 18 / 72 |
 | 19 | D2 | Uploading | `/compose/upload, uploading` | B | F3 | Progress, Pause, Cancel | 19 / 73 |
-| 20 | D3 | Upload paused | `/compose/upload, paused` | B | F3 | No connection; Retry now | 20 / 74 |
+| 20 | D3 | Upload paused | `/compose/upload, paused` | B | F3 | No connection: Retry now, and it resumes by itself once back online; paused by the creator (D2's Pause): Resume, never by itself (not in the design) | 20 / 74 |
 | 21 | D4 | Composer | `/compose/post` | B | F4, F5 | Caption; platform logos; rows; Schedule | 21 / 75 |
 | 22 | D5 | Text per platform | `/compose/post/captions` | B | F4, F16 | YouTube title; Reset; Suggest variants | 22 / 76 |
 | 23 | D6 | Cover frame | `/compose/post/cover` | B | F4 | Frame strip; selection | 23 / 77 |

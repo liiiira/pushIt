@@ -24,6 +24,7 @@ void main() {
     final cubit =
         ComposerCubit(
             media: _MockMedia(),
+            connectivity: const AlwaysOnline(),
             posts: _MockPosts(),
             accounts: _MockAccounts(),
             subscription: _MockSubscription(),

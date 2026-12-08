@@ -22,7 +22,9 @@ import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart'
 import 'package:pushit/features/composer/presentation/widgets/composer_labels.dart';
 import 'package:pushit/features/composer/presentation/widgets/new_post_top_bar.dart';
 
-/// D2 (Uploading) and D3 (Upload paused).
+/// D2 (Uploading) and D3 (Upload paused): for lack of connection, the
+/// upload resumes by itself once back online; paused by the creator, it
+/// waits for Resume.
 class UploadView extends StatelessWidget {
   const new({super.key});
 
@@ -43,16 +45,25 @@ class UploadView extends StatelessWidget {
               actionLabel: l10n.composerUploadPick,
               onAction: () => context.go(RoutePaths.compose),
             )
-          : _Content(item: item, upload: upload),
+          : _Content(
+              item: item,
+              upload: upload,
+              isPausedByCreator: state.isPausedByCreator,
+            ),
     );
   }
 }
 
 class _Content extends StatelessWidget {
-  const new({required this.item, required this.upload});
+  const new({
+    required this.item,
+    required this.upload,
+    required this.isPausedByCreator,
+  });
 
   final GalleryItem item;
   final UploadProgress upload;
+  final bool isPausedByCreator;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +89,11 @@ class _Content extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        _ProgressCard(item: item, upload: upload),
+        _ProgressCard(
+          item: item,
+          upload: upload,
+          isPausedByCreator: isPausedByCreator,
+        ),
         if (upload is Uploading) ...[
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -101,7 +116,9 @@ class _Content extends StatelessWidget {
               ],
               Paused() => [
                 PrimaryButton(
-                  label: l10n.composerUploadRetryNow,
+                  label: isPausedByCreator
+                      ? l10n.composerUploadResume
+                      : l10n.composerUploadRetryNow,
                   size: AppButtonSize.small,
                   onPressed: () => unawaited(cubit.resumeTapped()),
                 ),
@@ -129,10 +146,15 @@ class _Content extends StatelessWidget {
 }
 
 class _ProgressCard extends StatelessWidget {
-  const new({required this.item, required this.upload});
+  const new({
+    required this.item,
+    required this.upload,
+    required this.isPausedByCreator,
+  });
 
   final GalleryItem item;
   final UploadProgress upload;
+  final bool isPausedByCreator;
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +189,9 @@ class _ProgressCard extends StatelessWidget {
         ],
       ),
       Paused(:final sentBytes) => Text(
-        l10n.composerUploadPausedBody(megabytesOf(sentBytes)),
+        isPausedByCreator
+            ? l10n.composerUploadHeldBody(megabytesOf(sentBytes))
+            : l10n.composerUploadPausedBody(megabytesOf(sentBytes)),
         style: styles.small.copyWith(color: colors.text),
       ),
       UploadFailed() => Text(
@@ -187,9 +211,11 @@ class _ProgressCard extends StatelessWidget {
             children: [
               if (upload is Paused || upload is UploadFailed) ...[
                 Icon(
-                  upload is Paused
-                      ? LucideIcons.wifiOff
-                      : LucideIcons.circleAlert,
+                  switch (upload) {
+                    Paused() when isPausedByCreator => LucideIcons.pause,
+                    Paused() => LucideIcons.wifiOff,
+                    _ => LucideIcons.circleAlert,
+                  },
                   size: AppSizes.iconSmall,
                   color: colors.text,
                 ),
