@@ -337,3 +337,5 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-12-06 · #145 · feat(be-captions): B6: `POST captions/suggestions`, templates twinning the app's `fixtureCaptionVariant`, Pro and Studio only. The backend slices B3–B6 are all in.
 2026-12-06 · #146 · build(deps): `image_picker` 1.2.4 (`image_picker_android` 0.8.13+25) for D1's photo picker; the debug APK asks for no storage or media permission.
 2026-12-07 · deviation · `GalleryItem.width` and `height` are optional, like `duration` (DOMAIN.md updated): Android's photo picker gives none of them; the server measures them after upload (`VideoAsset`). D1's Gallery tab shows a "Choose a video" button over the size hint (SCREENS.md deviation, #130).
+2026-12-07 · #147 · feat(composer): B7, D1: `MediaRepository.pickVideo() -> GalleryItem?` replaces `gallery()`; the Gallery tab's "Choose a video" opens the photo picker, and the chosen video uploads and opens D2; `GalleryItem.width` and `height` optional (deviation above).
+2026-12-08 · #148 · build(deps): `image_picker_android` as a direct dependency (same 0.8.13+25), to turn on the photo picker on Android 15 and below.
