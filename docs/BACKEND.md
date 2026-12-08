@@ -208,6 +208,7 @@ cp .env.example .env
 docker compose up -d --wait db redis s3   # Podman: export DOCKER_HOST=unix:///run/user/$UID/podman/podman.sock
 uv sync
 uv run python manage.py migrate
+uv run python manage.py shell -c "from pushit.core.storage import ensure_bucket; ensure_bucket()"  # once: the S3 stand-in starts empty
 uv run python manage.py runserver 0.0.0.0:8000
 uv run celery -A config worker -B -l info  # worker and beat, in another terminal
 uv run pytest
@@ -224,8 +225,11 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 - **On the API:**
   - `API_BASE_URL` defaults to `http://10.0.2.2:8000`, the emulator's view of the computer.
   - The Developer menu offers no scenarios.
-  - Until B7, only sign-in is remote. Accounts, posts and the rest run on empty fakes (`lib/app/remote_dependencies.dart`), and each slice replaces its fake as it lands.
+  - Every repository is remote (`Dependencies.remote` in `lib/data/dependencies.dart`); connectivity, the time zone and the photo picker are the device's.
 - **A phone over USB:** run `adb reverse tcp:8000 tcp:8000` and use `API_BASE_URL=http://localhost:8000`.
+- **Uploading a video** sends its parts straight to storage, at the links the server signs for `S3_ENDPOINT_URL` (`localhost:9000` locally). Run `adb reverse tcp:9000 tcp:9000` on the emulator or the phone; the link's host is signed, so the app can't rewrite it.
+  - To give the emulator a video: `adb push clip.mp4 /sdcard/Movies/`, then `adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/clip.mp4`.
+  - The photo picker hides file names: D2 shows the media id (`1000000035.mp4`).
 - **Connecting an account** (OAuth) needs the device's browser to reach the server too. On the emulator, `localhost` in Chrome is the emulator itself. So run `adb reverse tcp:8000 tcp:8000` there as well, keep `OAUTH_REDIRECT_BASE_URL=http://localhost:8000`, and use `API_BASE_URL=http://localhost:8000`.
 - **Plain HTTP** is allowed only in debug builds, and only to `10.0.2.2` and `localhost` (`android/app/src/debug/res/xml/network_security_config.xml`). Release builds need HTTPS.
 - **Emails** (verification, password reset) are printed in the `runserver` terminal; open their links in a browser.
