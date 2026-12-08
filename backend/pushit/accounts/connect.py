@@ -46,7 +46,7 @@ def reconnect(user: User, account_id: str) -> Started:
     account = account_of(user, account_id)
     if account.mode != AccountMode.AUTOMATIC:
         message = "An assisted account has no sign-in to renew."
-        raise ValidationFailed(message)
+        raise ValidationFailed(message, fields={"id": ["assisted"]})
     _require_available(Platform(account.platform))
     # One account per platform (v1): the callback finds this one again.
     state = oauth.start(user_id=str(user.pk), platform=account.platform)

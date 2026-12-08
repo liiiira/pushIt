@@ -94,7 +94,7 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 |---|---|---|---|
 | `GET accounts` | → `200` list of `{id, platform, handle, label, account_type, mode, health, sign_in_expires_at}` | In connection order. Never the tokens (spec R7). | `accounts_list` |
 | `POST accounts/connect` | `{platform, mode}` → `200 {authorization_url}` (automatic) or `201` the account (assisted) | Checks below. In v1 a platform has one account: connecting it again replaces it. | `accounts_connect`, `accounts_connect_assisted` |
-| `POST accounts/{id}/reconnect` | → `200 {authorization_url}` | An assisted account has no sign-in to renew → `validation`. A platform with no adapter on this server → `validation`, field `platform`, as for `connect`. | `accounts_connect` |
+| `POST accounts/{id}/reconnect` | → `200 {authorization_url}` | An assisted account has no sign-in to renew → `validation`, field `id`, code `assisted`. A platform with no adapter on this server → `validation`, field `platform`, as for `connect`. | `accounts_connect` |
 | `POST accounts/oauth/complete` | `{result}` → `200` the account | Ends the browser round trip below. | `accounts_oauth_complete` |
 | `DELETE accounts/{id}` | → `204` | Revokes the tokens after the delete; a platform outage never blocks it. | — |
 

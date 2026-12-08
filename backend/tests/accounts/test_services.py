@@ -46,8 +46,10 @@ def test_credentials_of_an_automatic_account() -> None:
 def test_an_assisted_account_has_no_credentials() -> None:
     assisted = account(mode=AccountMode.ASSISTED, access_token=None)
 
-    with pytest.raises(ValidationFailed):
+    with pytest.raises(ValidationFailed) as refused:
         credentials_for(assisted)
+
+    assert refused.value.fields == {"account": ["no_sign_in"]}
 
 
 @pytest.mark.django_db

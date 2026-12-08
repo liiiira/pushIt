@@ -31,7 +31,7 @@ def credentials_for(account: ConnectedAccount) -> Credentials:
     """
     if account.mode != AccountMode.AUTOMATIC or not account.access_token:
         message = "This account has no sign-in to publish with."
-        raise ValidationFailed(message)
+        raise ValidationFailed(message, fields={"account": ["no_sign_in"]})
     return Credentials(
         access_token=account.access_token,
         refresh_token=account.refresh_token,
