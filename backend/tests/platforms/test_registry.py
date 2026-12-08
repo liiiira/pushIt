@@ -73,6 +73,23 @@ def test_connecting_an_unavailable_platform_is_refused_before_any_plan_rule() ->
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("no_sandbox")
+def test_reconnecting_an_unavailable_platform_is_refused() -> None:
+    account = AccountFactory()
+    client = APIClient()
+    client.force_authenticate(account.user)
+
+    response = client.post(f"/api/v1/accounts/{account.pk}/reconnect")
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert (error["code"], error["fields"]) == (
+        "validation",
+        {"platform": ["unavailable"]},
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("no_sandbox")
 def test_the_sandbox_consent_page_is_gone_without_the_sandbox() -> None:
     response = Client().get("/oauth/sandbox/consent", {"state": "anything"})
 

@@ -47,6 +47,7 @@ def reconnect(user: User, account_id: str) -> Started:
     if account.mode != AccountMode.AUTOMATIC:
         message = "An assisted account has no sign-in to renew."
         raise ValidationFailed(message)
+    _require_available(Platform(account.platform))
     # One account per platform (v1): the callback finds this one again.
     state = oauth.start(user_id=str(user.pk), platform=account.platform)
     return Started(authorization_url(state))
@@ -63,9 +64,7 @@ def check_can_connect(user: User, platform: Platform, mode: AccountMode) -> None
     plan (X), then the account limit (other platforms only, expired ones
     included: the same platform reconnects).
     """
-    if not is_available(platform):
-        message = f"{platform.label} is not available yet."
-        raise ValidationFailed(message, fields={"platform": ["unavailable"]})
+    _require_available(platform)
     capability = adapter_for(platform).capabilities
     if (
         mode == AccountMode.AUTOMATIC
@@ -171,6 +170,12 @@ def _revoke_now(platform: Platform, credentials: Credentials) -> None:
         adapter_for(platform).revoke(credentials)
     except PlatformError as error:
         logger.warning("Could not revoke a %s token: %s", platform, error)
+
+
+def _require_available(platform: Platform) -> None:
+    if not is_available(platform):
+        message = f"{platform.label} is not available yet."
+        raise ValidationFailed(message, fields={"platform": ["unavailable"]})
 
 
 def _connect_assisted(user: User, platform: Platform) -> ConnectedAccount:
