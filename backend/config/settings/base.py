@@ -169,6 +169,10 @@ PUSH_SENDER = env.str("PUSH_SENDER", default="pushit.activity.push.LogSender")
 # Off unless set; production refuses to start with it on.
 BILLING_SANDBOX = env.bool("BILLING_SANDBOX", default=False)
 
+# Lets the sandbox adapter stand in for a platform with no real adapter yet
+# (docs/BACKEND.md §5). Off unless set; production refuses to start with it on.
+PLATFORMS_SANDBOX = env.bool("PLATFORMS_SANDBOX", default=False)
+
 CELERY_BROKER_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
 
 # Shared by every worker: rate limits and email cooldowns are counted here.
