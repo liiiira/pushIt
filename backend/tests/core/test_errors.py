@@ -44,7 +44,28 @@ def test_serializer_errors_become_validation_with_fields(
 
     assert response.status_code == 400
     assert error_of(response)["code"] == "validation"
-    assert list(error_of(response)["fields"]) == ["email"]
+    # Codes, as API.md §2 shows; DRF's sentences are English prose.
+    assert error_of(response)["fields"] == {"email": ["invalid"]}
+
+
+def test_nested_serializer_errors_give_each_code_once(api_client: APIClient) -> None:
+    body = {
+        "platforms": ["youtube", "vine"],
+        "copies": [{"platform": "vine"}, {"platform": "myspace", "text": "Hi"}],
+    }
+
+    response = api_client.post("/validate-nested", body, format="json")
+
+    assert error_of(response)["fields"] == {
+        "platforms": ["invalid_choice"],
+        "copies": ["invalid_choice", "required"],
+    }
+
+
+def test_an_error_with_no_field_keeps_its_code(api_client: APIClient) -> None:
+    response = api_client.post("/refuse")
+
+    assert error_of(response)["fields"] == {"non_field_errors": ["not_now"]}
 
 
 def test_django_http404_maps_to_not_found(api_client: APIClient) -> None:

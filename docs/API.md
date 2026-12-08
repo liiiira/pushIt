@@ -36,6 +36,11 @@ Every error uses one envelope:
 {"error": {"code": "validation", "message": "For logs, never shown to the user.", "fields": {"email": ["invalid"]}}}
 ```
 
+`fields` maps each refused field to codes, never sentences:
+- DRF's own (`required`, `invalid`, `invalid_choice`, `max_length`, …), or pushIt's, given with each endpoint below.
+- A list or a nested object (`platforms`, `copies`) gives each of its codes once.
+- An error that belongs to no field is under `non_field_errors`.
+
 The app maps it to `AppFailure`. `AppFailure` has no payload, so `message` and `fields` are for logs only.
 
 | Response | `AppFailure` |

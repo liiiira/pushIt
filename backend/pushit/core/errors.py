@@ -96,12 +96,16 @@ def _fields_of(exc: Exception) -> Fields | None:
         return None
     detail = exc.detail
     if isinstance(detail, dict):
-        return {
-            key: [str(item) for item in _as_list(value)]
-            for key, value in detail.items()
-        }
-    return {"non_field_errors": [str(item) for item in _as_list(detail)]}
+        return {key: _codes_of(value) for key, value in detail.items()}
+    return {"non_field_errors": _codes_of(detail)}
 
 
-def _as_list(value: Any) -> list:
-    return value if isinstance(value, list) else [value]
+def _codes_of(detail: Any) -> list[str]:
+    """DRF's codes (`required`, `invalid_choice`, ...), never its sentences.
+    A list's or a nested serializer's errors give each code once."""
+    if isinstance(detail, dict):
+        detail = list(detail.values())
+    if not isinstance(detail, list):
+        return [getattr(detail, "code", None) or "invalid"]
+    codes = [code for item in detail for code in _codes_of(item)]
+    return list(dict.fromkeys(codes))
