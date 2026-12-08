@@ -14,7 +14,7 @@ from pushit.billing.plans import PlanTier, is_account_limit_reached
 from pushit.billing.services import entitlements_for
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import LimitReached, NotFound, ValidationFailed
-from pushit.platforms.adapter import Credentials, PlatformError
+from pushit.platforms.adapter import Connection, Credentials, PlatformError
 from pushit.platforms.registry import adapter_for, is_available
 from pushit.platforms.sandbox import SandboxAdapter
 from pushit.users.models import User
@@ -180,11 +180,7 @@ def _require_available(platform: Platform) -> None:
 
 def _connect_assisted(user: User, platform: Platform) -> ConnectedAccount:
     with transaction.atomic():
-        account = ConnectedAccount.objects.filter(user=user, platform=platform).first()
-        if account is None:
-            account = ConnectedAccount(user=user, platform=platform)
-        else:
-            revoke_later(platform, account.access_token, account.refresh_token)
+        account = _account_to_replace(user, platform)
         account.mode = AccountMode.ASSISTED
         account.handle = ""
         account.label = account.label or platform.label
@@ -196,12 +192,10 @@ def _connect_assisted(user: User, platform: Platform) -> ConnectedAccount:
     return account
 
 
-def _save_automatic(user: User, platform: Platform, connection) -> ConnectedAccount:
-    account = ConnectedAccount.objects.filter(user=user, platform=platform).first()
-    if account is None:
-        account = ConnectedAccount(user=user, platform=platform)
-    else:
-        revoke_later(platform, account.access_token, account.refresh_token)
+def _save_automatic(
+    user: User, platform: Platform, connection: Connection
+) -> ConnectedAccount:
+    account = _account_to_replace(user, platform)
     credentials = connection.credentials
     account.mode = AccountMode.AUTOMATIC
     account.handle = connection.handle
@@ -211,6 +205,16 @@ def _save_automatic(user: User, platform: Platform, connection) -> ConnectedAcco
     account.refresh_token = credentials.refresh_token
     account.sign_in_expires_at = credentials.expires_at
     account.save()
+    return account
+
+
+def _account_to_replace(user: User, platform: Platform) -> ConnectedAccount:
+    """One account per platform (v1): connecting again replaces it, and its
+    old tokens are revoked once this commits."""
+    account = ConnectedAccount.objects.filter(user=user, platform=platform).first()
+    if account is None:
+        return ConnectedAccount(user=user, platform=platform)
+    revoke_later(platform, account.access_token, account.refresh_token)
     return account
 
 
