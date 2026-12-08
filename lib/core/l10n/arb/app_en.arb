@@ -1778,15 +1778,9 @@
   "@composerUploadDone": {
     "description": "D2: the upload finished."
   },
-  "composerUploadDoneBody": "{fileName} is ready.",
+  "composerUploadDoneBody": "Your video is ready.",
   "@composerUploadDoneBody": {
-    "description": "D2: the uploaded file is ready.",
-    "placeholders": {
-      "fileName": {
-        "type": "String",
-        "example": "studio_tour_p2.mp4"
-      }
-    }
+    "description": "D2: the uploaded video is ready. No file name: Android's photo picker hides it."
   },
   "composerUploadFailed": "Upload failed",
   "@composerUploadFailed": {
@@ -1856,15 +1850,9 @@
   "@composerUploadRetryNow": {
     "description": "D3: resumes the paused upload."
   },
-  "composerUploading": "Uploading {fileName}",
+  "composerUploading": "Uploading your video",
   "@composerUploading": {
-    "description": "D2: title of the upload card.",
-    "placeholders": {
-      "fileName": {
-        "type": "String",
-        "example": "studio_tour_p2.mp4"
-      }
-    }
+    "description": "D2: title of the upload card. No file name: Android's photo picker hides it."
   },
   "composerChooseVideo": "Choose a video",
   "@composerChooseVideo": {

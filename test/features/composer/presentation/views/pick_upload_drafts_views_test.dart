@@ -156,7 +156,7 @@ void main() {
         ),
       );
       await pump(tester, const UploadView(), layout: layout);
-      expect(find.text('Uploading studio_tour_p2.mp4'), findsOneWidget);
+      expect(find.text('Uploading your video'), findsOneWidget);
       expect(find.text('184 of 300 MB'), findsOneWidget);
       expect(find.text('61%'), findsOneWidget);
       expect(find.text('Pause'), findsOneWidget);
@@ -202,6 +202,8 @@ void main() {
           .thenReturn(uploading(Uploaded(fixtureVideoFrom(_studio))));
       await pump(tester, const UploadView(), layout: layout);
       expect(find.text('Uploaded'), findsOneWidget);
+      expect(find.text('Your video is ready.'), findsOneWidget);
+      expect(find.textContaining('studio_tour'), findsNothing);
     });
 
     testWidgets('pause, resume, cancel and continue', (tester) async {

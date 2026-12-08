@@ -40,12 +40,12 @@ void main() {
     await tester.tap(find.text('Choose a video'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Uploading studio_tour_p2.mp4'), findsOneWidget);
+    expect(find.text('Uploading your video'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text('Uploaded'), findsOneWidget);
-    expect(find.text('studio_tour_p2.mp4 is ready.'), findsOneWidget);
+    expect(find.text('Your video is ready.'), findsOneWidget);
 
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
