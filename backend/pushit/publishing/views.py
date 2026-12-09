@@ -12,6 +12,7 @@ from pushit.posts.selectors import get_post
 from pushit.posts.serializers import PostSerializer
 from pushit.publishing import deletion, services, tasks
 from pushit.publishing.editing import edit_everywhere
+from pushit.publishing.lateness import late_targets
 from pushit.publishing.serializers import (
     PUBLISHING_HEALTH,
     DeletionStepSerializer,
@@ -19,7 +20,6 @@ from pushit.publishing.serializers import (
     EditSerializer,
     SnoozeSerializer,
 )
-from pushit.publishing.services import late_targets
 
 
 class PublishingHealthView(APIView):

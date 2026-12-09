@@ -12,7 +12,7 @@ from pushit.platforms.adapter import Credentials, PublishRequest
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget
-from pushit.publishing import services
+from pushit.publishing import stats
 from pushit.publishing.tasks import refresh_all_stats
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 
@@ -126,7 +126,7 @@ def disconnected() -> None:
 def test_targets_that_cannot_be_asked_never_take_a_place_in_the_batch(
     monkeypatch: pytest.MonkeyPatch, never_refreshed
 ) -> None:
-    monkeypatch.setattr(services, "STATS_BATCH", 1)
+    monkeypatch.setattr(stats, "BATCH", 1)
     never_refreshed()
     target = published(
         published_ago=dt.timedelta(days=1), refreshed_ago=dt.timedelta(hours=5)

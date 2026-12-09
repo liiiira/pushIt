@@ -7,7 +7,7 @@ from django.core import mail
 from django.utils import timezone
 
 from pushit.posts.choices import TargetStatus
-from pushit.publishing.services import late_targets
+from pushit.publishing.lateness import late_targets
 from pushit.publishing.tasks import alert_late_targets
 from tests.posts.factories import PostFactory, TargetFactory
 
