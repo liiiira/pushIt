@@ -11,7 +11,7 @@ from django.utils import timezone
 from pushit.core.choices import Platform
 from pushit.platforms.adapter import PlatformError
 from pushit.platforms.choices import RemoteStatus
-from pushit.platforms.registry import adapter_for
+from pushit.platforms.registry import adapter_for, is_available
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget
 from pushit.publishing import locks
@@ -28,8 +28,9 @@ BATCH = 500
 def stats_due() -> list[uuid.UUID]:
     """Targets a platform published whose numbers are due, never-asked and
     oldest first. Left out, as they would never be refreshed and so come
-    first every hour: those the creator confirmed (no numbers to fetch), and
-    those without an account or whose sign-in has ended."""
+    first every hour: those the creator confirmed (no numbers to fetch),
+    those without an account or whose sign-in has ended, and those of a
+    platform no adapter may speak for here."""
     now = timezone.now()
     first_week = Q(published_at__gte=now - FIRST_WEEK)
     due = (
@@ -44,6 +45,7 @@ def stats_due() -> list[uuid.UUID]:
             | Q(account__sign_in_expires_at__gt=now),
             status=TargetStatus.PUBLISHED,
             account__isnull=False,
+            platform__in=[platform for platform in Platform if is_available(platform)],
         )
         .exclude(remote_id="")
         .order_by(F("stats_refreshed_at").asc(nulls_first=True))
