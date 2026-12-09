@@ -1,5 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons_100.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/tokens/app_durations.dart';
@@ -35,17 +35,17 @@ class _OnboardingViewState extends State<OnboardingView> {
     final cubit = context.read<OnboardingCubit>();
     final slides = [
       (
-        icon: LucideIcons.layers2,
+        icon: LucideIcons100.layers2,
         title: l10n.onboardingPage1Title,
         body: l10n.onboardingPage1Body,
       ),
       (
-        icon: LucideIcons.power,
+        icon: LucideIcons100.power,
         title: l10n.onboardingPage2Title,
         body: l10n.onboardingPage2Body,
       ),
       (
-        icon: LucideIcons.galleryVerticalEnd,
+        icon: LucideIcons100.galleryVerticalEnd,
         title: l10n.onboardingPage3Title,
         body: l10n.onboardingPage3Body,
       ),
