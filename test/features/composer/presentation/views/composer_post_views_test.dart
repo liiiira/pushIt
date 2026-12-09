@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_media.dart';
 import 'package:pushit/domain/domain.dart';
@@ -91,6 +92,47 @@ void main() {
       expect(find.text('Choose'), findsNWidgets(2));
       expect(find.text('When'), findsOneWidget);
       expect(find.text('Schedule'), findsOneWidget);
+    });
+
+    testWidgets('on a 412 × 915 phone every row shows above Schedule', (
+      tester,
+    ) async {
+      // A Pixel 8: its status bar and gesture area take their share.
+      tester.view
+        ..physicalSize = const Size(412, 915)
+        ..devicePixelRatio = 1
+        ..padding = const FakeViewPadding(top: 52, bottom: 24);
+      addTearDown(tester.view.reset);
+      await pump(tester, const ComposerView(), _studioTour);
+
+      expect(find.text('When'), findsOneWidget);
+      expect(
+        tester.getRect(find.text('When')).bottom,
+        lessThan(tester.getRect(find.text('Schedule')).top),
+      );
+    });
+
+    testWidgets('the caption is text on the page, not a box', (tester) async {
+      await pump(tester, const ComposerView(), _studioTour);
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration?.filled, isNot(true));
+      expect(field.minLines, 1);
+    });
+
+    testWidgets('an unset TikTok choice is underlined, as D4 draws it', (
+      tester,
+    ) async {
+      await pump(tester, const ComposerView(), _studioTour);
+
+      final tiktok = find.ancestor(
+        of: find.text('TikTok settings'),
+        matching: find.byType(AppListRow),
+      );
+      final choose = tester.widget<Text>(
+        find.descendant(of: tiktok, matching: find.text('Choose')),
+      );
+      expect(choose.style?.decoration, TextDecoration.underline);
     });
 
     testAcrossLayouts('without accounts it asks to connect one', (

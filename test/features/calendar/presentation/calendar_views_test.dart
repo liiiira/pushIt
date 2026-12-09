@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
@@ -67,6 +68,17 @@ void main() {
     expect(find.text('Failed on TikTok'), findsOneWidget);
     expect(find.text('Scheduled · 3 platforms'), findsOneWidget);
     expect(find.text('Assisted · Instagram'), findsOneWidget);
+  });
+
+  testWidgets('E1 post thumbnails are 36 × 64, as the design draws them', (
+    tester,
+  ) async {
+    await pump(tester, const CalendarView(), _today);
+
+    expect(
+      tester.getSize(find.byType(VideoThumbnail).first),
+      const Size(36, 64),
+    );
   });
 
   testAcrossLayouts('E2: the week, day by day', (tester, layout) async {

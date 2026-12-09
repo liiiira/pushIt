@@ -11,12 +11,17 @@ import 'package:pushit/core/design_system/widgets/app_button_style.dart';
 ///
 /// Small text actions have no side padding, so they line up with the text
 /// around them; the tap target still grows to 48 dp.
+///
+/// Disabled, the label turns `sub`, unless [isDimmedWhenDisabled] is false:
+/// a countdown the action waits on stays in `text` (A7: "Send again in
+/// 0:42").
 class TextActionButton extends StatelessWidget {
   const new({
     required this.label,
     required this.onPressed,
     this.size = AppButtonSize.full,
     this.isUnderlined = false,
+    this.isDimmedWhenDisabled = true,
     this.icon,
     super.key,
   });
@@ -25,6 +30,7 @@ class TextActionButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final AppButtonSize size;
   final bool isUnderlined;
+  final bool isDimmedWhenDisabled;
   final IconData? icon;
 
   @override
@@ -38,7 +44,7 @@ class TextActionButton extends StatelessWidget {
         background: AppColors.transparent,
         foreground: colors.text,
         disabledBackground: AppColors.transparent,
-        disabledForeground: colors.sub,
+        disabledForeground: isDimmedWhenDisabled ? colors.sub : colors.text,
         horizontalPadding: switch (size) {
           AppButtonSize.full => AppSpacing.lg,
           AppButtonSize.small => 0,

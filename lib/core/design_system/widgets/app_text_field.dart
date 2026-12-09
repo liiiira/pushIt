@@ -22,6 +22,7 @@ class AppTextField extends StatefulWidget {
     this.errorText,
     this.isObscured = false,
     this.isMultiline = false,
+    this.multilineMinLines = defaultMultilineMinLines,
     this.isEnabled = true,
     this.keyboardType,
     this.textInputAction,
@@ -30,7 +31,7 @@ class AppTextField extends StatefulWidget {
   });
 
   /// Lines a multiline field shows before it grows.
-  static const multilineMinLines = 6;
+  static const defaultMultilineMinLines = 6;
 
   final String label;
   final String? hint;
@@ -41,6 +42,10 @@ class AppTextField extends StatefulWidget {
   final String? errorText;
   final bool isObscured;
   final bool isMultiline;
+
+  /// The lines a multiline field shows before it grows: F5's caption box is
+  /// three, the others six, as the design draws them.
+  final int multilineMinLines;
   final bool isEnabled;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
@@ -96,7 +101,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 : widget.keyboardType,
             textInputAction: widget.textInputAction,
             autofillHints: widget.autofillHints,
-            minLines: widget.isMultiline ? AppTextField.multilineMinLines : 1,
+            minLines: widget.isMultiline ? widget.multilineMinLines : 1,
             maxLines: widget.isMultiline ? null : 1,
             style: styles.body.copyWith(color: colors.text),
             cursorColor: colors.text,

@@ -1,7 +1,12 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pushit/core/design_system/tokens/app_colors.dart';
+import 'package:pushit/core/design_system/tokens/app_spacing.dart';
+import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/auth/presentation/pages/verify_email_page.dart';
@@ -64,6 +69,35 @@ void main() {
 
     await tester.pump(const Duration(seconds: 18));
     expect(find.text('Send again in 0:42'), findsOneWidget);
+  });
+
+  testWidgets('the countdown is in text colour, as A7 draws it', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    final countdown = tester
+        .renderObject<RenderParagraph>(find.text('Send again in 1:00'))
+        .text
+        .style;
+    expect(countdown?.color, AppColors.light.text);
+  });
+
+  testWidgets('the mail badge sits 40 dp under the top bar, as drawn', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    final bar = tester.getBottomLeft(find.byType(AppTopBar)).dy;
+    final badge = tester.getTopLeft(
+      find
+          .ancestor(
+            of: find.byIcon(LucideIcons.mail),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(badge.dy - bar, AppSpacing.xxxl);
   });
 
   testWidgets('sends again once the countdown is over', (tester) async {
