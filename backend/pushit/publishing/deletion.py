@@ -1,7 +1,7 @@
 """Delete everywhere (docs/API.md §4.6, Deletion; spec F8).
 
-Locks, as publishing takes them: the post, then its targets, then the job.
-Nothing is locked while a platform is called.
+Locks are taken as publishing.locks says: the post, then its targets, then
+the job.
 """
 
 import datetime as dt
@@ -23,6 +23,7 @@ from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.selectors import found
 from pushit.posts.services import delete_post
+from pushit.publishing import locks
 from pushit.publishing.calls import Retry, credentials_of, retry_on_network
 from pushit.publishing.choices import DeletionOutcome
 from pushit.publishing.models import DeletionJob, DeletionStep
@@ -184,15 +185,8 @@ def _settle(step_id: uuid.UUID, outcome: DeletionOutcome) -> None:
     """A pending step's result, with the post, target and job locked."""
     with transaction.atomic():
         step = DeletionStep.objects.select_related("job").get(pk=step_id)
-        post = (
-            Post.objects.select_for_update(of=("self",))
-            .filter(pk=step.job.post_id)
-            .first()
-        )
-        target = (
-            PostTarget.objects.select_for_update()
-            .filter(post_id=step.job.post_id, platform=step.platform)
-            .first()
+        post, target = locks.post_and_target(
+            Post.objects.filter(pk=step.job.post_id), platform=step.platform
         )
         job = DeletionJob.objects.select_for_update().get(pk=step.job_id)
         step = DeletionStep.objects.select_for_update().get(pk=step_id)

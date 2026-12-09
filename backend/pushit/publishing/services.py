@@ -5,9 +5,7 @@ failed; an assisted one moves scheduled -> awaitingUser and waits for the
 creator. Every move touches the post (Post.touch), so GET posts?updated_since
 sees it.
 
-Locks: the post, then its targets, as rescheduling and cancelling take them,
-so the two never wait on each other in a circle. Nothing is locked while a
-platform is called.
+Locks are taken as publishing.locks says.
 """
 
 import datetime as dt
@@ -38,7 +36,7 @@ from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import caption_for, copy_for, title_of
-from pushit.publishing import deletion
+from pushit.publishing import deletion, locks
 from pushit.publishing.calls import (
     MAX_ATTEMPTS,
     Retry,
@@ -133,10 +131,9 @@ def publish(target_id: uuid.UUID) -> Retry | None:
     makes a second post."""
     now = timezone.now()
     with transaction.atomic():
-        locked = _locked(target_id)
-        if locked is None or locked[1].status != TargetStatus.UPLOADING:
+        post, target = locks.by_target_id(target_id)
+        if post is None or target is None or target.status != TargetStatus.UPLOADING:
             return None
-        post, target = locked
         asked_before = target.attempts > 0
         out_of_attempts = target.attempts >= MAX_ATTEMPTS
         if not out_of_attempts:
@@ -308,10 +305,9 @@ def refresh_stats(target_id: uuid.UUID) -> None:
     except PlatformError:
         return
     with transaction.atomic():
-        locked = _locked(target_id)
-        if locked is None or locked[1].status != TargetStatus.PUBLISHED:
+        post, target = locks.by_target_id(target_id)
+        if post is None or target is None or target.status != TargetStatus.PUBLISHED:
             return
-        post, target = locked
         if numbers is None:
             target.status = TargetStatus.REMOVED
             target.save(update_fields=["status"])
@@ -378,10 +374,9 @@ def _finish(
     """Saves the platform's answer, or the failure."""
     now = timezone.now()
     with transaction.atomic():
-        locked = _locked(target_id)
-        if locked is None:
+        post, target = locks.by_target_id(target_id)
+        if post is None or target is None:
             return
-        post, target = locked
         if target.status not in (TargetStatus.UPLOADING, TargetStatus.PROCESSING):
             return
         if failure is not None:
@@ -464,20 +459,11 @@ def _tell(
 def _owned_target(
     user: User, post_id: uuid.UUID, platform: Platform
 ) -> tuple[Post, PostTarget]:
-    """Locked, post then target. A draft, or a platform the post is not on,
-    is not found."""
-    post = (
-        Post.objects.select_for_update(of=("self",))
-        .filter(user=user, pk=post_id, is_draft=False)
-        .select_related("user")
-        .first()
+    """Locked. A draft, or a platform the post is not on, is not found."""
+    post, target = locks.post_and_target(
+        Post.objects.filter(user=user, pk=post_id, is_draft=False), platform=platform
     )
-    target = (
-        post.targets.select_for_update().filter(platform=platform).first()
-        if post is not None
-        else None
-    )
-    if target is None:
+    if post is None or target is None:
         message = "No such post on this platform."
         raise NotFound(message)
     return post, target
@@ -487,19 +473,6 @@ def _require_waiting(target: PostTarget) -> None:
     """Confirm and snooze: the creator's turn, or not yet started."""
     if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
         raise refused("status", "notWaiting")
-
-
-def _locked(target_id: uuid.UUID) -> tuple[Post, PostTarget] | None:
-    post = (
-        Post.objects.select_for_update(of=("self",))
-        .filter(targets__pk=target_id)
-        .select_related("user")
-        .first()
-    )
-    if post is None:
-        return None
-    target = PostTarget.objects.select_for_update().get(pk=target_id)
-    return post, target
 
 
 def _request_for(post: Post, target: PostTarget) -> PublishRequest:
