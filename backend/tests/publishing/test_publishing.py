@@ -14,7 +14,7 @@ from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget
-from pushit.publishing import services
+from pushit.publishing import pipeline
 from pushit.publishing.calls import MAX_ATTEMPTS
 from pushit.publishing.tasks import publish_target, tick
 from tests.activity.recording_sender import RecordingSender
@@ -105,7 +105,7 @@ class TestPublishing:
                 asked.append(request)
                 return super().publish(credentials, request)
 
-        monkeypatch.setattr(services, "adapter_for", Spy)
+        monkeypatch.setattr(pipeline, "adapter_for", Spy)
         post = PostFactory(
             caption="Shared caption",
             copies=[{"platform": "youtube", "title": "Tour", "text": "For YouTube"}],
@@ -291,7 +291,7 @@ class TestProcessing:
             def status(self, credentials, post_id):
                 return RemotePost(post_id, RemoteStatus.PROCESSING)
 
-        monkeypatch.setattr(services, "adapter_for", StillProcessing)
+        monkeypatch.setattr(pipeline, "adapter_for", StillProcessing)
         target = TargetFactory(status=TargetStatus.PROCESSING, remote_id="remote-1")
         before = PostTarget.objects.get(pk=target.pk).post.updated_at
 

@@ -2,7 +2,7 @@ import uuid
 
 from celery import shared_task
 
-from pushit.publishing import deletion, services
+from pushit.publishing import deletion, lateness, pipeline, stats
 
 
 @shared_task
@@ -11,42 +11,42 @@ def tick() -> None:
     so a worker never sees a target in its old state. Processing posts are
     asked about first, so a platform gets at least a minute before the first
     question."""
-    for target_id in services.processing_targets():
+    for target_id in pipeline.processing_targets():
         refresh_status.delay(str(target_id))
-    for target_id in services.stuck_uploads():
+    for target_id in pipeline.stuck_uploads():
         publish_target.delay(str(target_id))
-    for target_id in services.take_due_targets():
+    for target_id in pipeline.take_due_targets():
         publish_target.delay(str(target_id))
 
 
 @shared_task
 def alert_late_targets() -> None:
     """Every minute (beat)."""
-    services.alert_late_targets()
+    lateness.alert_late_targets()
 
 
 @shared_task
 def publish_target(target_id: str) -> None:
-    retry = services.publish(uuid.UUID(target_id))
+    retry = pipeline.publish(uuid.UUID(target_id))
     if retry is not None:
         publish_target.apply_async((target_id,), countdown=retry.after.total_seconds())
 
 
 @shared_task
 def refresh_status(target_id: str) -> None:
-    services.refresh_status(uuid.UUID(target_id))
+    pipeline.refresh_status(uuid.UUID(target_id))
 
 
 @shared_task
 def refresh_all_stats() -> None:
     """Every hour (beat)."""
-    for target_id in services.stats_due():
+    for target_id in stats.stats_due():
         refresh_stats.delay(str(target_id))
 
 
 @shared_task
 def refresh_stats(target_id: str) -> None:
-    services.refresh_stats(uuid.UUID(target_id))
+    stats.refresh_stats(uuid.UUID(target_id))
 
 
 @shared_task

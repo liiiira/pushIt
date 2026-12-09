@@ -102,12 +102,13 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 ## 5. Key mechanisms
 
 **Publishing (spec F6, R4)**
+- **Modules:** `pipeline.py` moves due targets to their platforms; `services.py` holds the creator's retry, confirm and snooze; `stats.py`, `lateness.py`, `editing.py` and `deletion.py` hold the rest. `locks.py` takes the locks, `notices.py` records activity items.
 - Beat runs `publishing.tick` every minute:
   1. It asks the platform about each `processing` target first, so a platform gets at least a minute.
   2. It takes up again any upload whose worker has said nothing for 30 minutes.
   3. It moves the due targets on. It locks their posts with `skip_locked`, so two ticks never take the same post.
-- A target moves through `scheduled`, `uploading`, `processing`, then `published` or `failed`. Each move saves its post, so `GET posts?updated_since` sees it.
-- **Locks:** every change locks the post, then its targets, as rescheduling and cancelling do, so they never wait on each other in a circle. Nothing is locked while a platform is called.
+- A target moves through `scheduled`, `uploading`, `processing`, then `published` or `failed`. Each move touches its post (`Post.touch`), so `GET posts?updated_since` sees it.
+- **Locks:** every change locks the post, then its targets, then a deletion job, as rescheduling and cancelling do, so they never wait on each other in a circle (`publishing/locks.py`). Nothing is locked while a platform is called.
 - **A post is never published twice.** Each publish call counts as an attempt (`attempts`). From the second on, the worker first asks the adapter whether the post already exists (`exists`, by the target's id as reference). A network error is tried 3 times, a minute more apart each time; any other refusal fails at once.
 - **An upload is never stuck.** One taken up again after its 3 attempts only asks the platform: a post found goes on to `processing`; otherwise the target fails with `unknown`.
 - A `processing` target whose platform answers "still processing" is left as it is, so the app doesn't fetch the post again every minute.

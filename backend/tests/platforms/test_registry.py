@@ -24,7 +24,7 @@ from pushit.platforms.adapter import PlatformError
 from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.sandbox import SandboxAdapter
 from pushit.posts.choices import TargetStatus
-from pushit.publishing import deletion, services
+from pushit.publishing import deletion, pipeline, stats
 from pushit.publishing.choices import DeletionOutcome, EditOutcome
 from pushit.publishing.editing import edit_everywhere
 from pushit.publishing.models import DeletionStep
@@ -154,8 +154,8 @@ class TestDataOnAnUnavailablePlatform:
     def test_a_due_target_fails(self) -> None:
         target = TargetFactory()
 
-        for target_id in services.take_due_targets():
-            services.publish(target_id)
+        for target_id in pipeline.take_due_targets():
+            pipeline.publish(target_id)
 
         target.refresh_from_db()
         assert (target.status, target.failure_reason) == (
@@ -166,7 +166,7 @@ class TestDataOnAnUnavailablePlatform:
     def test_statistics_wait_for_the_next_run(self) -> None:
         target = TargetFactory(status=TargetStatus.PUBLISHED, remote_id="v1")
 
-        services.refresh_stats(target.pk)
+        stats.refresh_stats(target.pk)
 
         target.refresh_from_db()
         assert (target.status, target.stats_refreshed_at) == (
@@ -177,7 +177,7 @@ class TestDataOnAnUnavailablePlatform:
     def test_a_processing_target_fails(self) -> None:
         target = TargetFactory(status=TargetStatus.PROCESSING, remote_id="v1")
 
-        services.refresh_status(target.pk)
+        pipeline.refresh_status(target.pk)
 
         target.refresh_from_db()
         assert (target.status, target.failure_reason) == (
