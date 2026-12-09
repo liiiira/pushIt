@@ -11,7 +11,6 @@ import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_button_size.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
-import 'package:pushit/core/design_system/widgets/app_text_field.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
@@ -91,12 +90,9 @@ class _Content extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        AppTextField(
-          label: l10n.composerCaptionField,
-          hint: l10n.composerCaptionHint,
+        _CaptionText(
           initialValue: draft.caption,
           onChanged: cubit.captionChanged,
-          isMultiline: true,
         ),
         const SizedBox(height: AppSpacing.md),
         Wrap(
@@ -139,6 +135,7 @@ class _Content extends StatelessWidget {
             title: l10n.composerRowTikTok,
             isTitleMuted: true,
             value: context.privacyLabel(draft.tiktok.privacy),
+            isValueUnderlined: draft.tiktok.privacy == null,
             hasChevron: true,
             padding: EdgeInsets.zero,
             onTap: () => push(RoutePaths.composePostTikTok),
@@ -150,6 +147,7 @@ class _Content extends StatelessWidget {
             draft.schedule,
             now: context.read<Clock>().now(),
           ),
+          isValueUnderlined: draft.schedule == null,
           hasChevron: true,
           padding: EdgeInsets.zero,
           onTap: draft.platforms.isEmpty
@@ -194,6 +192,45 @@ class _PlatformToggle extends StatelessWidget {
         platform: platform,
         isSelected: isSelected,
         onTap: () => context.read<ComposerCubit>().platformToggled(platform),
+      ),
+    );
+  }
+}
+
+/// D4's caption: text on the page, as the design draws it, growing with
+/// what is written, so the rows under it stay in view. Screen readers hear
+/// it as the caption field.
+class _CaptionText extends StatelessWidget {
+  const new({required this.initialValue, required this.onChanged});
+
+  final String initialValue;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final styles = context.textStyles;
+    return Semantics(
+      label: context.l10n.composerCaptionField,
+      // One line of text, but a whole tap target.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+        child: TextFormField(
+          initialValue: initialValue,
+          onChanged: onChanged,
+          keyboardType: TextInputType.multiline,
+          minLines: 1,
+          maxLines: null,
+          style: styles.body.copyWith(color: colors.text),
+          cursorColor: colors.text,
+          decoration: InputDecoration(
+            isDense: true,
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+            hintText: context.l10n.composerCaptionHint,
+            hintStyle: styles.body.copyWith(color: colors.sub),
+          ),
+        ),
       ),
     );
   }
