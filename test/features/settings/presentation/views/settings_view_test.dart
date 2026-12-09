@@ -1,9 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/app_repositories.dart';
 import 'package:pushit/app/router/route_paths.dart';
+import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/theme_mode/theme_mode_cubit.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/scenario.dart';
@@ -72,6 +74,17 @@ void main() {
       await tester.scrollUntilVisible(find.text(text), 100);
       expect(find.text(text), findsOneWidget, reason: text);
     }
+  });
+
+  testWidgets('H1 menu icons are 20 dp, as the design draws them', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    expect(
+      tester.getSize(find.byIcon(LucideIcons.bell)),
+      const Size.square(AppSizes.iconSmall),
+    );
   });
 
   testWidgets('H1 on Pro: unlimited videos', (tester) async {
