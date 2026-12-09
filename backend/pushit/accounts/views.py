@@ -22,8 +22,8 @@ _STARTED = inline_serializer(
 class AccountsView(APIView):
     @extend_schema(responses=AccountSerializer(many=True))
     def get(self, request: Request) -> Response:
-        accounts_of_user = request.user.connected_accounts.order_by("created_at")
-        return Response(AccountSerializer(accounts_of_user, many=True).data)
+        accounts = services.accounts_of(request.user)
+        return Response(AccountSerializer(accounts, many=True).data)
 
 
 class ConnectView(APIView):

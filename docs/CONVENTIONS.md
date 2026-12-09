@@ -199,7 +199,9 @@ Architecture and layout: `docs/BACKEND.md`. Wire contract: `docs/API.md`. The ru
 - Schema: `manage.py spectacular --file openapi.yaml`. CI fails if the committed `openapi.yaml` is stale.
 
 **Code**
-- **Layers.** Views are thin; serializers validate shape only; rules and writes live in `services.py`, reads in `selectors.py`; tasks call services (`docs/BACKEND.md` §4).
+- **Layers.** Views are thin; serializers validate shape only; tasks call services (`docs/BACKEND.md` §4).
+  - Rules and writes live in `services.py`, and so do reads, unless an app has enough of them to fill `selectors.py` (`posts`).
+  - Views and pages never query the ORM: they call a service or a selector.
 - **Type hints** on every function signature. Prefer `dataclass(frozen=True)` for values passed between apps.
 - **Enum values** are the Dart enum names (`TextChoices` with `"awaitingUser"`), as `docs/API.md` §1 requires. Each app keeps its choices in `choices.py`. Serializers hand services the enum, not its string (`core.serializers.EnumField`).
 - **JSON columns are typed.** A model keeps structured JSON in a field whose Python value is a frozen dataclass (`posts.fields`, `posts.content`): only that dataclass reads or writes the JSON.

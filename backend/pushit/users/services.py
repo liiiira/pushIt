@@ -3,7 +3,10 @@
 import datetime as dt
 
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.token_blacklist.models import (
@@ -174,3 +177,11 @@ def _require_time_zone(name: str) -> None:
 
 def _too_short(password: str) -> bool:
     return len(password) < MIN_PASSWORD_LENGTH
+
+
+def user_from_link(uidb64: str) -> User | None:
+    """The user an email link names (emails._link), if any."""
+    try:
+        return User.objects.filter(pk=force_str(urlsafe_base64_decode(uidb64))).first()
+    except (ValueError, TypeError, OverflowError, UnicodeDecodeError, ValidationError):
+        return None  # not base64, or not a UUID

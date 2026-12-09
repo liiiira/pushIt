@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from pushit.accounts import oauth
@@ -150,6 +151,11 @@ def platform_authorization_url(state: str, attempt: oauth.Attempt) -> str:
         redirect_uri=attempt.redirect_uri,
         code_challenge=attempt.code_challenge,
     )
+
+
+def accounts_of(user: User) -> QuerySet[ConnectedAccount]:
+    """In the order they were connected."""
+    return user.connected_accounts.order_by("created_at")
 
 
 def account_of(user: User, account_id: uuid.UUID) -> ConnectedAccount:
