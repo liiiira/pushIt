@@ -46,8 +46,8 @@ def connect(
     check_can_connect(user, platform, mode)
     if mode == AccountMode.ASSISTED:
         return _connect_assisted(user, platform)
-    state = oauth.start(user_id=str(user.pk), platform=platform)
-    return Started(authorization_url(state))
+    state, attempt = oauth.start(user_id=str(user.pk), platform=platform)
+    return Started(authorization_url(state, attempt))
 
 
 def reconnect(user: User, account_id: uuid.UUID) -> Started:
@@ -57,8 +57,8 @@ def reconnect(user: User, account_id: uuid.UUID) -> Started:
         raise ValidationFailed(message, fields={"id": ["assisted"]})
     _require_available(Platform(account.platform))
     # One account per platform (v1): the callback finds this one again.
-    state = oauth.start(user_id=str(user.pk), platform=account.platform)
-    return Started(authorization_url(state))
+    state, attempt = oauth.start(user_id=str(user.pk), platform=account.platform)
+    return Started(authorization_url(state, attempt))
 
 
 def disconnect(user: User, account_id: uuid.UUID) -> None:
@@ -132,19 +132,17 @@ def finish(user: User, result: str) -> ConnectedAccount:
         raise
 
 
-def authorization_url(state: str) -> str:
+def authorization_url(state: str, attempt: oauth.Attempt) -> str:
     """Where the app opens the browser: the platform's page, or, for the
     sandbox, a consent page with Approve and Deny."""
-    attempt = oauth.peek(state)
     adapter = adapter_for(Platform(attempt.platform))
     if isinstance(adapter, SandboxAdapter):
         base = settings.OAUTH_REDIRECT_BASE_URL.rstrip("/")
         return f"{base}/oauth/sandbox/consent?{urlencode({'state': state})}"
-    return platform_authorization_url(state)
+    return platform_authorization_url(state, attempt)
 
 
-def platform_authorization_url(state: str) -> str:
-    attempt = oauth.peek(state)
+def platform_authorization_url(state: str, attempt: oauth.Attempt) -> str:
     return adapter_for(Platform(attempt.platform)).authorization_url(
         state=state,
         redirect_uri=attempt.redirect_uri,
