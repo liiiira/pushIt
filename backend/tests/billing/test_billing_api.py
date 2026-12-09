@@ -1,8 +1,5 @@
 import datetime as dt
 import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +15,7 @@ from pushit.billing.services import consume_post, entitlements_for
 from pushit.core.choices import AccountMode, Platform
 from tests.clients import signed_in
 from tests.contract import assert_shape
+from tests.production import start_production
 from tests.users.factories import UserFactory
 
 NOW = dt.datetime(2026, 11, 12, 14, 48, tzinfo=dt.UTC)
@@ -202,18 +200,6 @@ class TestUsage:
 
 
 def test_production_refuses_the_sandbox() -> None:
-    env = os.environ | {
-        "DJANGO_SECRET_KEY": "x" * 50,
-        "FIELD_ENCRYPTION_KEYS": "y3JSXq4wUiWs86pDWq8a_1f5Ps1fQjp8avdYbsLkPss=",
-        "DJANGO_ALLOWED_HOSTS": "api.pushit.app",
-        "BILLING_SANDBOX": "true",
-    }
-    result = subprocess.run(
-        [sys.executable, "-c", "import config.settings.prod"],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = start_production(BILLING_SANDBOX="true")
 
     assert "BILLING_SANDBOX" in result.stderr

@@ -5,7 +5,10 @@ import subprocess
 import sys
 from typing import Any
 
+import pytest
+
 from config.settings import base
+from tests.production import start_production
 
 _LOG_FROM_A_DJANGO_PROCESS = """
 import logging
@@ -61,3 +64,19 @@ def test_a_server_error_still_mails_the_operators(settings: Any, mailoutbox) -> 
     logging.getLogger("django.request").error("Internal Server Error: /api/v1/x")
 
     assert [message.to for message in mailoutbox] == [["ops@example.com"]]
+
+
+def test_production_starts_with_every_secret_set() -> None:
+    result = start_production()
+
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    "name", ["DJANGO_SECRET_KEY", "FIELD_ENCRYPTION_KEYS", "DJANGO_ALLOWED_HOSTS"]
+)
+def test_production_refuses_to_start_without(name: str) -> None:
+    result = start_production(**{name: None})
+
+    assert result.returncode != 0
+    assert f"{name} is required in production" in result.stderr

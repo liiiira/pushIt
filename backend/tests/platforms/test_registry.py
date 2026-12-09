@@ -5,9 +5,6 @@ never uses it: a platform without a real adapter is unavailable there.
 """
 
 import datetime as dt
-import os
-import subprocess
-import sys
 from typing import Any
 
 import pytest
@@ -29,6 +26,7 @@ from pushit.publishing.editing import edit_everywhere
 from pushit.publishing.models import DeletionStep
 from tests.clients import signed_in
 from tests.posts.factories import AccountFactory, TargetFactory
+from tests.production import start_production
 from tests.users.factories import UserFactory
 
 
@@ -96,19 +94,7 @@ def test_the_sandbox_consent_page_is_gone_without_the_sandbox() -> None:
 
 
 def test_production_refuses_the_platform_sandbox() -> None:
-    env = os.environ | {
-        "DJANGO_SECRET_KEY": "x" * 50,
-        "FIELD_ENCRYPTION_KEYS": "y3JSXq4wUiWs86pDWq8a_1f5Ps1fQjp8avdYbsLkPss=",
-        "DJANGO_ALLOWED_HOSTS": "api.pushit.app",
-        "PLATFORMS_SANDBOX": "true",
-    }
-    result = subprocess.run(
-        [sys.executable, "-c", "import config.settings.prod"],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = start_production(PLATFORMS_SANDBOX="true")
 
     assert "PLATFORMS_SANDBOX must be off in production" in result.stderr
 
