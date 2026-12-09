@@ -54,9 +54,6 @@ class ScheduleSerializer(serializers.Serializer):
             raise serializers.ValidationError(message)
         return attrs
 
-    def to_schedule(self) -> Schedule:
-        return Schedule(**self.validated_data)
-
 
 class DraftSerializer(serializers.Serializer):
     video_id = serializers.UUIDField(allow_null=True)
@@ -78,8 +75,13 @@ def draft_from(data: dict[str, Any]) -> Draft:
         copies=[dict(copy) for copy in data["copies"]],
         cover_at_ms=data["cover_at_ms"],
         tiktok=dict(data["tiktok"]),
-        schedule=None if schedule is None else Schedule(**schedule),
+        schedule=None if schedule is None else schedule_from(schedule),
     )
+
+
+def schedule_from(data: dict[str, Any]) -> Schedule:
+    """From the validated data of a ScheduleSerializer."""
+    return Schedule(**data)
 
 
 class SchedulePostSerializer(serializers.Serializer):

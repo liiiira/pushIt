@@ -17,6 +17,7 @@ from pushit.posts.serializers import (
     SchedulePostSerializer,
     ScheduleSerializer,
     draft_from,
+    schedule_from,
 )
 
 _KEY_HEADER = "Idempotency-Key"
@@ -75,7 +76,8 @@ class PostScheduleView(APIView):
     def put(self, request: Request, post_id: uuid.UUID) -> Response:
         data = ScheduleSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        post = services.reschedule_post(request.user, post_id, data.to_schedule())
+        schedule = schedule_from(data.validated_data)
+        post = services.reschedule_post(request.user, post_id, schedule)
         return Response(PostSerializer(post).data)
 
 
