@@ -300,6 +300,38 @@ class TestProcessing:
         assert fresh(target).status == TargetStatus.PROCESSING
         assert fresh(target).post.updated_at == before
 
+    def test_without_a_sign_in_it_fails_as_expired(self, run) -> None:
+        target = TargetFactory(
+            status=TargetStatus.PROCESSING, remote_id="remote-1", account=None
+        )
+
+        run()
+
+        assert fresh(target).status == TargetStatus.FAILED
+        assert fresh(target).failure_reason == TargetFailureReason.SIGN_IN_EXPIRED
+
+    def test_a_refusal_fails_it_with_the_platform_s_reason(
+        self, run, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv(FAILURES_VARIABLE, "youtube:status:rejectedByPlatform")
+        target = TargetFactory(status=TargetStatus.PROCESSING, remote_id="remote-1")
+
+        run()
+
+        assert fresh(target).status == TargetStatus.FAILED
+        assert fresh(target).failure_reason == TargetFailureReason.REJECTED_BY_PLATFORM
+
+    def test_a_network_error_asks_again_next_minute(
+        self, run, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv(FAILURES_VARIABLE, "youtube:status:network")
+        target = TargetFactory(status=TargetStatus.PROCESSING, remote_id="remote-1")
+
+        run()
+
+        assert fresh(target).status == TargetStatus.PROCESSING
+        assert fresh(target).failure_reason == ""
+
 
 class TestActivity:
     def test_published_once_when_the_last_automatic_target_is_done(
