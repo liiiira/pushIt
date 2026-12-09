@@ -12,6 +12,7 @@ from pushit.accounts.serializers import (
     ConnectSerializer,
     OAuthCompleteSerializer,
 )
+from pushit.core.serializers import validated
 
 _STARTED = inline_serializer(
     "AuthorizationUrl", fields={"authorization_url": serializers.URLField()}
@@ -30,9 +31,8 @@ class ConnectView(APIView):
         request=ConnectSerializer, responses={200: _STARTED, 201: AccountSerializer}
     )
     def post(self, request: Request) -> Response:
-        data = ConnectSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        result = services.connect(request.user, **data.validated_data)
+        data = validated(ConnectSerializer, request.data)
+        result = services.connect(request.user, **data)
         if isinstance(result, services.Started):
             return Response({"authorization_url": result.authorization_url})
         return Response(AccountSerializer(result).data, status=201)
@@ -55,7 +55,6 @@ class AccountView(APIView):
 class OAuthCompleteView(APIView):
     @extend_schema(request=OAuthCompleteSerializer, responses=AccountSerializer)
     def post(self, request: Request) -> Response:
-        data = OAuthCompleteSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        account = services.finish(request.user, data.validated_data["result"])
+        data = validated(OAuthCompleteSerializer, request.data)
+        account = services.finish(request.user, data["result"])
         return Response(AccountSerializer(account).data)

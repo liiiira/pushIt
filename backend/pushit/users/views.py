@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from pushit.core.serializers import validated
 from pushit.users import services
 from pushit.users.models import User
 from pushit.users.serializers import (
@@ -30,9 +31,8 @@ class RegisterView(APIView):
 
     @extend_schema(request=RegisterSerializer, responses={201: TokensSerializer})
     def post(self, request: Request) -> Response:
-        data = RegisterSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        return _signed_in(services.register(**data.validated_data), status=201)
+        data = validated(RegisterSerializer, request.data)
+        return _signed_in(services.register(**data), status=201)
 
 
 class SignInView(APIView):
@@ -41,9 +41,8 @@ class SignInView(APIView):
 
     @extend_schema(request=SignInSerializer, responses={200: TokensSerializer})
     def post(self, request: Request) -> Response:
-        data = SignInSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        return _signed_in(services.authenticate(**data.validated_data))
+        data = validated(SignInSerializer, request.data)
+        return _signed_in(services.authenticate(**data))
 
 
 class GoogleSignInView(APIView):
@@ -52,9 +51,8 @@ class GoogleSignInView(APIView):
 
     @extend_schema(request=GoogleSignInSerializer, responses={200: TokensSerializer})
     def post(self, request: Request) -> Response:
-        data = GoogleSignInSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        return _signed_in(services.continue_with_google(**data.validated_data))
+        data = validated(GoogleSignInSerializer, request.data)
+        return _signed_in(services.continue_with_google(**data))
 
 
 class SignOutView(APIView):
@@ -66,9 +64,8 @@ class SignOutView(APIView):
 
     @extend_schema(request=SignOutSerializer, responses={204: None})
     def post(self, request: Request) -> Response:
-        data = SignOutSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        services.sign_out(**data.validated_data)
+        data = validated(SignOutSerializer, request.data)
+        services.sign_out(**data)
         return Response(status=204)
 
 
@@ -79,9 +76,8 @@ class MeView(APIView):
 
     @extend_schema(request=UpdateMeSerializer, responses=UserSerializer)
     def patch(self, request: Request) -> Response:
-        data = UpdateMeSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        user = services.update_me(request.user, **data.validated_data)
+        data = validated(UpdateMeSerializer, request.data)
+        user = services.update_me(request.user, **data)
         return Response(UserSerializer(user).data)
 
     @extend_schema(responses={204: None})
@@ -106,7 +102,6 @@ class PasswordResetView(APIView):
 
     @extend_schema(request=PasswordResetSerializer, responses={204: None})
     def post(self, request: Request) -> Response:
-        data = PasswordResetSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        services.request_password_reset(data.validated_data["email"])
+        data = validated(PasswordResetSerializer, request.data)
+        services.request_password_reset(data["email"])
         return Response(status=204)

@@ -29,3 +29,10 @@ class EnumField(serializers.ChoiceField):
 
     def to_internal_value(self, data: Any) -> models.TextChoices:
         return self.enum(super().to_internal_value(data))
+
+
+def validated(serializer: type[serializers.Serializer], data: Any) -> dict[str, Any]:
+    """The data a view received, validated; invalid data is the API's 400."""
+    checked = serializer(data=data)
+    checked.is_valid(raise_exception=True)
+    return checked.validated_data

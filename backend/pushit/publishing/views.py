@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from pushit.core.choices import Platform
+from pushit.core.serializers import validated
 from pushit.posts.selectors import get_post
 from pushit.posts.serializers import PostSerializer
 from pushit.publishing import deletion, services, tasks
@@ -63,9 +64,8 @@ class TargetSnoozeView(APIView):
     def post(
         self, request: Request, post_id: uuid.UUID, platform: Platform
     ) -> Response:
-        data = SnoozeSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        delay = dt.timedelta(milliseconds=data.validated_data["delay_ms"])
+        data = validated(SnoozeSerializer, request.data)
+        delay = dt.timedelta(milliseconds=data["delay_ms"])
         services.snooze(request.user, post_id, platform, delay)
         return Response(status=204)
 
@@ -77,13 +77,12 @@ class PostEditView(APIView):
         responses=EditResultSerializer(many=True),
     )
     def post(self, request: Request, post_id: uuid.UUID) -> Response:
-        data = EditSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
+        data = validated(EditSerializer, request.data)
         results = edit_everywhere(
             request.user,
             post_id,
-            title=data.validated_data.get("title"),
-            caption=data.validated_data.get("caption"),
+            title=data.get("title"),
+            caption=data.get("caption"),
         )
         return Response(EditResultSerializer(results, many=True).data)
 

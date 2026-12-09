@@ -11,6 +11,7 @@ from pushit.activity.serializers import (
     FeedbackSerializer,
     NotificationPreferencesSerializer,
 )
+from pushit.core.serializers import validated
 
 
 class ActivityView(APIView):
@@ -31,9 +32,8 @@ class NotificationPreferencesView(APIView):
         responses=NotificationPreferencesSerializer,
     )
     def put(self, request: Request) -> Response:
-        data = NotificationPreferencesSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        preferences = services.save_preferences(request.user, **data.validated_data)
+        data = validated(NotificationPreferencesSerializer, request.data)
+        preferences = services.save_preferences(request.user, **data)
         return Response(NotificationPreferencesSerializer(preferences).data)
 
 
@@ -43,16 +43,14 @@ class FeedbackView(APIView):
 
     @extend_schema(request=FeedbackSerializer, responses={204: None})
     def post(self, request: Request) -> Response:
-        data = FeedbackSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        services.send_feedback(request.user, **data.validated_data)
+        data = validated(FeedbackSerializer, request.data)
+        services.send_feedback(request.user, **data)
         return Response(status=204)
 
 
 class DevicesView(APIView):
     @extend_schema(request=DeviceSerializer, responses={204: None})
     def post(self, request: Request) -> Response:
-        data = DeviceSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        services.register_device(request.user, data.validated_data["fcm_token"])
+        data = validated(DeviceSerializer, request.data)
+        services.register_device(request.user, data["fcm_token"])
         return Response(status=204)
