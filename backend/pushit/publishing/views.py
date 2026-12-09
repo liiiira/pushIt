@@ -7,6 +7,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from pushit.core.choices import Platform
 from pushit.posts.selectors import get_post
 from pushit.posts.serializers import PostSerializer
 from pushit.publishing import deletion, services, tasks
@@ -41,21 +42,27 @@ class PublishingHealthView(APIView):
 
 class TargetRetryView(APIView):
     @extend_schema(request=None, responses=PostSerializer)
-    def post(self, request: Request, post_id: uuid.UUID, platform: str) -> Response:
+    def post(
+        self, request: Request, post_id: uuid.UUID, platform: Platform
+    ) -> Response:
         services.retry(request.user, post_id, platform)
         return Response(PostSerializer(get_post(request.user, post_id)).data)
 
 
 class TargetConfirmView(APIView):
     @extend_schema(request=None, responses={204: None})
-    def post(self, request: Request, post_id: uuid.UUID, platform: str) -> Response:
+    def post(
+        self, request: Request, post_id: uuid.UUID, platform: Platform
+    ) -> Response:
         services.confirm(request.user, post_id, platform)
         return Response(status=204)
 
 
 class TargetSnoozeView(APIView):
     @extend_schema(request=SnoozeSerializer, responses={204: None})
-    def post(self, request: Request, post_id: uuid.UUID, platform: str) -> Response:
+    def post(
+        self, request: Request, post_id: uuid.UUID, platform: Platform
+    ) -> Response:
         data = SnoozeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         delay = dt.timedelta(milliseconds=data.validated_data["delay_ms"])

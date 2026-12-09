@@ -672,6 +672,7 @@ paths:
         name: platform
         schema:
           type: string
+          pattern: ^(?:youtube|instagram|tiktok|facebook|threads|linkedin|bluesky|x)$
         required: true
       - in: path
         name: post_id
@@ -694,6 +695,7 @@ paths:
         name: platform
         schema:
           type: string
+          pattern: ^(?:youtube|instagram|tiktok|facebook|threads|linkedin|bluesky|x)$
         required: true
       - in: path
         name: post_id
@@ -720,6 +722,7 @@ paths:
         name: platform
         schema:
           type: string
+          pattern: ^(?:youtube|instagram|tiktok|facebook|threads|linkedin|bluesky|x)$
         required: true
       - in: path
         name: post_id

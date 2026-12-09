@@ -1,5 +1,6 @@
-from django.urls import path
+from django.urls import path, register_converter
 
+from pushit.core.converters import PlatformConverter
 from pushit.publishing.views import (
     PostDeletionView,
     PostEditView,
@@ -9,7 +10,9 @@ from pushit.publishing.views import (
     TargetSnoozeView,
 )
 
-_TARGET = "posts/<uuid:post_id>/targets/<str:platform>"
+register_converter(PlatformConverter, "platform")
+
+_TARGET = "posts/<uuid:post_id>/targets/<platform:platform>"
 
 urlpatterns = [
     path("health/publishing", PublishingHealthView.as_view(), name="health-publishing"),
