@@ -20,6 +20,9 @@ class DeletionJob(BaseModel):
     post_id = models.UUIDField(unique=True)
     finished_at = models.DateTimeField(null=True, blank=True)
 
+    def __str__(self) -> str:
+        return f"Deletion of post {self.post_id}"
+
 
 class DeletionStep(BaseModel):
     """One platform the post was on when the deletion started."""
@@ -37,3 +40,6 @@ class DeletionStep(BaseModel):
                 fields=("job", "platform"), name="publishing_one_step_per_platform"
             ),
         ]
+
+    def __str__(self) -> str:
+        return f"{self.get_platform_display()}: {self.get_outcome_display()}"

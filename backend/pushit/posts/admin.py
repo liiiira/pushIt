@@ -14,3 +14,12 @@ class PostAdmin(admin.ModelAdmin):
     list_filter = ("is_draft",)
     search_fields = ("user__email", "caption")
     inlines = (PostTargetInline,)
+
+
+@admin.register(PostTarget)
+class PostTargetAdmin(admin.ModelAdmin):
+    """Targets across posts: by status, to see what is stuck or failing."""
+
+    list_display = ("scheduled_at", "post", "platform", "status", "failure_reason")
+    list_filter = ("status", "platform", "failure_reason")
+    search_fields = ("post__user__email",)
