@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/failures.dart';
@@ -251,6 +252,17 @@ void main() {
       expect(
         find.text('Drafts are saved automatically while you write.'),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('thumbnails are 54 × 96, as the design draws them', (
+      tester,
+    ) async {
+      await pump(tester, const DraftsView());
+
+      expect(
+        tester.getSize(find.byType(VideoThumbnail).first),
+        const Size(54, 96),
       );
     });
 
