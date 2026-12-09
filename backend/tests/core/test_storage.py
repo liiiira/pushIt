@@ -30,3 +30,9 @@ def test_ensure_bucket_can_run_twice() -> None:
 
     names = [b["Name"] for b in storage_client().list_buckets()["Buckets"]]
     assert storage_bucket() in names
+
+
+def test_every_call_shares_one_client() -> None:
+    """Building a client reads its configuration again: a 300 MB upload asked
+    for 36 of them, one per part link."""
+    assert storage_client() is storage_client()

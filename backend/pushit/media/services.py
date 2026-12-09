@@ -4,6 +4,7 @@ import datetime as dt
 import uuid
 from dataclasses import dataclass
 
+from botocore.exceptions import ClientError
 from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils import timezone
@@ -12,7 +13,7 @@ from pushit.core.errors import NotFound, ValidationFailed
 from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.media import storage
 from pushit.media.models import Upload, VideoAsset
-from pushit.media.probe import probe
+from pushit.media.probe import ProbedVideo, probe
 from pushit.users.models import User
 
 PART_SIZE_BYTES = 8 * 1024 * 1024
@@ -89,19 +90,42 @@ def stored_parts(upload: Upload) -> list[StoredPart]:
     return [StoredPart(part["PartNumber"], part["Size"]) for part in parts]
 
 
-@transaction.atomic
 def complete_upload(user: User, upload_id: uuid.UUID) -> VideoAsset:
     """Joins the parts and reads the video. Repeating it gives the same video.
 
-    The row stays locked, so two calls at once, or a cancel, wait for each other.
+    Storage and ffprobe, which may take a minute, run with no transaction
+    open. Of two calls at once, the first to save the video wins and the
+    other gives it; a cancel meanwhile wins too: not found.
     """
+    upload = _find(Upload.objects.all(), user, upload_id)
+    if upload.video_id:
+        return upload.video
+    try:
+        found = _join_and_probe(upload)
+    except (ClientError, ValidationFailed):
+        # A cancel meanwhile deleted the parts or the file: not found.
+        _find(Upload.objects.all(), user, upload_id)
+        raise
+    return _save_video(user, upload_id, found)
+
+
+def _join_and_probe(upload: Upload) -> ProbedVideo:
+    # The file exists already when an earlier call stopped after joining.
+    if not storage.exists(upload.storage_key):
+        try:
+            _join(upload)
+        except ClientError:
+            # A call at the same time joined them first: storage forgot the parts.
+            if not storage.exists(upload.storage_key):
+                raise
+    return probe(storage.download_url(upload.storage_key, seconds=_PROBE_URL_SECONDS))
+
+
+@transaction.atomic
+def _save_video(user: User, upload_id: uuid.UUID, found: ProbedVideo) -> VideoAsset:
     upload = _find(_locked(), user, upload_id)
     if upload.video_id:
         return upload.video
-    # The file exists already when an earlier call stopped after joining.
-    if not storage.exists(upload.storage_key):
-        _join(upload)
-    found = probe(storage.download_url(upload.storage_key, seconds=_PROBE_URL_SECONDS))
     upload.video = VideoAsset.objects.create(
         user=user,
         file_name=upload.file_name,
