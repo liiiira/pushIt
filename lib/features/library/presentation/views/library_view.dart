@@ -63,7 +63,7 @@ class _Body extends StatelessWidget {
     return switch (status) {
       ViewStatus.initial || ViewStatus.loading => const SkeletonList(),
       ViewStatus.empty => EmptyStateView(
-        icon: LucideIcons.layers,
+        icon: LucideIcons.galleryVerticalEnd,
         title: l10n.libraryEmptyTitle,
         message: l10n.libraryEmptyBody,
         actionLabel: l10n.libraryEmptyAction,

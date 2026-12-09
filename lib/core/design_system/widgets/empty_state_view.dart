@@ -8,7 +8,9 @@ import 'package:pushit/core/design_system/widgets/primary_button.dart';
 /// A page's empty state: an icon, a `title`, an optional `sub` message and
 /// an optional small primary action (F2: "No videos yet" + "New post").
 ///
-/// Centred in the space it is given; scrolls rather than overflow.
+/// In the upper part of the space it is given, as the design draws F2, I3
+/// and E3 (measured: about a sixth down the free space, not the middle);
+/// scrolls rather than overflow.
 class EmptyStateView extends StatelessWidget {
   const new({
     required this.icon,
@@ -25,6 +27,9 @@ class EmptyStateView extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// F2 and E3 measured at 1 dp per point; I3 sits about 20 dp lower.
+  static const _placement = Alignment(0, -0.65);
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -32,7 +37,8 @@ class EmptyStateView extends StatelessWidget {
     final message = this.message;
     final actionLabel = this.actionLabel;
     final onAction = this.onAction;
-    return Center(
+    return Align(
+      alignment: _placement,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.screenMargin),
         child: Column(

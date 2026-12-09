@@ -22,6 +22,27 @@ Color? _textColor(WidgetTester tester, Finder finder) =>
 
 void main() {
   group('EmptyStateView', () {
+    testWidgets('sits in the upper part of its space, as F2 and E3 draw it', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        Scaffold(
+          body: EmptyStateView(
+            icon: LucideIcons.galleryVerticalEnd,
+            title: 'No videos yet',
+            actionLabel: 'New post',
+            onAction: () {},
+          ),
+        ),
+      );
+
+      final space = tester.getSize(find.byType(EmptyStateView)).height;
+      final top = tester.getTopLeft(
+        find.byIcon(LucideIcons.galleryVerticalEnd),
+      );
+      expect(top.dy, lessThan(space / 4));
+    });
+
     testAcrossLayouts('shows an icon, a title, a message and an action', (
       tester,
       layout,
