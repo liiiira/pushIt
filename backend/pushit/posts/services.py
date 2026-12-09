@@ -11,7 +11,7 @@ from django.db.models.deletion import RestrictedError
 from django.utils import timezone
 
 from pushit.accounts.models import ConnectedAccount
-from pushit.accounts.services import AccountHealth, health_of
+from pushit.accounts.services import health_of
 from pushit.billing.services import consume_post, entitlements_for, release_post
 from pushit.core.choices import Platform
 from pushit.core.errors import NotFound, refused
@@ -183,7 +183,7 @@ def _check_platforms(user: User, draft: Draft, video: VideoAsset) -> None:
         duration=dt.timedelta(milliseconds=video.duration_ms),
         tiktok_privacy=None if privacy is None else TikTokPrivacy(privacy),
         health_by_platform={
-            platform: AccountHealth(health_of(account))
+            platform: health_of(account)
             for platform, account in _accounts_of(user).items()
         },
         plan=entitlements_for(user),

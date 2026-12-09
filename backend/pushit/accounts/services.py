@@ -2,9 +2,9 @@
 
 import datetime as dt
 
-from django.db import models
 from django.utils import timezone
 
+from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
 from pushit.core.choices import AccountMode
 from pushit.core.errors import ValidationFailed
@@ -12,14 +12,6 @@ from pushit.platforms.adapter import Credentials
 
 # The server owns this threshold; the app shows what it is sent (docs/API.md §4.2).
 EXPIRING_SOON_WITHIN = dt.timedelta(days=7)
-
-
-class AccountHealth(models.TextChoices):
-    """lib/domain/enums/account_health.dart."""
-
-    CONNECTED = "connected"
-    EXPIRING_SOON = "expiringSoon"
-    EXPIRED = "expired"
 
 
 def credentials_for(account: ConnectedAccount) -> Credentials:
@@ -39,7 +31,9 @@ def credentials_for(account: ConnectedAccount) -> Credentials:
     )
 
 
-def health_of(account: ConnectedAccount, now: dt.datetime | None = None) -> str:
+def health_of(
+    account: ConnectedAccount, now: dt.datetime | None = None
+) -> AccountHealth:
     """Connected, expiring soon (within 7 days) or expired, from the sign-in expiry.
 
     An expired account fails its automatic targets with signInExpired.

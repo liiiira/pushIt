@@ -7,7 +7,7 @@ import datetime as dt
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
-from pushit.accounts.services import AccountHealth
+from pushit.accounts.choices import AccountHealth
 from pushit.billing.plans import Plan
 from pushit.core.choices import Platform, in_platform_order
 from pushit.core.limits import MAX_VIDEO_SIZE_BYTES

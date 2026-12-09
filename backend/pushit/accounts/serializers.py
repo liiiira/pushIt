@@ -1,7 +1,8 @@
 from rest_framework import serializers
 
+from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
-from pushit.accounts.services import AccountHealth, health_of
+from pushit.accounts.services import health_of
 from pushit.core.choices import AccountMode, Platform
 
 
