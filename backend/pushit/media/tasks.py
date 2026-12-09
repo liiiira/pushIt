@@ -1,3 +1,6 @@
+"""Media tasks: unfinished uploads forgotten, and stored files deleted,
+tried again while storage fails."""
+
 from botocore.exceptions import BotoCoreError, ClientError
 from celery import shared_task
 

@@ -1,3 +1,6 @@
+"""Browser pages of a connection: the sandbox's consent page and the
+platforms' callback."""
+
 from django.urls import path
 
 from pushit.accounts.pages import oauth_callback, sandbox_consent

@@ -1,3 +1,5 @@
+"""One-time tokens in email links: verifying an email address."""
+
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 
 from pushit.users.models import User

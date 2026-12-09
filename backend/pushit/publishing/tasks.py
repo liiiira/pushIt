@@ -1,3 +1,6 @@
+"""Publishing tasks (docs/BACKEND.md §5): the tick, each platform call,
+statistics, lateness alerts and deletions."""
+
 import uuid
 
 from celery import shared_task

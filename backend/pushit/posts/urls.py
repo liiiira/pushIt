@@ -1,3 +1,5 @@
+"""docs/API.md §4.6: posts and drafts."""
+
 from django.urls import path
 
 from pushit.posts.views import (

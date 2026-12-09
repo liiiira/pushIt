@@ -1,3 +1,5 @@
+"""docs/API.md §4.2: connected accounts."""
+
 from django.urls import path
 
 from pushit.accounts.views import (

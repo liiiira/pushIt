@@ -1,3 +1,6 @@
+"""Caption suggestions (docs/API.md §4.7): one variant per platform, for
+Pro and Studio."""
+
 from collections.abc import Iterable
 from dataclasses import dataclass
 

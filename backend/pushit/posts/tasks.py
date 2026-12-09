@@ -1,3 +1,5 @@
+"""Posts' scheduled task: videos no post or draft uses are deleted."""
+
 from celery import shared_task
 
 from pushit.posts import services

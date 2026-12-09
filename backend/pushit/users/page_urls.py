@@ -1,3 +1,6 @@
+"""Browser pages that email links open: verify the address, reset the
+password."""
+
 from django.urls import path
 
 from pushit.users.pages import reset_password, verify_email

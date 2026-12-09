@@ -1,3 +1,5 @@
+"""Accounts' scheduled task: sign-ins renewed before they end."""
+
 from celery import shared_task
 
 from pushit.accounts.renewal import remind_to_reconnect, renew_due_sign_ins

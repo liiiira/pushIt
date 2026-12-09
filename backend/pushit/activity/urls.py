@@ -1,3 +1,5 @@
+"""docs/API.md §4.4: activity, notification settings, feedback, devices."""
+
 from django.urls import path
 
 from pushit.activity.views import (
