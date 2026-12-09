@@ -1,4 +1,6 @@
 import urllib.request
+import uuid
+from typing import Any
 
 from pushit.core.storage import ensure_bucket, storage_bucket, storage_client
 
@@ -30,6 +32,18 @@ def test_ensure_bucket_can_run_twice() -> None:
 
     names = [b["Name"] for b in storage_client().list_buckets()["Buckets"]]
     assert storage_bucket() in names
+
+
+def test_ensure_bucket_creates_a_missing_bucket(settings: Any) -> None:
+    settings.S3_BUCKET = f"pushit-test-{uuid.uuid4().hex[:12]}"
+    client = storage_client()
+
+    ensure_bucket()
+
+    try:
+        client.head_bucket(Bucket=settings.S3_BUCKET)
+    finally:
+        client.delete_bucket(Bucket=settings.S3_BUCKET)
 
 
 def test_every_call_shares_one_client() -> None:
