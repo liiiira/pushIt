@@ -15,6 +15,7 @@ from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import TikTokPrivacy
 from pushit.platforms.limits import max_duration_for
 from pushit.posts.choices import PostStatus, ScheduleProblem, TargetStatus
+from pushit.posts.content import Copy
 
 _IN_PROGRESS = {
     TargetStatus.UPLOADING,
@@ -124,22 +125,22 @@ def derive_post_status(
     return status
 
 
-def copy_for(copies: Iterable[Mapping], platform: Platform) -> Mapping | None:
+def copy_for(copies: Iterable[Copy], platform: Platform) -> Copy | None:
     """The post's override for this platform, as Post.copyFor in Dart."""
-    return next((c for c in copies if c.get("platform") == platform.value), None)
+    return next((c for c in copies if c.platform == platform), None)
 
 
-def caption_for(caption: str, copies: Iterable[Mapping], platform: Platform) -> str:
+def caption_for(caption: str, copies: Iterable[Copy], platform: Platform) -> str:
     """The text this platform gets: its override, or the shared caption."""
     copy = copy_for(copies, platform)
-    return caption if copy is None else copy.get("text", caption)
+    return caption if copy is None or copy.text is None else copy.text
 
 
-def title_of(caption: str, copies: Iterable[Mapping]) -> str:
+def title_of(caption: str, copies: Iterable[Copy]) -> str:
     """The name lists show, as Post.title in Dart: the YouTube title when set,
     otherwise the first line of the caption. Creator data, not app text."""
-    youtube = copy_for(copies, Platform.YOUTUBE) or {}
-    title = (youtube.get("title") or "").strip()
+    youtube = copy_for(copies, Platform.YOUTUBE)
+    title = ((youtube and youtube.title) or "").strip()
     return title or caption.split("\n", 1)[0].strip()
 
 

@@ -6,7 +6,7 @@ processing) is asked, outside any lock, for the fields it can edit.
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.db import transaction
 
@@ -17,6 +17,7 @@ from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import EditableField
 from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
+from pushit.posts.content import Copy
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import copy_for
 from pushit.posts.selectors import found
@@ -100,19 +101,12 @@ def _write(
     youtube = copy_for(copies, Platform.YOUTUBE)
     on_youtube = any(t.platform == Platform.YOUTUBE for t in targets)
     if youtube is not None or (title is not None and on_youtube):
-        edited = dict(
-            youtube
-            or {
-                "platform": Platform.YOUTUBE.value,
-                "title": None,
-                "text": caption or post.caption,
-            }
-        )
+        edited = youtube or Copy(Platform.YOUTUBE, None, caption or post.caption)
         if title is not None:
-            edited["title"] = title
+            edited = replace(edited, title=title)
         if caption is not None:
-            edited["text"] = caption
-        copies = [c for c in copies if c.get("platform") != Platform.YOUTUBE] + [edited]
+            edited = replace(edited, text=caption)
+        copies = [c for c in copies if c.platform != Platform.YOUTUBE] + [edited]
     if caption is not None:
         post.caption = caption
     post.copies = copies

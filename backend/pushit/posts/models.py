@@ -9,6 +9,7 @@ from pushit.core.models import BaseModel
 from pushit.media.models import VideoAsset
 from pushit.platforms.choices import TargetFailureReason
 from pushit.posts.choices import TargetStatus
+from pushit.posts.fields import CopiesField, TikTokSettingsField
 
 
 class Post(BaseModel):
@@ -28,10 +29,10 @@ class Post(BaseModel):
     )
     caption = models.TextField(blank=True)
     # [{platform, title, text}], as in docs/API.md §4.6.
-    copies = models.JSONField(default=list, blank=True)
+    copies = CopiesField(default=list, blank=True)
     cover_at_ms = models.PositiveIntegerField(default=0)
     # {privacy, allow_comments, ...}; null when TikTok is not a target.
-    tiktok = models.JSONField(null=True, blank=True)
+    tiktok = TikTokSettingsField(null=True, blank=True)
     is_draft = models.BooleanField()
     # The Idempotency-Key that scheduled it.
     idempotency_key = models.CharField(max_length=255, blank=True, default="")

@@ -11,6 +11,7 @@ from pushit.core.choices import Platform
 from pushit.platforms.adapter import Credentials, PublishRequest
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
+from pushit.posts.content import Copy
 from pushit.posts.models import Post, PostTarget
 from pushit.publishing import editing
 from tests.contract import assert_shape
@@ -82,9 +83,7 @@ def test_a_platform_not_yet_published_takes_the_whole_edit(edits) -> None:
     assert edits == []
     post.refresh_from_db()
     assert post.caption == "New caption"
-    assert post.copies == [
-        {"platform": "youtube", "title": "New title", "text": "New caption"}
-    ]
+    assert post.copies == [Copy(Platform.YOUTUBE, "New title", "New caption")]
 
 
 def test_a_published_platform_follows_its_capabilities(edits) -> None:
@@ -191,7 +190,7 @@ def test_other_copies_keep_their_own_text() -> None:
     edit(post, {"caption": "New caption"})
 
     post.refresh_from_db()
-    assert post.copies == copies
+    assert post.copies == [Copy(Platform.TIKTOK, None, "TikTok's own")]
 
 
 @pytest.mark.parametrize("body", [{}, {"title": None, "caption": None}])
