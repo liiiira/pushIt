@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.services import EXPIRING_SOON_WITHIN, credentials_for
-from pushit.activity.models import ActivityKind
+from pushit.activity.choices import ActivityKind
 from pushit.activity.services import record_and_notify
 from pushit.core.choices import AccountMode, Platform
 from pushit.platforms.adapter import Credentials, PlatformError

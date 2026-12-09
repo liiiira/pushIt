@@ -10,7 +10,8 @@ from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.renewal import RENEW_AHEAD, fresh_credentials_for
 from pushit.accounts.services import health_of
 from pushit.accounts.tasks import keep_sign_ins_fresh
-from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.activity.choices import ActivityKind
+from pushit.activity.models import ActivityItem
 from pushit.activity.services import register_device
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import ValidationFailed

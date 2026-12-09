@@ -4,7 +4,8 @@ import uuid
 import pytest
 import time_machine
 
-from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.activity.choices import ActivityKind
+from pushit.activity.models import ActivityItem
 from pushit.activity.services import record
 from pushit.core.choices import Platform
 from tests.dart_enums import dart_enum_names

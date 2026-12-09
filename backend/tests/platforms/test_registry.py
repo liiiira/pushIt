@@ -16,7 +16,8 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from pushit.accounts.tasks import keep_sign_ins_fresh
-from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.activity.choices import ActivityKind
+from pushit.activity.models import ActivityItem
 from pushit.core.choices import Platform
 from pushit.platforms import registry
 from pushit.platforms.adapter import PlatformError

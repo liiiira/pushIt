@@ -5,7 +5,8 @@ import pytest
 from django.conf import settings as django_settings
 from django.utils import timezone
 
-from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.activity.choices import ActivityKind
+from pushit.activity.models import ActivityItem
 from pushit.activity.services import register_device
 from pushit.core.choices import AccountMode, Platform
 from pushit.platforms.adapter import (

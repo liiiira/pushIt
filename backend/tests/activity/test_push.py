@@ -5,7 +5,8 @@ from typing import Any
 import pytest
 from rest_framework.test import APIClient
 
-from pushit.activity.models import ActivityKind, Device, NotificationPreferences
+from pushit.activity.choices import ActivityKind
+from pushit.activity.models import Device, NotificationPreferences
 from pushit.activity.push import LogSender
 from pushit.activity.services import notify, record_and_notify
 from pushit.core.choices import Platform

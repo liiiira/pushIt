@@ -4,18 +4,9 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from pushit.activity.choices import ActivityKind, FeedbackKind
 from pushit.core.choices import Platform
 from pushit.core.models import BaseModel
-
-
-class ActivityKind(models.TextChoices):
-    """lib/domain/enums/activity_kind.dart."""
-
-    PUBLISHED = "published"
-    FAILED = "failed"
-    RECONNECT_NEEDED = "reconnectNeeded"
-    ASSISTED_REMINDER = "assistedReminder"
-    ASSISTED_CONFIRMED = "assistedConfirmed"
 
 
 class ActivityItem(BaseModel):
@@ -68,20 +59,13 @@ class NotificationPreferences(BaseModel):
 class Feedback(BaseModel):
     """A message to the team from H6, read in the admin."""
 
-    class Kind(models.TextChoices):
-        """lib/domain/enums/feedback_kind.dart."""
-
-        PROBLEM = "problem"
-        IDEA = "idea"
-        OTHER = "other"
-
     MESSAGE_MAX = 5000
     DEVICE_DETAILS_MAX = 500
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="feedback"
     )
-    kind = models.CharField(max_length=16, choices=Kind.choices)
+    kind = models.CharField(max_length=16, choices=FeedbackKind.choices)
     message = models.TextField(max_length=MESSAGE_MAX)
     # Empty when the creator turned the device details switch off.
     device_details = models.CharField(

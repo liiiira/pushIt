@@ -19,7 +19,8 @@ from django.utils import timezone
 from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.services import health_of
-from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.activity.choices import ActivityKind
+from pushit.activity.models import ActivityItem
 from pushit.activity.services import record_and_notify
 from pushit.core.alerts import alert_operators
 from pushit.core.choices import AccountMode, Platform

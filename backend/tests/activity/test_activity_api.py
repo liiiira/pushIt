@@ -8,7 +8,8 @@ from django.conf import settings
 from django.contrib import admin
 from rest_framework.test import APIClient
 
-from pushit.activity.models import ActivityItem, ActivityKind, Feedback
+from pushit.activity.choices import ActivityKind, FeedbackKind
+from pushit.activity.models import ActivityItem, Feedback
 from pushit.activity.services import record
 from pushit.activity.tasks import forget_old_activity
 from pushit.core.choices import Platform
@@ -170,7 +171,7 @@ class TestFeedback:
         return client.post("/api/v1/feedback", payload | body, format="json")
 
     def test_kinds_match_the_app_enum(self) -> None:
-        assert Feedback.Kind.values == dart_enum_names("feedback_kind.dart")
+        assert FeedbackKind.values == dart_enum_names("feedback_kind.dart")
 
     def test_is_stored_for_the_team(self, client, user) -> None:
         response = self.send(
