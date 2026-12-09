@@ -15,7 +15,8 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 /// - The value, trailing widget and chevron take at most
 ///   [_trailingShare] of the width; long text ellipsises instead of
 ///   overflowing.
-/// - Tappable when [onTap] is given; always at least 48 dp high.
+/// - Tappable when [onTap] is given; always at least [AppSizes.listRow]
+///   high, more than the tap target, as the design draws its rows.
 /// - [padding] defaults to 16 × 12, for rows inside an `AppCard`; rows
 ///   straight on the screen use the screen margin instead.
 class AppListRow extends StatelessWidget {
@@ -62,7 +63,7 @@ class AppListRow extends StatelessWidget {
     final hasEnd = value != null || trailing != null || hasChevron;
 
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+      constraints: const BoxConstraints(minHeight: AppSizes.listRow),
       child: Padding(
         padding: padding,
         child: LayoutBuilder(

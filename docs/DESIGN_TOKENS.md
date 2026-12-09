@@ -85,6 +85,7 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 | `icon` | 24 (small 20, tiny 16, large 32 for empty and error states) |
 | `sheetHandle` | 40 × 4 |
 | `minTapTarget` | 48 |
+| `listRow` | 52 (the least height of a list row; a one-line row is this high) |
 | `platformLogoLarge` / `Small` | 48 / 28 (glyph 24 / 14) |
 | `avatar` | 36 (settings 56) |
 | `switch` | 52 × 32, thumb 24 |

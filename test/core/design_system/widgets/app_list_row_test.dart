@@ -57,6 +57,16 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('a one-line row is a list row high, as the design draws it', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      const Scaffold(body: AppListRow(title: 'Notifications')),
+    );
+
+    expect(tester.getSize(find.byType(AppListRow)).height, AppSizes.listRow);
+  });
+
   testWidgets('a strong title is semibold; the default is regular', (
     tester,
   ) async {

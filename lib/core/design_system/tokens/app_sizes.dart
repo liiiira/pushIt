@@ -24,6 +24,9 @@ abstract final class AppSizes {
   /// Every tappable element is at least this wide and high.
   static const double minTapTarget = 48;
 
+  /// The least height of a list row: a one-line row is this high.
+  static const double listRow = 52;
+
   static const double platformLogoLarge = 48;
   static const double platformLogoSmall = 28;
   static const double platformGlyphLarge = 24;
