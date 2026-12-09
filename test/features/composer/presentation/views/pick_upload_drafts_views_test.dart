@@ -1,10 +1,12 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
@@ -263,6 +265,17 @@ void main() {
       expect(
         tester.getSize(find.byType(VideoThumbnail).first),
         const Size(54, 96),
+      );
+    });
+
+    testWidgets('the draft menu icon is 20 dp, as D12 draws it', (
+      tester,
+    ) async {
+      await pump(tester, const DraftsView());
+
+      expect(
+        tester.getSize(find.byIcon(LucideIcons.ellipsis).first),
+        const Size.square(AppSizes.iconSmall),
       );
     });
 

@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/core/design_system/theme/app_theme.dart';
+import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
@@ -59,6 +60,7 @@ class PostTargetsCard extends StatelessWidget {
               trailing: switch (target) {
                 PostTarget(status: TargetStatus.failed) => IconButton(
                   icon: const Icon(LucideIcons.rotateCw),
+                  iconSize: AppSizes.iconSmall,
                   color: colors.text,
                   tooltip: l10n.libraryDetailRetryOn(
                     l10n.platformName(target.platform),
@@ -70,6 +72,7 @@ class PostTargetsCard extends StatelessWidget {
                 PostTarget(status: TargetStatus.published, :final url?) =>
                   IconButton(
                     icon: const Icon(LucideIcons.link),
+                    iconSize: AppSizes.iconSmall,
                     color: colors.text,
                     tooltip: l10n.libraryDetailOpenOn(
                       l10n.platformName(target.platform),
@@ -78,6 +81,7 @@ class PostTargetsCard extends StatelessWidget {
                   ),
                 PostTarget(status: TargetStatus.awaitingUser) => IconButton(
                   icon: const Icon(LucideIcons.send),
+                  iconSize: AppSizes.iconSmall,
                   color: colors.text,
                   tooltip: l10n.libraryDetailPostOn(
                     l10n.platformName(target.platform),
