@@ -2,6 +2,7 @@
 docs/API.md §4.2). Views stay thin; the rules are here."""
 
 import logging
+import uuid
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
@@ -43,7 +44,7 @@ def connect(
     return Started(authorization_url(state))
 
 
-def reconnect(user: User, account_id: str) -> Started:
+def reconnect(user: User, account_id: uuid.UUID) -> Started:
     account = account_of(user, account_id)
     if account.mode != AccountMode.AUTOMATIC:
         message = "An assisted account has no sign-in to renew."
@@ -54,7 +55,7 @@ def reconnect(user: User, account_id: str) -> Started:
     return Started(authorization_url(state))
 
 
-def disconnect(user: User, account_id: str) -> None:
+def disconnect(user: User, account_id: uuid.UUID) -> None:
     """Deletes the account; its tokens are revoked once the delete commits."""
     account_of(user, account_id).delete()
 
@@ -145,7 +146,7 @@ def platform_authorization_url(state: str) -> str:
     )
 
 
-def account_of(user: User, account_id: str) -> ConnectedAccount:
+def account_of(user: User, account_id: uuid.UUID) -> ConnectedAccount:
     account = user.connected_accounts.filter(pk=account_id).first()
     if account is None:
         message = "No such account."

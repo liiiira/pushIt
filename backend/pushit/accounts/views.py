@@ -1,3 +1,5 @@
+import uuid
+
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers
 from rest_framework.request import Request
@@ -38,15 +40,15 @@ class ConnectView(APIView):
 
 class ReconnectView(APIView):
     @extend_schema(request=None, responses=_STARTED)
-    def post(self, request: Request, account_id: str) -> Response:
-        started = accounts.reconnect(request.user, str(account_id))
+    def post(self, request: Request, account_id: uuid.UUID) -> Response:
+        started = accounts.reconnect(request.user, account_id)
         return Response({"authorization_url": started.authorization_url})
 
 
 class AccountView(APIView):
     @extend_schema(responses={204: None})
-    def delete(self, request: Request, account_id: str) -> Response:
-        accounts.disconnect(request.user, str(account_id))
+    def delete(self, request: Request, account_id: uuid.UUID) -> Response:
+        accounts.disconnect(request.user, account_id)
         return Response(status=204)
 
 
