@@ -1,4 +1,4 @@
-"""Billing's seam for other apps (docs/PLAN.md §Cross-agent seams)."""
+"""Billing's seam for other apps (docs/PLAN.md §Seams between apps)."""
 
 import datetime as dt
 import secrets
