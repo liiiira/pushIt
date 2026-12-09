@@ -169,6 +169,21 @@ class TestDataOnAnUnavailablePlatform:
             None,
         )
 
+    def test_statistics_leave_it_out_of_the_queue(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Never refreshed, its targets would come first every run, and past a
+        batch of them no other platform's numbers would be asked for."""
+        monkeypatch.setitem(
+            registry._REAL, Platform.INSTAGRAM, SandboxAdapter(Platform.INSTAGRAM)
+        )
+        TargetFactory(status=TargetStatus.PUBLISHED, remote_id="v1")
+        reachable = TargetFactory(
+            status=TargetStatus.PUBLISHED, remote_id="v2", platform=Platform.INSTAGRAM
+        )
+
+        assert stats.stats_due() == [reachable.pk]
+
     def test_a_processing_target_fails(self) -> None:
         target = TargetFactory(status=TargetStatus.PROCESSING, remote_id="v1")
 
