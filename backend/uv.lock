@@ -621,6 +621,7 @@ dependencies = [
     { name = "google-auth", extra = ["requests"] },
     { name = "gunicorn" },
     { name = "psycopg", extra = ["binary"] },
+    { name = "redis" },
 ]
 
 [package.dev-dependencies]
@@ -646,6 +647,7 @@ requires-dist = [
     { name = "google-auth", extras = ["requests"], specifier = ">=2" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
+    { name = "redis", specifier = ">=8.2.0" },
 ]
 
 [package.metadata.requires-dev]
