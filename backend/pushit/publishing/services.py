@@ -30,10 +30,9 @@ from pushit.platforms.adapter import (
     PlatformError,
     PublishRequest,
     RemotePost,
-    RemoteStatus,
     TikTokOptions,
 )
-from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
+from pushit.platforms.choices import RemoteStatus, TargetFailureReason, TikTokPrivacy
 from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
