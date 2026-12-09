@@ -79,6 +79,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 
 **Rules:**
 - **Imports go down only.** An app imports only apps to its left, never one at its own level or to its right.
+  - **Reverse relations count too,** though `import-linter` cannot see them: `billing` never reads `user.connected_accounts`. An answer that needs both sides is built in the higher app; `accounts` counts the accounts and serves `GET usage` through `billing.services.usage_of(user, connected_accounts=...)`.
 - **Adapters get credentials as arguments.** `platforms` imports only `core`. `accounts.services.credentials_for(account)` returns fresh tokens, so an adapter never reads the database.
 - **The video count is billing's own counter.** `billing` keeps a `MonthlyUsage` counter; it never counts posts.
   - `posts` calls `billing.services.consume_post(user)` inside the schedule transaction, which raises `LimitReached`.
