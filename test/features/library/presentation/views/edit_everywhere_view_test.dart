@@ -69,6 +69,15 @@ void main() {
     expect(applyButton(tester).onPressed, isNull, reason: 'nothing changed');
   });
 
+  testWidgets('the caption box is three lines, about 100 dp, as F5 draws', (
+    tester,
+  ) async {
+    await pump(tester, _ready);
+
+    final caption = tester.getSize(find.byType(TextField).last).height;
+    expect(caption, inInclusiveRange(95, 105));
+  });
+
   testAcrossLayouts('F5: no title for a post that is not on YouTube', (
     tester,
     layout,

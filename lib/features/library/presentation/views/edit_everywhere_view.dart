@@ -75,6 +75,9 @@ class _Body extends StatelessWidget {
 class _Form extends StatelessWidget {
   const new();
 
+  /// F5 draws its caption box three lines high, about 100 dp.
+  static const _captionLines = 3;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -103,6 +106,7 @@ class _Form extends StatelessWidget {
           initialValue: state.caption,
           onChanged: cubit.captionChanged,
           isMultiline: true,
+          multilineMinLines: _captionLines,
         ),
         const SizedBox(height: AppSpacing.xl),
         Text(

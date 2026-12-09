@@ -105,7 +105,7 @@ void main() {
     );
 
     final field = tester.widget<TextField>(find.byType(TextField));
-    expect(field.minLines, AppTextField.multilineMinLines);
+    expect(field.minLines, AppTextField.defaultMultilineMinLines);
     expect(field.maxLines, isNull);
     expect(field.keyboardType, TextInputType.multiline);
   });
