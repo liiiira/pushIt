@@ -14,7 +14,7 @@ from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.services import AccountHealth, health_of
 from pushit.billing.services import consume_post, entitlements_for, release_post
 from pushit.core.choices import Platform
-from pushit.core.errors import NotFound, ValidationFailed
+from pushit.core.errors import NotFound, refused
 from pushit.media.models import VideoAsset
 from pushit.platforms.choices import TikTokPrivacy
 from pushit.posts.models import Post, PostTarget
@@ -78,7 +78,7 @@ def schedule_post(
         return get_post(user, earlier.pk)
 
     if draft.schedule is None:
-        raise _refused("schedule", "missing")
+        raise refused("schedule", "missing")
     video = _video_of(user, draft)
     consume_post(user)
     _check_platforms(user, draft, video)
@@ -161,7 +161,7 @@ def _write(post: Post, draft: Draft, video: VideoAsset) -> None:
 def _video_of(user: User, draft: Draft) -> VideoAsset:
     """Locked, so that the cleanup cannot delete it before the post is saved."""
     if draft.video_id is None:
-        raise _refused("video_id", "missing")
+        raise refused("video_id", "missing")
     videos = VideoAsset.objects.select_for_update(no_key=True)
     video = videos.filter(user=user, pk=draft.video_id).first()
     if video is None:
@@ -189,19 +189,19 @@ def _check_platforms(user: User, draft: Draft, video: VideoAsset) -> None:
         plan=entitlements_for(user),
     )
     if issues:
-        raise _refused("platforms", *(issue.type for issue in issues))
+        raise refused("platforms", *(issue.type for issue in issues))
 
 
 def _check_schedule(schedule: Schedule, platforms: Iterable[Platform]) -> None:
     problem = check_schedule(schedule, platforms=platforms, now=timezone.now())
     if problem is not None:
-        raise _refused("schedule", problem.value)
+        raise refused("schedule", problem.value)
 
 
 def _locked_draft(user: User, draft_id: uuid.UUID) -> Post:
     post = found(_locked(user, draft_id))
     if not post.is_draft:
-        raise _refused("id", "notADraft")
+        raise refused("id", "notADraft")
     return post
 
 
@@ -212,13 +212,9 @@ def _locked_before_publishing(
     post = found(_locked(user, post_id))
     targets = list(post.targets.select_for_update())
     if not can_reschedule([t.status for t in targets], is_draft=post.is_draft):
-        raise _refused("id", "publishingStarted")
+        raise refused("id", "publishingStarted")
     return post, targets
 
 
 def _locked(user: User, post_id: uuid.UUID) -> Post | None:
     return Post.objects.select_for_update().filter(user=user, pk=post_id).first()
-
-
-def _refused(field: str, *codes: str) -> ValidationFailed:
-    return ValidationFailed(f"{field}: {', '.join(codes)}", fields={field: [*codes]})

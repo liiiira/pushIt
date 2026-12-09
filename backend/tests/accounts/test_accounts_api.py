@@ -378,6 +378,7 @@ class TestReconnect:
         response = client.post(f"/api/v1/accounts/{account.id}/reconnect")
 
         assert response.status_code == 400
+        assert response.json()["error"]["fields"] == {"id": ["assisted"]}
 
     def test_someone_elses_account_is_not_found(self, client) -> None:
         theirs = automatic_account(UserFactory())

@@ -92,7 +92,12 @@ def test_a_wrong_pair_is_a_validation_error(api_client, email, password) -> None
     response = sign_in(api_client, email, password)
 
     assert response.status_code == 400
-    assert response.json()["error"]["code"] == "validation"
+    error = response.json()["error"]
+    # The same for both: which of the two is wrong is not given away.
+    assert (error["code"], error["fields"]) == (
+        "validation",
+        {"password": ["mismatch"]},
+    )
 
 
 @pytest.mark.django_db

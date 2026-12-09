@@ -88,7 +88,7 @@ def authenticate(*, email: str, password: str) -> User:
     user = User.objects.filter(email__iexact=email, is_active=True).first()
     if user is None or not user.check_password(password):
         message = "That email and password do not match."
-        raise ValidationFailed(message)
+        raise ValidationFailed(message, fields={"password": ["mismatch"]})
     return user
 
 
@@ -119,7 +119,7 @@ def continue_with_google(
         return user
     if not user.is_active:
         message = "This account is deactivated."
-        raise ValidationFailed(message)
+        raise ValidationFailed(message, fields={"id_token": ["deactivated"]})
     if not user.is_email_verified:
         with transaction.atomic():
             user.is_email_verified = True

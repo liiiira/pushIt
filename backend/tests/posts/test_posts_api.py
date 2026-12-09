@@ -374,12 +374,20 @@ class TestSchedule:
 
 
 class TestIdempotency:
-    def test_the_key_is_required(self, client, video, youtube) -> None:
+    @pytest.mark.parametrize(
+        ("key", "code"),
+        [(None, "required"), ("  ", "required"), ("k" * 256, "max_length")],
+    )
+    def test_the_key_is_required_and_short(
+        self, client, video, youtube, key: str | None, code: str
+    ) -> None:
         body = {"draft": draft_of(video, schedule=at(TOMORROW))}
+        headers = {} if key is None else {"Idempotency-Key": key}
 
-        response = client.post("/api/v1/posts", body, format="json")
+        response = client.post("/api/v1/posts", body, format="json", headers=headers)
 
         assert code_of(response) == (400, "validation")
+        assert response.json()["error"]["fields"] == {"Idempotency-Key": [code]}
 
     def test_the_same_key_gives_the_first_result(
         self, client, user, video, youtube

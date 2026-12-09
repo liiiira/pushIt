@@ -48,7 +48,7 @@ def probe(url: str) -> ProbedVideo:
         width, height = int(stream["width"]), int(stream["height"])
     except (subprocess.SubprocessError, KeyError, IndexError, ValueError) as error:
         message = "The file is not a readable video."
-        raise ValidationFailed(message) from error
+        raise ValidationFailed(message, fields={"file": ["not_a_video"]}) from error
     if _is_sideways(stream):
         width, height = height, width
     return ProbedVideo(duration=duration, width=width, height=height)

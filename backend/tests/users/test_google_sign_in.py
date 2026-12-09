@@ -86,21 +86,22 @@ def test_google_takes_over_an_unverified_account_from_its_password(
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    ("token", "claims"),
+    ("token", "claims", "code"),
     [
-        ("forged-token", {}),
-        (GOOD_TOKEN, {"email_verified": False}),
+        ("forged-token", {}, "invalid"),
+        (GOOD_TOKEN, {"email_verified": False}, "unverified_email"),
     ],
 )
 def test_an_unproven_email_is_refused(
-    api_client: APIClient, google: dict, token: str, claims: dict
+    api_client: APIClient, google: dict, token: str, claims: dict, code: str
 ) -> None:
     google.update(claims)
 
     response = continue_with_google(api_client, token)
 
     assert response.status_code == 400
-    assert response.json()["error"]["code"] == "validation"
+    error = response.json()["error"]
+    assert (error["code"], error["fields"]) == ("validation", {"id_token": [code]})
     assert not User.objects.exists()
 
 
@@ -121,6 +122,7 @@ def test_a_deactivated_account_cannot_sign_in(api_client: APIClient) -> None:
     response = continue_with_google(api_client)
 
     assert response.status_code == 400
+    assert response.json()["error"]["fields"] == {"id_token": ["deactivated"]}
 
 
 @pytest.mark.django_db
@@ -138,6 +140,7 @@ def test_without_client_ids_google_sign_in_is_off(
     response = continue_with_google(api_client)
 
     assert response.status_code == 400
+    assert response.json()["error"]["fields"] == {"id_token": ["unavailable"]}
     assert not User.objects.exists()
 
 

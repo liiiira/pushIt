@@ -36,6 +36,11 @@ Every error uses one envelope:
 {"error": {"code": "validation", "message": "For logs, never shown to the user.", "fields": {"email": ["invalid"]}}}
 ```
 
+`fields` maps each refused field to codes, never sentences:
+- DRF's own (`required`, `invalid`, `invalid_choice`, `max_length`, …), or pushIt's, given with each endpoint below.
+- A list or a nested object (`platforms`, `copies`) gives each of its codes once.
+- An error that belongs to no field is under `non_field_errors`.
+
 The app maps it to `AppFailure`. `AppFailure` has no payload, so `message` and `fields` are for logs only.
 
 | Response | `AppFailure` |
@@ -72,9 +77,9 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 | Method and path | Body or result | Notes |
 |---|---|---|
 | `POST auth/register` | `{name, email, password, time_zone, referral_code?}` → `201` tokens + user | Validation: empty name, invalid email, password under 8 characters, unknown IANA time zone, email taken (in any case). Sends the verification email. `referral_code`: see §4.3, Referral. |
-| `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation` |
+| `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation`, field `password`, code `mismatch`, whichever of the two is wrong. |
 | `POST auth/token/refresh` | `{refresh}` → `{access, refresh}` | Rotates: the used refresh token then answers `401`. Access tokens last 15 minutes, refresh tokens 30 days. |
-| `POST auth/google` | `{id_token, time_zone, referral_code?}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password and is signed out everywhere. Otherwise → `validation`. `referral_code` counts only when this sign-in creates the account (§4.3). |
+| `POST auth/google` | `{id_token, time_zone, referral_code?}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password and is signed out everywhere. Otherwise → `validation`: field `id_token` (`invalid`, `unverified_email`, `deactivated`, or `unavailable` when the server has no client ids), or field `time_zone` for a new account. `referral_code` counts only when this sign-in creates the account (§4.3). |
 | `POST auth/sign-out` | `{refresh, fcm_token?}` → `204` | No access token needed: the refresh token is the credential (refreshing first would rotate it). Blacklists it; an invalid one is ignored. With `fcm_token`, the refresh token's owner stops getting pushes on this device (§4.4, Push). |
 | `POST auth/verification/resend` | — → `204` | Sends nothing once verified. Again within 60 s → `429 throttled`; the app waits 60 s too. |
 | `POST auth/password-reset` | `{email}` → `204` | Always `204`, whether or not the email exists. At most one email per address per minute. |
@@ -89,7 +94,7 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 |---|---|---|---|
 | `GET accounts` | → `200` list of `{id, platform, handle, label, account_type, mode, health, sign_in_expires_at}` | In connection order. Never the tokens (spec R7). | `accounts_list` |
 | `POST accounts/connect` | `{platform, mode}` → `200 {authorization_url}` (automatic) or `201` the account (assisted) | Checks below. In v1 a platform has one account: connecting it again replaces it. | `accounts_connect`, `accounts_connect_assisted` |
-| `POST accounts/{id}/reconnect` | → `200 {authorization_url}` | An assisted account has no sign-in to renew → `validation`. A platform with no adapter on this server → `validation`, field `platform`, as for `connect`. | `accounts_connect` |
+| `POST accounts/{id}/reconnect` | → `200 {authorization_url}` | An assisted account has no sign-in to renew → `validation`, field `id`, code `assisted`. A platform with no adapter on this server → `validation`, field `platform`, as for `connect`. | `accounts_connect` |
 | `POST accounts/oauth/complete` | `{result}` → `200` the account | Ends the browser round trip below. | `accounts_oauth_complete` |
 | `DELETE accounts/{id}` | → `204` | Revokes the tokens after the delete; a platform outage never blocks it. | — |
 
@@ -230,10 +235,10 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 | Method and path | Body | Result | Errors | Example |
 |---|---|---|---|---|
-| `POST uploads` | `{file_name, size_bytes}` | `201` upload: `{id, part_size_bytes, part_count}` | `validation`: empty name, size 0 or less, size over 300,000,000 (`cases/video_limits.json`) | `uploads_create` |
-| `POST uploads/{id}/parts` | `{numbers: [1, 2]}` | `200` `{parts: [{number, url, expires_at}]}` | `validation`: no number, or a number outside 1 to `part_count` | `uploads_parts` |
+| `POST uploads` | `{file_name, size_bytes}` | `201` upload: `{id, part_size_bytes, part_count}` | `validation`: empty name; size 0 or less, or over 300,000,000 (`cases/video_limits.json`): field `size_bytes`, code `out_of_range` | `uploads_create` |
+| `POST uploads/{id}/parts` | `{numbers: [1, 2]}` | `200` `{parts: [{number, url, expires_at}]}` | `validation`: no number, or a number outside 1 to `part_count`: field `numbers`, code `out_of_range` | `uploads_parts` |
 | `GET uploads/{id}` | — | `200` `{id, part_size_bytes, part_count, stored_parts: [{number, size_bytes}]}` | — | `uploads_get` |
-| `POST uploads/{id}/complete` | — | `201` `VideoAsset`: `{id, file_name, duration_ms, size_bytes, width, height}` | `validation`: a part is missing, the stored size differs from `size_bytes`, or the file is not a readable video | `uploads_complete` |
+| `POST uploads/{id}/complete` | — | `201` `VideoAsset`: `{id, file_name, duration_ms, size_bytes, width, height}` | `validation`: a part is missing or the stored size differs from `size_bytes` (field `parts`, code `mismatch`); the file is not a readable video (field `file`, code `not_a_video`) | `uploads_complete` |
 | `DELETE uploads/{id}` | — | `204` | — | — |
 
 - **Parts** are numbered from 1. Each is `part_size_bytes` long, except the last one.
@@ -301,7 +306,7 @@ A platform the post is not on is `not_found`.
 
 Then:
 - It creates a new post id and deletes the draft `draft_id`. A `draft_id` that is not one of the user's drafts is ignored.
-- `Idempotency-Key` is required. For 24 hours, the same key returns the first result, without creating or counting a second post. A refused request is not remembered.
+- `Idempotency-Key` is required, at most 255 characters (`validation`, field `Idempotency-Key`, code `required` or `max_length`). For 24 hours, the same key returns the first result, without creating or counting a second post. A refused request is not remembered.
 
 **Reschedule and cancel** are refused once any target has left `scheduled` (`cases/reschedule_check.json`). Cancel deletes the post and gives one video of the month back.
 

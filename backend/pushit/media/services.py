@@ -40,7 +40,7 @@ class PartUrl:
 def start_upload(user: User, *, file_name: str, size_bytes: int) -> Upload:
     if not 0 < size_bytes <= MAX_VIDEO_SIZE_BYTES:
         message = f"The size must be between 1 and {MAX_VIDEO_SIZE_BYTES} bytes."
-        raise ValidationFailed(message, fields={"size_bytes": [message]})
+        raise ValidationFailed(message, fields={"size_bytes": ["out_of_range"]})
     upload = Upload(user=user, file_name=file_name, size_bytes=size_bytes)
     upload.storage_key = f"videos/{upload.pk}"
     is_mov = file_name.lower().endswith(".mov")
@@ -64,7 +64,7 @@ def part_urls(user: User, upload_id: uuid.UUID, *, numbers: list[int]) -> list[P
     sizes = _part_sizes(upload)
     if not numbers or not sizes.keys() >= set(numbers):
         message = f"Give part numbers between 1 and {len(sizes)}."
-        raise ValidationFailed(message, fields={"numbers": [message]})
+        raise ValidationFailed(message, fields={"numbers": ["out_of_range"]})
     expires_at = timezone.now() + dt.timedelta(seconds=_PART_URL_SECONDS)
     return [
         PartUrl(
@@ -137,7 +137,7 @@ def _join(upload: Upload) -> None:
     parts = storage.list_parts(upload.storage_key, upload.multipart_id)
     if {part["PartNumber"]: part["Size"] for part in parts} != _part_sizes(upload):
         message = "A part is missing, or the stored size differs from size_bytes."
-        raise ValidationFailed(message)
+        raise ValidationFailed(message, fields={"parts": ["mismatch"]})
     storage.join_parts(upload.storage_key, upload.multipart_id, parts)
 
 

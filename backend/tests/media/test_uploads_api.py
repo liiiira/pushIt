@@ -109,23 +109,30 @@ class TestStart:
         assert client.post(UPLOADS, body, format="json").json()["part_count"] == count
 
     @pytest.mark.parametrize(
-        "body",
+        ("body", "fields"),
         [
-            {"file_name": "", "size_bytes": 10},
-            {"file_name": "   ", "size_bytes": 10},
-            {"file_name": "a" * 256, "size_bytes": 10},
-            {"file_name": "a.mp4", "size_bytes": 0},
-            {"file_name": "a.mp4", "size_bytes": -1},
-            {"file_name": "a.mp4", "size_bytes": MAX_VIDEO_SIZE_BYTES + 1},
-            {"file_name": "a.mp4"},
-            {"size_bytes": 10},
+            ({"file_name": "", "size_bytes": 10}, {"file_name": ["blank"]}),
+            ({"file_name": "   ", "size_bytes": 10}, {"file_name": ["blank"]}),
+            ({"file_name": "a" * 256, "size_bytes": 10}, {"file_name": ["max_length"]}),
+            ({"file_name": "a.mp4", "size_bytes": 0}, {"size_bytes": ["out_of_range"]}),
+            (
+                {"file_name": "a.mp4", "size_bytes": -1},
+                {"size_bytes": ["out_of_range"]},
+            ),
+            (
+                {"file_name": "a.mp4", "size_bytes": MAX_VIDEO_SIZE_BYTES + 1},
+                {"size_bytes": ["out_of_range"]},
+            ),
+            ({"file_name": "a.mp4"}, {"size_bytes": ["required"]}),
+            ({"size_bytes": 10}, {"file_name": ["required"]}),
         ],
     )
-    def test_refused(self, client, body: dict) -> None:
+    def test_refused(self, client, body: dict, fields: dict) -> None:
         response = client.post(UPLOADS, body, format="json")
 
         assert response.status_code == 400
-        assert response.json()["error"]["code"] == "validation"
+        error = response.json()["error"]
+        assert (error["code"], error["fields"]) == ("validation", fields)
         assert not Upload.objects.exists()
 
     def test_the_size_limit_is_the_shared_one(self) -> None:
@@ -168,8 +175,18 @@ class TestParts:
         query = parse_qs(urlsplit(response.json()["parts"][0]["url"]).query)
         assert "content-length" in query["X-Amz-SignedHeaders"][0].split(";")
 
-    @pytest.mark.parametrize("numbers", [[], [0], [3], [1, 3], ["x"], None])
-    def test_refused(self, client, numbers: list | None) -> None:
+    @pytest.mark.parametrize(
+        ("numbers", "code"),
+        [
+            ([], "out_of_range"),
+            ([0], "out_of_range"),
+            ([3], "out_of_range"),
+            ([1, 3], "out_of_range"),
+            (["x"], "invalid"),
+            (None, "null"),
+        ],
+    )
+    def test_refused(self, client, numbers: list | None, code: str) -> None:
         upload_id = start(client, PART_SIZE_BYTES + 1)
 
         response = client.post(
@@ -177,7 +194,8 @@ class TestParts:
         )
 
         assert response.status_code == 400
-        assert response.json()["error"]["code"] == "validation"
+        error = response.json()["error"]
+        assert (error["code"], error["fields"]) == ("validation", {"numbers": [code]})
 
 
 class TestProgress:
@@ -272,7 +290,9 @@ class TestComplete:
         self, client, clip: bytes
     ) -> None:
         upload_id = start(client, len(clip))
-        assert complete(client, upload_id).status_code == 400
+        refused = complete(client, upload_id)
+        assert refused.status_code == 400
+        assert refused.json()["error"]["fields"] == {"parts": ["mismatch"]}
 
         put(client, upload_id, 1, clip)
 
@@ -285,7 +305,11 @@ class TestComplete:
         response = complete(client, upload_id)
 
         assert response.status_code == 400
-        assert response.json()["error"]["code"] == "validation"
+        error = response.json()["error"]
+        assert (error["code"], error["fields"]) == (
+            "validation",
+            {"parts": ["mismatch"]},
+        )
         assert not VideoAsset.objects.exists()
 
     def test_a_file_that_is_not_a_video_is_refused_each_time(self, client) -> None:
@@ -294,7 +318,11 @@ class TestComplete:
         for _ in range(2):
             response = complete(client, upload_id)
             assert response.status_code == 400
-            assert response.json()["error"]["code"] == "validation"
+            error = response.json()["error"]
+            assert (error["code"], error["fields"]) == (
+                "validation",
+                {"file": ["not_a_video"]},
+            )
         assert not VideoAsset.objects.exists()
 
 

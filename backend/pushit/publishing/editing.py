@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from pushit.core.choices import Platform
-from pushit.core.errors import ValidationFailed
+from pushit.core.errors import refused
 from pushit.platforms.adapter import PlatformError
 from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import EditableField
@@ -52,8 +52,7 @@ def edit_everywhere(
             .first()
         )
         if post.is_draft:
-            message = "id: draft"
-            raise ValidationFailed(message, fields={"id": ["draft"]})
+            raise refused("id", "draft")
         targets = list(post.targets.exclude(status=TargetStatus.REMOVED))
         _write(post, title=title, caption=caption, targets=targets)
     results = {}
