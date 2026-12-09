@@ -24,7 +24,7 @@ from pushit.platforms.adapter import (
     RemotePost,
     TikTokOptions,
 )
-from pushit.platforms.choices import RemoteStatus, TargetFailureReason, TikTokPrivacy
+from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
@@ -244,21 +244,21 @@ def _announce_if_done(post: Post, now: dt.datetime) -> None:
 
 def _request_for(post: Post, target: PostTarget) -> PublishRequest:
     platform = Platform(target.platform)
-    copy = copy_for(post.copies, platform) or {}
+    copy = copy_for(post.copies, platform)
     title = (
         title_of(post.caption, post.copies)
         if platform == Platform.YOUTUBE
-        else copy.get("title") or None
+        else (copy and copy.title) or None
     )
+    settings = post.tiktok
     tiktok = None
-    if platform == Platform.TIKTOK and post.tiktok and post.tiktok.get("privacy"):
-        options = post.tiktok
+    if platform == Platform.TIKTOK and settings and settings.privacy:
         tiktok = TikTokOptions(
-            privacy=TikTokPrivacy(options["privacy"]),
-            allow_comments=options.get("allow_comments", False),
-            allow_duet=options.get("allow_duet", False),
-            allow_stitch=options.get("allow_stitch", False),
-            is_commercial=options.get("is_commercial", False),
+            privacy=settings.privacy,
+            allow_comments=settings.allow_comments,
+            allow_duet=settings.allow_duet,
+            allow_stitch=settings.allow_stitch,
+            is_commercial=settings.is_commercial,
         )
     return PublishRequest(
         reference=str(target.pk),

@@ -10,13 +10,14 @@ from pushit.core.serializers import EnumField, NullWhenBlank
 from pushit.media.serializers import VideoAssetSerializer
 from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
 from pushit.posts.choices import TargetStatus
+from pushit.posts.content import Copy, TikTokSettings
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import Schedule
 from pushit.posts.services import Draft
 
 
 class CopySerializer(serializers.Serializer):
-    platform = serializers.ChoiceField(choices=Platform.choices)
+    platform = EnumField(Platform)
     title = serializers.CharField(
         allow_null=True, allow_blank=True, trim_whitespace=False
     )
@@ -24,7 +25,7 @@ class CopySerializer(serializers.Serializer):
 
 
 class TikTokSerializer(serializers.Serializer):
-    privacy = serializers.ChoiceField(choices=TikTokPrivacy.choices, allow_null=True)
+    privacy = EnumField(TikTokPrivacy, allow_null=True)
     allow_comments = serializers.BooleanField()
     allow_duet = serializers.BooleanField()
     allow_stitch = serializers.BooleanField()
@@ -72,9 +73,9 @@ def draft_from(data: dict[str, Any]) -> Draft:
         video_id=data["video_id"],
         caption=data["caption"],
         platforms=frozenset(data["platforms"]),
-        copies=[dict(copy) for copy in data["copies"]],
+        copies=[Copy(**copy) for copy in data["copies"]],
         cover_at_ms=data["cover_at_ms"],
-        tiktok=dict(data["tiktok"]),
+        tiktok=TikTokSettings(**data["tiktok"]),
         schedule=None if schedule is None else schedule_from(schedule),
     )
 

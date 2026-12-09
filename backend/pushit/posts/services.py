@@ -16,7 +16,7 @@ from pushit.billing.services import consume_post, entitlements_for, release_post
 from pushit.core.choices import Platform
 from pushit.core.errors import NotFound, refused
 from pushit.media.models import VideoAsset
-from pushit.platforms.choices import TikTokPrivacy
+from pushit.posts.content import Copy, TikTokSettings
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import (
     Schedule,
@@ -39,9 +39,9 @@ class Draft:
     video_id: uuid.UUID | None
     caption: str
     platforms: frozenset[Platform]
-    copies: list[dict]
+    copies: list[Copy]
     cover_at_ms: int
-    tiktok: dict
+    tiktok: TikTokSettings
     schedule: Schedule | None
 
 
@@ -176,12 +176,11 @@ def _accounts_of(user: User) -> dict[Platform, ConnectedAccount]:
 
 
 def _check_platforms(user: User, draft: Draft, video: VideoAsset) -> None:
-    privacy = draft.tiktok["privacy"]
     issues = check_platforms(
         draft.platforms,
         size_bytes=video.size_bytes,
         duration=dt.timedelta(milliseconds=video.duration_ms),
-        tiktok_privacy=None if privacy is None else TikTokPrivacy(privacy),
+        tiktok_privacy=draft.tiktok.privacy,
         health_by_platform={
             platform: health_of(account)
             for platform, account in _accounts_of(user).items()
