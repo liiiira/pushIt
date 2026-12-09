@@ -1,12 +1,14 @@
 """Statistics and removed posts (spec F12, F8; docs/BACKEND.md §5)."""
 
 import datetime as dt
-from typing import Any
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 import pytest
 import time_machine
 from django.conf import settings as django_settings
 
+from pushit.accounts.models import ConnectedAccount
 from pushit.core.choices import Platform
 from pushit.platforms.adapter import Credentials, PublishRequest
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
@@ -16,16 +18,10 @@ from pushit.publishing import stats
 from pushit.publishing.tasks import refresh_all_stats
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 NOW = dt.datetime(2026, 12, 6, 12, 0, tzinfo=dt.UTC)
 SANDBOX_CREDENTIALS = Credentials("access", None, None)
-
-
-@pytest.fixture(autouse=True)
-def _frozen():
-    with time_machine.travel(NOW, tick=False):
-        yield
 
 
 def published(
@@ -189,6 +185,72 @@ def test_an_expired_account_is_skipped() -> None:
     refresh_all_stats()
 
     assert fresh(target).stats_refreshed_at is None
+
+
+class _Spy(SandboxAdapter):
+    """The sandbox, noting each call; on_stats runs inside the stats call."""
+
+    calls: ClassVar[list[str]] = []
+    on_stats: ClassVar[Callable[[], None]] = staticmethod(lambda: None)
+
+    def status(self, credentials, post_id):
+        self.calls.append("status")
+        return super().status(credentials, post_id)
+
+    def stats(self, credentials, post_id):
+        self.calls.append("stats")
+        self.on_stats()
+        return super().stats(credentials, post_id)
+
+
+@pytest.fixture
+def spy(monkeypatch: pytest.MonkeyPatch) -> type[_Spy]:
+    _Spy.calls = []
+    _Spy.on_stats = staticmethod(lambda: None)
+    monkeypatch.setattr(stats, "adapter_for", _Spy)
+    return _Spy
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"status": TargetStatus.FAILED}, {"remote_id": ""}],
+    ids=["not published", "no post on the platform"],
+)
+def test_a_target_with_nothing_to_ask_is_not_asked(spy, fields: dict) -> None:
+    target = published(published_ago=dt.timedelta(days=1))
+    PostTarget.objects.filter(pk=target.pk).update(**fields)
+
+    stats.refresh_stats(target.pk)
+
+    assert spy.calls == []
+    assert fresh(target).stats_refreshed_at is None
+
+
+def test_a_sign_in_that_ended_since_it_was_queued_is_not_asked(spy) -> None:
+    target = published(published_ago=dt.timedelta(days=1))
+    ConnectedAccount.objects.filter(pk=target.account_id).update(
+        refresh_token=None, sign_in_expires_at=NOW - dt.timedelta(minutes=1)
+    )
+
+    stats.refresh_stats(target.pk)
+
+    assert spy.calls == []
+    assert fresh(target).stats_refreshed_at is None
+
+
+def test_a_target_removed_while_the_platform_answers_keeps_its_state(spy) -> None:
+    target = published(published_ago=dt.timedelta(days=1))
+    spy.on_stats = staticmethod(
+        lambda: PostTarget.objects.filter(pk=target.pk).update(
+            status=TargetStatus.REMOVED
+        )
+    )
+
+    stats.refresh_stats(target.pk)
+
+    assert spy.calls == ["status", "stats"]
+    after = fresh(target)
+    assert (after.status, after.stats_refreshed_at) == (TargetStatus.REMOVED, None)
 
 
 def test_stats_are_looked_at_every_hour() -> None:

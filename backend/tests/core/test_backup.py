@@ -1,7 +1,5 @@
 import datetime as dt
-import os
 import subprocess
-import sys
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -17,6 +15,7 @@ from pushit.core.backup import back_up_database, pg_environment
 from pushit.core.storage import storage_client
 from pushit.core.tasks import back_up_database as back_up_task
 from pushit.users.models import User
+from tests.production import start_production
 
 BUCKET = "pushit-test-backups"
 
@@ -130,19 +129,7 @@ def test_the_task_backs_up() -> None:
 
 
 def test_production_needs_a_backup_bucket() -> None:
-    env = os.environ | {
-        "DJANGO_SECRET_KEY": "x" * 50,
-        "FIELD_ENCRYPTION_KEYS": "y3JSXq4wUiWs86pDWq8a_1f5Ps1fQjp8avdYbsLkPss=",
-        "DJANGO_ALLOWED_HOSTS": "api.pushit.app",
-        "S3_BACKUP_BUCKET": "",
-    }
-    result = subprocess.run(
-        [sys.executable, "-c", "import config.settings.prod"],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = start_production(S3_BACKUP_BUCKET="")
 
     assert "S3_BACKUP_BUCKET" in result.stderr
 

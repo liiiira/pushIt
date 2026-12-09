@@ -1,10 +1,11 @@
 import datetime as dt
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 from rest_framework.test import APIClient
 
+from pushit.accounts import services
 from pushit.accounts.models import ConnectedAccount
 from pushit.billing.choices import PlanTier
 from pushit.billing.models import Subscription
@@ -12,22 +13,11 @@ from pushit.core.choices import AccountMode, Platform
 from pushit.platforms import registry
 from pushit.platforms.adapter import Credentials
 from pushit.platforms.sandbox import SandboxAdapter
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.users.factories import UserFactory
 
 APP = "pushit://oauth"
-
-
-@pytest.fixture
-def user():
-    return UserFactory()
-
-
-@pytest.fixture
-def client(user) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 @pytest.fixture(autouse=True)
@@ -176,8 +166,7 @@ class TestConnectAutomatic:
         the device that approved, and that app is signed in as someone else."""
         url = connect(client, "youtube").json()["authorization_url"]
         back = approve(APIClient(), url)
-        victim = APIClient()
-        victim.force_authenticate(UserFactory())
+        victim = signed_in(UserFactory())
 
         refused = finish(victim, back)
 
@@ -223,6 +212,34 @@ class TestConnectAutomatic:
 
     def test_an_unknown_consent_state_is_an_invalid_link(self, client) -> None:
         assert client.get("/oauth/sandbox/consent?state=nope").status_code == 400
+
+    def test_a_real_adapter_sends_the_app_to_the_platform_s_own_page(
+        self, client, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class RealPlatform:
+            """Not the sandbox: no consent page of ours."""
+
+            capabilities = SandboxAdapter(Platform.YOUTUBE).capabilities
+
+            def authorization_url(
+                self, *, state: str, redirect_uri: str, code_challenge: str
+            ) -> str:
+                query = {
+                    "state": state,
+                    "redirect_uri": redirect_uri,
+                    "code_challenge": code_challenge,
+                }
+                return f"https://platform.example/authorize?{urlencode(query)}"
+
+        monkeypatch.setattr(services, "adapter_for", lambda _: RealPlatform())
+
+        url = connect(client, "youtube").json()["authorization_url"]
+
+        assert url.startswith("https://platform.example/authorize?")
+        query = query_of(url)
+        assert query["redirect_uri"] == "http://localhost:8000/oauth/youtube/callback"
+        assert query["state"]
+        assert query["code_challenge"]
 
     def test_the_redirect_uri_is_the_same_at_both_steps(
         self, client, monkeypatch: pytest.MonkeyPatch

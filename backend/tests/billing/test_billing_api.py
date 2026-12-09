@@ -1,8 +1,5 @@
 import datetime as dt
 import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -16,19 +13,15 @@ from pushit.billing.models import Purchase, Subscription
 from pushit.billing.plans import PRODUCTS
 from pushit.billing.services import consume_post, entitlements_for
 from pushit.core.choices import AccountMode, Platform
+from tests.clients import signed_in
 from tests.contract import assert_shape
+from tests.production import start_production
 from tests.users.factories import UserFactory
 
 NOW = dt.datetime(2026, 11, 12, 14, 48, tzinfo=dt.UTC)
 CASES = Path(__file__).resolve().parents[3] / "docs/api/cases"
 
-pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def _frozen():
-    with time_machine.travel(NOW, tick=False):
-        yield
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 
 @pytest.fixture(autouse=True)
@@ -39,13 +32,6 @@ def _sandbox(settings: Any) -> None:
 @pytest.fixture
 def user():
     return UserFactory(time_zone="Africa/Algiers")
-
-
-@pytest.fixture
-def client(user) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 SANDBOX_TOKEN = "sandbox-1"
@@ -138,14 +124,28 @@ class TestPurchases:
 
     def test_a_token_works_for_one_creator_only(self, client) -> None:
         assert buy(client, token="sandbox-shared").status_code == 201
-        someone = APIClient()
-        someone.force_authenticate(UserFactory())
+        someone = signed_in(UserFactory())
 
         refused = buy(someone, token="sandbox-shared")
 
         assert refused.status_code == 400
         assert list(refused.json()["error"]["fields"]) == ["purchase_token"]
         assert Purchase.objects.count() == 1
+
+    def test_a_token_someone_recorded_meanwhile_is_taken(
+        self, client, user, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Recorded between this request's look and its own record."""
+        assert buy(signed_in(UserFactory()), token="sandbox-race").status_code == 201
+        monkeypatch.setattr(
+            Purchase.objects, "select_for_update", Purchase.objects.none
+        )
+
+        refused = buy(client, token="sandbox-race")
+
+        assert refused.status_code == 400
+        assert refused.json()["error"]["fields"] == {"purchase_token": ["taken"]}
+        assert entitlements_for(user).tier == PlanTier.FREE
 
     def test_the_same_token_again_restores_the_plan(self, client, user) -> None:
         buy(client, token="sandbox-mine")
@@ -215,18 +215,6 @@ class TestUsage:
 
 
 def test_production_refuses_the_sandbox() -> None:
-    env = os.environ | {
-        "DJANGO_SECRET_KEY": "x" * 50,
-        "FIELD_ENCRYPTION_KEYS": "y3JSXq4wUiWs86pDWq8a_1f5Ps1fQjp8avdYbsLkPss=",
-        "DJANGO_ALLOWED_HOSTS": "api.pushit.app",
-        "BILLING_SANDBOX": "true",
-    }
-    result = subprocess.run(
-        [sys.executable, "-c", "import config.settings.prod"],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = start_production(BILLING_SANDBOX="true")
 
     assert "BILLING_SANDBOX" in result.stderr

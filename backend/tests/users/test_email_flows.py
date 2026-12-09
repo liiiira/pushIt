@@ -21,11 +21,17 @@ def link_in(message: mail.EmailMessage) -> str:
     return match.group(0)
 
 
+@pytest.fixture
+def browser() -> Client:
+    """The creator's browser, opening a link from an email."""
+    return Client()
+
+
 def path_of(url: str) -> str:
     return "/" + url.split("/", 3)[3]
 
 
-def signed_in(api_client: APIClient, user: User) -> APIClient:
+def signed_in_with_password(api_client: APIClient, user: User) -> APIClient:
     tokens = api_client.post(
         "/api/v1/auth/token",
         {"email": user.email, "password": "correct horse"},
@@ -37,7 +43,7 @@ def signed_in(api_client: APIClient, user: User) -> APIClient:
 
 @pytest.mark.django_db
 def test_registering_sends_a_link_that_verifies_the_email(
-    api_client: APIClient, client: Client
+    api_client: APIClient, browser: Client
 ) -> None:
     api_client.post(
         "/api/v1/auth/register",
@@ -52,32 +58,32 @@ def test_registering_sends_a_link_that_verifies_the_email(
 
     assert len(mail.outbox) == 1
     assert mail.outbox[0].to == ["lyes@example.com"]
-    page = client.get(path_of(link_in(mail.outbox[0])))
+    page = browser.get(path_of(link_in(mail.outbox[0])))
 
     assert page.status_code == 200
     assert User.objects.get().is_email_verified
 
 
 @pytest.mark.django_db
-def test_a_verification_link_works_once(api_client: APIClient, client: Client) -> None:
+def test_a_verification_link_works_once(api_client: APIClient, browser: Client) -> None:
     user = UserFactory()
-    signed_in(api_client, user).post("/api/v1/auth/verification/resend")
+    signed_in_with_password(api_client, user).post("/api/v1/auth/verification/resend")
     path = path_of(link_in(mail.outbox[0]))
 
-    client.get(path)
-    again = client.get(path)
+    browser.get(path)
+    again = browser.get(path)
 
     assert again.status_code == 400
 
 
 @pytest.mark.django_db
 def test_a_tampered_link_verifies_nothing(
-    api_client: APIClient, client: Client
+    api_client: APIClient, browser: Client
 ) -> None:
     user = UserFactory()
-    signed_in(api_client, user).post("/api/v1/auth/verification/resend")
+    signed_in_with_password(api_client, user).post("/api/v1/auth/verification/resend")
 
-    page = client.get(path_of(link_in(mail.outbox[0]))[:-3] + "xyz/")
+    page = browser.get(path_of(link_in(mail.outbox[0]))[:-3] + "xyz/")
 
     assert page.status_code == 400
     user.refresh_from_db()
@@ -86,10 +92,10 @@ def test_a_tampered_link_verifies_nothing(
 
 @pytest.mark.django_db
 def test_resend_waits_a_minute_between_emails(api_client: APIClient) -> None:
-    client = signed_in(api_client, UserFactory())
+    api = signed_in_with_password(api_client, UserFactory())
 
-    first = client.post("/api/v1/auth/verification/resend")
-    second = client.post("/api/v1/auth/verification/resend")
+    first = api.post("/api/v1/auth/verification/resend")
+    second = api.post("/api/v1/auth/verification/resend")
 
     assert first.status_code == 204
     assert second.status_code == 429
@@ -99,9 +105,9 @@ def test_resend_waits_a_minute_between_emails(api_client: APIClient) -> None:
 
 @pytest.mark.django_db
 def test_resend_sends_nothing_once_verified(api_client: APIClient) -> None:
-    client = signed_in(api_client, UserFactory(is_email_verified=True))
+    api = signed_in_with_password(api_client, UserFactory(is_email_verified=True))
 
-    response = client.post("/api/v1/auth/verification/resend")
+    response = api.post("/api/v1/auth/verification/resend")
 
     assert response.status_code == 204
     assert mail.outbox == []
@@ -121,19 +127,19 @@ def test_password_reset_answers_the_same_for_unknown_emails(
 
 @pytest.mark.django_db
 def test_password_reset_link_sets_a_new_password_once(
-    api_client: APIClient, client: Client
+    api_client: APIClient, browser: Client
 ) -> None:
     user = UserFactory(email="lyes@example.com")
-    signed_in(APIClient(), user)  # an outstanding refresh token
+    signed_in_with_password(APIClient(), user)  # an outstanding refresh token
     api_client.post(
         "/api/v1/auth/password-reset", {"email": "LYES@example.com"}, format="json"
     )
     path = path_of(link_in(mail.outbox[0]))
 
-    form = client.get(path)
-    too_short = client.post(path, {"password": "short"})
-    done = client.post(path, {"password": "a new long password"})
-    reused = client.get(path)
+    form = browser.get(path)
+    too_short = browser.post(path, {"password": "short"})
+    done = browser.post(path, {"password": "a new long password"})
+    reused = browser.get(path)
 
     assert form.status_code == 200
     assert too_short.status_code == 400

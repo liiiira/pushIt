@@ -16,6 +16,7 @@ from pushit.core.storage import ensure_bucket, storage_bucket, storage_client
 from pushit.media.models import Upload, VideoAsset
 from pushit.media.services import PART_SIZE_BYTES
 from pushit.media.tasks import forget_unfinished_uploads
+from tests.clients import signed_in
 from tests.contract import assert_shape, case_file
 from tests.media.clips import make_clip
 from tests.users.factories import UserFactory
@@ -33,18 +34,6 @@ def _bucket() -> None:
 @pytest.fixture(scope="module")
 def clip(tmp_path_factory: pytest.TempPathFactory) -> bytes:
     return make_clip(Path(tmp_path_factory.mktemp("clips")) / "clip.mp4").read_bytes()
-
-
-@pytest.fixture
-def user():
-    return UserFactory()
-
-
-@pytest.fixture
-def client(user) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 def start(client: APIClient, size: int, name: str = "clip.mp4") -> str:
@@ -464,8 +453,7 @@ class TestCancel:
 
 class TestOtherUsers:
     def test_an_upload_of_someone_else_is_not_found(self, client) -> None:
-        stranger = APIClient()
-        stranger.force_authenticate(UserFactory())
+        stranger = signed_in(UserFactory())
         path = f"{UPLOADS}/{start(client, 5)}"
 
         responses = [

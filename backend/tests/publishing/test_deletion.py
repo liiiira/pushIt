@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 import time_machine
-from rest_framework.test import APIClient
 
 from pushit.core.choices import Platform
 from pushit.core.storage import ensure_bucket
@@ -18,19 +17,14 @@ from pushit.publishing import deletion
 from pushit.publishing.calls import MAX_ATTEMPTS
 from pushit.publishing.models import DeletionStep
 from pushit.publishing.tasks import forget_finished_deletions
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 from tests.users.factories import UserFactory
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 NOW = dt.datetime(2026, 12, 6, 12, 0, tzinfo=dt.UTC)
-
-
-@pytest.fixture(autouse=True)
-def _frozen():
-    with time_machine.travel(NOW, tick=False):
-        yield
 
 
 @pytest.fixture(autouse=True)
@@ -50,21 +44,15 @@ def workers(django_capture_on_commit_callbacks):
     return run
 
 
-def client_of(user) -> APIClient:
-    client = APIClient()
-    client.force_authenticate(user)
-    return client
-
-
 def start(post: Post, workers=None, *, as_user=None):
     def request():
-        return client_of(as_user or post.user).post(f"/api/v1/posts/{post.pk}/deletion")
+        return signed_in(as_user or post.user).post(f"/api/v1/posts/{post.pk}/deletion")
 
     return workers(request) if workers else request()
 
 
 def look(post: Post, *, as_user=None):
-    return client_of(as_user or post.user).get(f"/api/v1/posts/{post.pk}/deletion")
+    return signed_in(as_user or post.user).get(f"/api/v1/posts/{post.pk}/deletion")
 
 
 def outcomes(response) -> dict[str, tuple[str, str]]:
@@ -99,7 +87,7 @@ def still_there(target: PostTarget) -> int:
 
 def confirm(target: PostTarget, workers):
     url = f"/api/v1/posts/{target.post_id}/targets/{target.platform}/confirm"
-    return workers(lambda: client_of(target.post.user).post(url))
+    return workers(lambda: signed_in(target.post.user).post(url))
 
 
 class TestStart:
@@ -217,7 +205,7 @@ class TestConfirm:
         start(post)
 
         url = f"/api/v1/posts/{post.pk}/targets/youtube/confirm"
-        response = client_of(post.user).post(url)
+        response = signed_in(post.user).post(url)
 
         assert response.status_code == 400
         assert PostTarget.objects.get(pk=youtube.pk).status == TargetStatus.PUBLISHED
