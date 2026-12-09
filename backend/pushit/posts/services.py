@@ -48,9 +48,11 @@ class Draft:
 @transaction.atomic
 def save_draft(user: User, draft: Draft, *, draft_id: uuid.UUID | None = None) -> Post:
     """Creates a draft, or replaces the one with draft_id."""
-    post = Post(user=user, is_draft=True)
-    if draft_id is not None:
-        post = _locked_draft(user, draft_id)
+    post = (
+        Post(user=user, is_draft=True)
+        if draft_id is None
+        else _locked_draft(user, draft_id)
+    )
     _write(post, draft, _video_of(user, draft))
     return get_post(user, post.pk)
 
