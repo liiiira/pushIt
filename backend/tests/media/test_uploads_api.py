@@ -1,4 +1,5 @@
 import datetime as dt
+import importlib
 import urllib.request
 import uuid
 from pathlib import Path
@@ -7,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import time_machine
 from botocore.exceptions import ClientError
+from django.db import connection
 from rest_framework.test import APIClient
 
 from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
@@ -287,6 +289,97 @@ class TestComplete:
 
         assert complete(client, upload_id).status_code == 201
 
+    def test_storage_and_ffprobe_run_with_no_transaction_open(
+        self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """ffprobe may take a minute: no row stays locked that long."""
+        upload_id = uploaded(client, clip)
+        open_during = {}
+        for name, target in [
+            ("join", "pushit.media.storage.join_parts"),
+            ("probe", "pushit.media.services.probe"),
+        ]:
+            monkeypatch.setattr(target, _noting(name, open_during, target))
+
+        assert complete(client, upload_id).status_code == 201
+
+        assert open_during == {"join": False, "probe": False}
+
+    def test_two_calls_at_once_give_one_video(
+        self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        upload_id = uploaded(client, clip)
+        second = []
+        real = _real("pushit.media.services.probe")
+
+        def probe_while_another_call_completes(url: str):
+            monkeypatch.setattr("pushit.media.services.probe", real)
+            second.append(complete(client, upload_id))
+            return real(url)
+
+        monkeypatch.setattr(
+            "pushit.media.services.probe", probe_while_another_call_completes
+        )
+
+        first = complete(client, upload_id)
+
+        assert (first.status_code, second[0].status_code) == (201, 201)
+        assert first.json() == second[0].json()
+        assert VideoAsset.objects.count() == 1
+
+    def test_parts_another_call_joined_meanwhile_are_taken(
+        self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        upload_id = uploaded(client, clip)
+        with monkeypatch.context() as patch:
+            patch.setattr("pushit.media.services.probe", _crash)
+            complete(client, upload_id)  # joined, then stopped
+        real = _real("pushit.media.storage.exists")
+        asked = []
+
+        def not_yet_the_first_time(key: str) -> bool:
+            asked.append(key)
+            return len(asked) > 1 and real(key)
+
+        monkeypatch.setattr("pushit.media.storage.exists", not_yet_the_first_time)
+
+        assert complete(client, upload_id).status_code == 201
+
+    @pytest.mark.parametrize("read_first", [False, True], ids=["before", "after"])
+    def test_a_cancel_while_probing_wins(
+        self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch, read_first: bool
+    ) -> None:
+        """Before ffprobe reads the file, which the cancel deletes, or after."""
+        upload_id = uploaded(client, clip)
+        real = _real("pushit.media.services.probe")
+
+        def probe_while_cancelled(url: str):
+            found = real(url) if read_first else None
+            assert client.delete(f"{UPLOADS}/{upload_id}").status_code == 204
+            return found or real(url)
+
+        monkeypatch.setattr("pushit.media.services.probe", probe_while_cancelled)
+
+        assert complete(client, upload_id).status_code == 404
+        assert not VideoAsset.objects.exists()
+        assert not is_stored(f"videos/{upload_id}")
+
+    def test_a_cancel_before_joining_wins(
+        self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The cancel tells storage to forget the parts."""
+        upload_id = uploaded(client, clip)
+        real = _real("pushit.media.storage.join_parts")
+
+        def join_once_cancelled(*args) -> None:
+            assert client.delete(f"{UPLOADS}/{upload_id}").status_code == 204
+            real(*args)
+
+        monkeypatch.setattr("pushit.media.storage.join_parts", join_once_cancelled)
+
+        assert complete(client, upload_id).status_code == 404
+        assert not VideoAsset.objects.exists()
+
     def test_a_missing_part_is_refused_and_can_still_be_sent(
         self, client, clip: bytes
     ) -> None:
@@ -329,6 +422,22 @@ class TestComplete:
 
 def _crash(_url: str) -> None:
     raise RuntimeError
+
+
+def _real(target: str):
+    module, name = target.rsplit(".", 1)
+    return getattr(importlib.import_module(module), name)
+
+
+def _noting(name: str, open_during: dict, target: str):
+    """Calls the real function, noting whether a transaction is open."""
+    real = _real(target)
+
+    def noted(*args, **kwargs):
+        open_during[name] = connection.in_atomic_block
+        return real(*args, **kwargs)
+
+    return noted
 
 
 class TestCancel:

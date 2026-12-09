@@ -243,7 +243,8 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 - **Parts** are numbered from 1. Each is `part_size_bytes` long, except the last one.
 - **The phone** `PUT`s each part to its `url`, without the bearer token. The server reads the stored parts from storage, so the phone does not report them. An expired `url` is asked for again.
-- **`complete` can be repeated:** after a lost answer, it returns the same `VideoAsset`.
+- **`complete` can be repeated:** after a lost answer, it returns the same `VideoAsset`. Two calls at once also return the same one.
+- **A `DELETE` during `complete`** wins: `complete` answers `not_found`.
 - **After `DELETE`,** or 24 hours without `complete`, the upload is `not_found`.
 - **`DELETE` after `complete`** forgets the upload and keeps the video, since a post may already use it.
 - **A part's `url`** accepts exactly that part's length, for one hour.

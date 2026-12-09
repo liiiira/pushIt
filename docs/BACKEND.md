@@ -140,7 +140,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   3. `PUT` each part, reporting progress
   4. complete
 - Pause stops after the current part. Resume asks the server which parts are done. Cancel aborts the session.
-- **Completion:** the server checks the size against the limit and probes the duration and dimensions with `ffprobe` over a signed GET. It then creates the `VideoAsset`.
+- **Completion:** the server checks the size against the limit and probes the duration and dimensions with `ffprobe` over a signed GET. It then creates the `VideoAsset` in a short locked transaction; joining and probing, which may take a minute, run with none open.
 - **Cleanup:** sessions left unfinished for 24 hours are aborted. Videos are deleted 7 days after their last publish.
 
 **Edit everywhere (spec F11, `publishing/editing.py`)**
