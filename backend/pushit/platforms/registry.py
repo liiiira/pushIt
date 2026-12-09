@@ -33,6 +33,12 @@ def is_available(platform: Platform) -> bool:
     return platform in _REAL or settings.PLATFORMS_SANDBOX
 
 
+def has_our_consent_page(platform: Platform) -> bool:
+    """The sandbox stands in for the platform, so pushIt shows the consent
+    screen itself; a real platform shows its own."""
+    return platform not in _REAL and settings.PLATFORMS_SANDBOX
+
+
 def adapter_for(platform: Platform) -> PlatformAdapter:
     if platform in _REAL:
         return _REAL[platform]

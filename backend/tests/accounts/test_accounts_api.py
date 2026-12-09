@@ -5,7 +5,6 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import pytest
 from rest_framework.test import APIClient
 
-from pushit.accounts import services
 from pushit.accounts.models import ConnectedAccount
 from pushit.billing.choices import PlanTier
 from pushit.billing.models import Subscription
@@ -244,7 +243,7 @@ class TestConnectAutomatic:
                 }
                 return f"https://platform.example/authorize?{urlencode(query)}"
 
-        monkeypatch.setattr(services, "adapter_for", lambda _: RealPlatform())
+        monkeypatch.setitem(registry._REAL, Platform.YOUTUBE, RealPlatform())
 
         url = connect(client, "youtube").json()["authorization_url"]
 

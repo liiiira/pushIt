@@ -21,8 +21,11 @@ from pushit.billing.services import entitlements_for
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import LimitReached, NotFound, ValidationFailed
 from pushit.platforms.adapter import Connection, Credentials, PlatformError
-from pushit.platforms.registry import adapter_for, is_available
-from pushit.platforms.sandbox import SandboxAdapter
+from pushit.platforms.registry import (
+    adapter_for,
+    has_our_consent_page,
+    is_available,
+)
 from pushit.users.models import User
 
 logger = logging.getLogger(__name__)
@@ -135,8 +138,7 @@ def finish(user: User, result: str) -> ConnectedAccount:
 def authorization_url(state: str, attempt: oauth.Attempt) -> str:
     """Where the app opens the browser: the platform's page, or, for the
     sandbox, a consent page with Approve and Deny."""
-    adapter = adapter_for(Platform(attempt.platform))
-    if isinstance(adapter, SandboxAdapter):
+    if has_our_consent_page(Platform(attempt.platform)):
         base = settings.OAUTH_REDIRECT_BASE_URL.rstrip("/")
         return f"{base}/oauth/sandbox/consent?{urlencode({'state': state})}"
     return platform_authorization_url(state, attempt)

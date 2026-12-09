@@ -41,6 +41,17 @@ def test_the_sandbox_stands_in_for_every_platform_in_tests() -> None:
         assert isinstance(registry.adapter_for(platform), SandboxAdapter)
 
 
+def test_only_a_sandboxed_platform_has_our_consent_page(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(
+        registry._REAL, Platform.INSTAGRAM, SandboxAdapter(Platform.INSTAGRAM)
+    )
+
+    assert registry.has_our_consent_page(Platform.YOUTUBE)
+    assert not registry.has_our_consent_page(Platform.INSTAGRAM)
+
+
 @pytest.mark.usefixtures("no_sandbox")
 def test_without_the_sandbox_a_platform_with_no_adapter_is_unavailable() -> None:
     assert not registry.is_available(Platform.YOUTUBE)
