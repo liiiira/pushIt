@@ -8,8 +8,9 @@ from django.core import mail
 from django.test import Client
 from rest_framework.test import APIClient
 
+from pushit.billing import services
 from pushit.billing.choices import BillingPeriod, PlanTier
-from pushit.billing.models import Referral, Subscription
+from pushit.billing.models import Referral, ReferralCode, Subscription
 from pushit.billing.services import (
     code_for,
     join_with_code,
@@ -82,6 +83,40 @@ class TestCode:
             "joined_count": 0,
             "months_earned": 0,
         }
+
+    def test_a_code_someone_has_is_not_given_again(
+        self, lyes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        ReferralCode.objects.create(user=UserFactory(), code="LYES-AAAA")
+        letters = iter("AAAABBBB")
+        monkeypatch.setattr(services.secrets, "choice", lambda _: next(letters))
+
+        assert code_for(lyes) == "LYES-BBBB"
+
+    def test_with_no_free_code_left_it_gives_up(
+        self, lyes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        ReferralCode.objects.create(user=UserFactory(), code="LYES-AAAA")
+        monkeypatch.setattr(services.secrets, "choice", lambda _: "A")
+
+        with pytest.raises(RuntimeError):
+            code_for(lyes)
+
+    def test_a_code_a_parallel_request_just_made_is_kept(
+        self, lyes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """It made the code after this request looked for one."""
+        ReferralCode.objects.create(user=lyes, code="LYES-ZZZZ")
+        real = services._code_of
+        looks = []
+
+        def not_there_at_first(user: User) -> str | None:
+            looks.append(user)
+            return None if len(looks) == 1 else real(user)
+
+        monkeypatch.setattr(services, "_code_of", not_there_at_first)
+
+        assert code_for(lyes) == "LYES-ZZZZ"
 
     @pytest.mark.parametrize(
         ("name", "prefix"),

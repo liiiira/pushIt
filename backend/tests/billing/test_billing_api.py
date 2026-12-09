@@ -132,6 +132,21 @@ class TestPurchases:
         assert list(refused.json()["error"]["fields"]) == ["purchase_token"]
         assert Purchase.objects.count() == 1
 
+    def test_a_token_someone_recorded_meanwhile_is_taken(
+        self, client, user, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Recorded between this request's look and its own record."""
+        assert buy(signed_in(UserFactory()), token="sandbox-race").status_code == 201
+        monkeypatch.setattr(
+            Purchase.objects, "select_for_update", Purchase.objects.none
+        )
+
+        refused = buy(client, token="sandbox-race")
+
+        assert refused.status_code == 400
+        assert refused.json()["error"]["fields"] == {"purchase_token": ["taken"]}
+        assert entitlements_for(user).tier == PlanTier.FREE
+
     def test_the_same_token_again_restores_the_plan(self, client, user) -> None:
         buy(client, token="sandbox-mine")
 
