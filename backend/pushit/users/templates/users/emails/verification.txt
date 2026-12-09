@@ -1,0 +1,4 @@
+{% autoescape off %}Open this link to verify your email:
+{{ link }}
+
+If you did not create a pushIt account, ignore this email.{% endautoescape %}
