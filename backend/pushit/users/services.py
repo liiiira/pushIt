@@ -12,7 +12,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
 )
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from pushit.core.errors import ValidationFailed
+from pushit.core.errors import ValidationFailed, refused
 from pushit.core.time_zones import zone_or_none
 from pushit.users import emails, google
 from pushit.users.models import User
@@ -29,7 +29,7 @@ def register(
     fields: dict[str, list[str]] = {}
     if not name.strip():
         fields["name"] = ["required"]
-    if len(password) < MIN_PASSWORD_LENGTH:
+    if _too_short(password):
         fields["password"] = ["too_short"]
     if zone_or_none(time_zone) is None:
         fields["time_zone"] = ["unknown"]
@@ -73,6 +73,8 @@ def request_password_reset(email: str) -> None:
 
 def set_new_password(user: User, password: str) -> None:
     """Sets the password and signs the user out everywhere."""
+    if _too_short(password):
+        raise refused("password", "too_short")
     user.set_password(password)
     user.save(update_fields=["password"])
     sign_out_everywhere(user)
@@ -168,3 +170,7 @@ def _require_time_zone(name: str) -> None:
     if zone_or_none(name) is None:
         message = "Unknown time zone."
         raise ValidationFailed(message, fields={"time_zone": ["unknown"]})
+
+
+def _too_short(password: str) -> bool:
+    return len(password) < MIN_PASSWORD_LENGTH
