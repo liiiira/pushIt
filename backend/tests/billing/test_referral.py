@@ -28,13 +28,7 @@ TODAY = dt.date(2026, 11, 12)
 CODE = re.compile(r"^[A-Z]{2,4}-[A-HJ-NP-Z2-9]{4}$")
 LINK = re.compile(r"https?://\S+/verify-email/\S+")
 
-pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def _frozen():
-    with time_machine.travel(NOW, tick=False):
-        yield
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 
 @pytest.fixture

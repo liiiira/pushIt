@@ -2,7 +2,6 @@ import datetime as dt
 from typing import Any
 
 import pytest
-import time_machine
 from django.conf import settings
 
 from pushit.accounts.choices import AccountHealth
@@ -25,13 +24,7 @@ NOW = dt.datetime(2026, 11, 12, 14, 48, tzinfo=dt.UTC)
 DUE = NOW + dt.timedelta(days=7, hours=12)
 SOON = NOW + dt.timedelta(days=3)
 
-pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def _frozen():
-    with time_machine.travel(NOW, tick=False):
-        yield
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 
 @pytest.fixture

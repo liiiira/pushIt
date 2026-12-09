@@ -3,7 +3,6 @@ import uuid
 from typing import Any
 
 import pytest
-import time_machine
 from django.conf import settings
 from django.contrib import admin
 from rest_framework.test import APIClient
@@ -19,13 +18,7 @@ from tests.users.factories import UserFactory
 
 NOW = dt.datetime(2026, 12, 3, 9, 0, tzinfo=dt.UTC)
 
-pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def _frozen():
-    with time_machine.travel(NOW, tick=False):
-        yield
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 
 @pytest.fixture

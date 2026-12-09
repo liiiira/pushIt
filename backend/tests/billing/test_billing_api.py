@@ -22,13 +22,7 @@ from tests.users.factories import UserFactory
 NOW = dt.datetime(2026, 11, 12, 14, 48, tzinfo=dt.UTC)
 CASES = Path(__file__).resolve().parents[3] / "docs/api/cases"
 
-pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def _frozen():
-    with time_machine.travel(NOW, tick=False):
-        yield
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 
 @pytest.fixture(autouse=True)

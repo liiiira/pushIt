@@ -16,16 +16,10 @@ from pushit.publishing import stats
 from pushit.publishing.tasks import refresh_all_stats
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 NOW = dt.datetime(2026, 12, 6, 12, 0, tzinfo=dt.UTC)
 SANDBOX_CREDENTIALS = Credentials("access", None, None)
-
-
-@pytest.fixture(autouse=True)
-def _frozen():
-    with time_machine.travel(NOW, tick=False):
-        yield
 
 
 def published(

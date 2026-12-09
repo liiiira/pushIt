@@ -23,13 +23,7 @@ from tests.users.factories import UserFactory
 NOW = dt.datetime(2026, 12, 3, 9, 0, tzinfo=dt.UTC)
 TOMORROW = NOW + dt.timedelta(days=1)
 
-pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def _frozen():
-    with time_machine.travel(NOW, tick=False):
-        yield
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 
 @pytest.fixture
