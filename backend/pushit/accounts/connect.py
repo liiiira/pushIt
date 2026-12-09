@@ -10,7 +10,8 @@ from django.db import transaction
 
 from pushit.accounts import oauth
 from pushit.accounts.models import ConnectedAccount
-from pushit.billing.plans import PlanTier, is_account_limit_reached
+from pushit.billing.choices import PlanTier
+from pushit.billing.plans import is_account_limit_reached
 from pushit.billing.services import entitlements_for
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import LimitReached, NotFound, ValidationFailed

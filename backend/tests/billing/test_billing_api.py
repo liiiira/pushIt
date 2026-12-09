@@ -11,8 +11,9 @@ import time_machine
 from rest_framework.test import APIClient
 
 from pushit.accounts.models import ConnectedAccount
+from pushit.billing.choices import PlanTier
 from pushit.billing.models import Purchase, Subscription
-from pushit.billing.plans import PRODUCTS, PlanTier
+from pushit.billing.plans import PRODUCTS
 from pushit.billing.services import consume_post, entitlements_for
 from pushit.core.choices import AccountMode, Platform
 from tests.contract import assert_shape

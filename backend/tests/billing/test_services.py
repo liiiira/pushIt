@@ -5,8 +5,8 @@ import pytest
 import time_machine
 from django.db import connection
 
+from pushit.billing.choices import PlanTier
 from pushit.billing.models import MonthlyUsage, Subscription
-from pushit.billing.plans import PlanTier
 from pushit.billing.services import consume_post, entitlements_for, release_post
 from pushit.core.errors import LimitReached
 from tests.users.factories import UserFactory

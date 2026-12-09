@@ -6,8 +6,8 @@ import pytest
 from rest_framework.test import APIClient
 
 from pushit.accounts.models import ConnectedAccount
+from pushit.billing.choices import PlanTier
 from pushit.billing.models import Subscription
-from pushit.billing.plans import PlanTier
 from pushit.core.choices import AccountMode, Platform
 from pushit.platforms import registry
 from pushit.platforms.adapter import Credentials
