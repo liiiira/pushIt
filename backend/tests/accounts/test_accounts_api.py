@@ -5,7 +5,6 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import pytest
 from rest_framework.test import APIClient
 
-from pushit.accounts import services
 from pushit.accounts.models import ConnectedAccount
 from pushit.billing.choices import PlanTier
 from pushit.billing.models import Subscription
@@ -210,6 +209,19 @@ class TestConnectAutomatic:
 
         assert back["Location"] == f"{APP}?error=expired"
 
+    def test_the_link_does_not_depend_on_reading_the_attempt_back(
+        self, client, settings: Any
+    ) -> None:
+        """The cache may drop the attempt at once; the link is still made."""
+        settings.CACHES = {
+            "default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}
+        }
+
+        response = connect(client, "youtube")
+
+        assert response.status_code == 200
+        assert query_of(response.json()["authorization_url"])["state"]
+
     def test_an_unknown_consent_state_is_an_invalid_link(self, client) -> None:
         assert client.get("/oauth/sandbox/consent?state=nope").status_code == 400
 
@@ -231,7 +243,7 @@ class TestConnectAutomatic:
                 }
                 return f"https://platform.example/authorize?{urlencode(query)}"
 
-        monkeypatch.setattr(services, "adapter_for", lambda _: RealPlatform())
+        monkeypatch.setitem(registry._REAL, Platform.YOUTUBE, RealPlatform())
 
         url = connect(client, "youtube").json()["authorization_url"]
 

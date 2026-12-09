@@ -32,7 +32,8 @@ def sandbox_consent(request: HttpRequest) -> HttpResponse:
         context = {"platform": Platform(attempt.platform).label, "state": state}
         return render(request, "accounts/sandbox_consent.html", context)
     if request.POST.get("answer") == "approve":
-        return HttpResponseRedirect(services.platform_authorization_url(state))
+        url = services.platform_authorization_url(state, attempt)
+        return HttpResponseRedirect(url)
     denied = urlencode({"error": "access_denied", "state": state})
     return HttpResponseRedirect(f"{attempt.redirect_uri}?{denied}")
 

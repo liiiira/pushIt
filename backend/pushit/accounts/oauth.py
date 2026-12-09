@@ -36,8 +36,9 @@ class Attempt:
         return pkce_challenge(self.code_verifier)
 
 
-def start(*, user_id: str, platform: str) -> str:
-    """Keeps a new attempt and returns its state."""
+def start(*, user_id: str, platform: str) -> tuple[str, Attempt]:
+    """Keeps a new attempt; returns its state and the attempt itself, which
+    the caller uses without reading it back from the cache."""
     state = secrets.token_urlsafe(32)
     attempt = Attempt(
         user_id=user_id,
@@ -48,7 +49,7 @@ def start(*, user_id: str, platform: str) -> str:
     cache.set(
         _key(state), asdict(attempt), timeout=int(ATTEMPT_LIFETIME.total_seconds())
     )
-    return state
+    return state, attempt
 
 
 def peek(state: str) -> Attempt | None:
