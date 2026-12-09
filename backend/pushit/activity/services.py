@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
+from pushit.activity import push
 from pushit.activity.choices import ActivityKind, FeedbackKind
 from pushit.activity.models import (
     ActivityItem,
@@ -78,10 +79,7 @@ def notify(
         "platform_count": platform_count,
     }
     data = {key: str(value) for key, value in fields.items() if value not in (None, "")}
-    # Imported here: tasks imports this module.
-    from pushit.activity.tasks import send_push  # noqa: PLC0415
-
-    send_push.delay(tokens, data)
+    push.send_push.delay(tokens, data)
 
 
 def record_and_notify(
