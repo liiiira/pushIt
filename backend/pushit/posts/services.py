@@ -97,7 +97,7 @@ def reschedule_post(user: User, post_id: uuid.UUID, schedule: Schedule) -> Post:
     for target in targets:
         target.scheduled_at = schedule.time_for(Platform(target.platform))
         target.save(update_fields=["scheduled_at"])
-    post.save(update_fields=["updated_at"])
+    post.touch()
     return get_post(user, post.pk)
 
 

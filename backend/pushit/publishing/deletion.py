@@ -214,7 +214,7 @@ def _resolve(
         target.status = TargetStatus.REMOVED
         target.save(update_fields=["status"])
         if post is not None:
-            post.save(update_fields=["updated_at"])
+            post.touch()
 
 
 def _finish_if_done(job: DeletionJob, post: Post | None) -> None:

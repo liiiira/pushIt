@@ -2,7 +2,8 @@
 
 An automatic target moves scheduled -> uploading -> processing -> published, or
 failed; an assisted one moves scheduled -> awaitingUser and waits for the
-creator. Every move saves the post, so GET posts?updated_since sees it.
+creator. Every move touches the post (Post.touch), so GET posts?updated_since
+sees it.
 
 Locks: the post, then its targets, as rescheduling and cancelling take them,
 so the two never wait on each other in a circle. Nothing is locked while a
@@ -99,7 +100,7 @@ def take_due_targets() -> list[uuid.UUID]:
                     target.attempt_started_at = now
                     target.save(update_fields=["status", "attempt_started_at"])
                     to_publish.append(target.pk)
-            post.save(update_fields=["updated_at"])
+            post.touch()
     return to_publish
 
 
@@ -225,7 +226,7 @@ def retry(user: User, post_id: uuid.UUID, platform: Platform) -> None:
                 "attempt_started_at",
             ]
         )
-        post.save(update_fields=["updated_at"])
+        post.touch()
 
 
 def confirm(user: User, post_id: uuid.UUID, platform: Platform) -> None:
@@ -239,7 +240,7 @@ def confirm(user: User, post_id: uuid.UUID, platform: Platform) -> None:
         target.status = TargetStatus.PUBLISHED
         target.published_at = timezone.now()
         target.save(update_fields=["status", "published_at"])
-        post.save(update_fields=["updated_at"])
+        post.touch()
         _tell(post, ActivityKind.ASSISTED_CONFIRMED, platform=target.platform)
 
 
@@ -253,7 +254,7 @@ def snooze(
         target.status = TargetStatus.SCHEDULED
         target.scheduled_at = timezone.now() + delay
         target.save(update_fields=["status", "scheduled_at"])
-        post.save(update_fields=["updated_at"])
+        post.touch()
 
 
 def stats_due() -> list[uuid.UUID]:
@@ -314,7 +315,7 @@ def refresh_stats(target_id: uuid.UUID) -> None:
         if numbers is None:
             target.status = TargetStatus.REMOVED
             target.save(update_fields=["status"])
-            post.save(update_fields=["updated_at"])
+            post.touch()
             return
         counts = (numbers.views, numbers.likes, numbers.comments)
         changed = target.stats_refreshed_at is None or counts != (
@@ -327,7 +328,7 @@ def refresh_stats(target_id: uuid.UUID) -> None:
         target.save(update_fields=["views", "likes", "comments", "stats_refreshed_at"])
         if changed:
             # Only then does the app need the post again.
-            post.save(update_fields=["updated_at"])
+            post.touch()
 
 
 def late_targets() -> QuerySet[PostTarget]:
@@ -402,7 +403,7 @@ def _finish(
                 target.published_at = now
             target.save(update_fields=["remote_id", "status", "url", "published_at"])
             _announce_if_done(post, now)
-        post.save(update_fields=["updated_at"])
+        post.touch()
 
 
 def _fail(

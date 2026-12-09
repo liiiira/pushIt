@@ -16,7 +16,7 @@ class Post(BaseModel):
     (rules.derive_post_status), never stored.
 
     GET posts sends what changed since updated_at: a service that changes a
-    target saves its post too.
+    target touches its post too.
     """
 
     user = models.ForeignKey(
@@ -44,6 +44,11 @@ class Post(BaseModel):
 
     def __str__(self) -> str:
         return self.caption[:40] or str(self.pk)
+
+    def touch(self) -> None:
+        """Saves only updated_at, so GET posts?updated_since sends the post
+        again after a change to its targets."""
+        self.save(update_fields=["updated_at"])
 
 
 class PostTarget(BaseModel):
