@@ -99,15 +99,19 @@ class _ActivityList extends StatelessWidget {
               }, style: styles.small.copyWith(color: colors.sub)),
             ),
           ),
+          // B3 draws its rows 68 dp apart: a 64 dp row and this gap.
           for (final item in group.items)
-            ActivityRow(
-              item: item,
-              now: now,
-              showsDate: group.day == ActivityDay.earlier,
-              failureReason: state.failureReasonOf(item),
-              onRetry: state.canRetry(item) && !state.isRetrying(item)
-                  ? () => _retry(context, item)
-                  : null,
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+              child: ActivityRow(
+                item: item,
+                now: now,
+                showsDate: group.day == ActivityDay.earlier,
+                failureReason: state.failureReasonOf(item),
+                onRetry: state.canRetry(item) && !state.isRetrying(item)
+                    ? () => _retry(context, item)
+                    : null,
+              ),
             ),
         ],
         Padding(

@@ -67,6 +67,9 @@ abstract final class AppSizes {
   static const double pageDot = 8;
   static const double pageDotActiveWidth = 24;
 
+  /// A round `surface` badge holding a small icon in a row (B3's activity).
+  static const double iconBadge = 40;
+
   /// A round `surface` badge holding an icon (A7: the mail icon).
   static const double iconCircle = 64;
 
