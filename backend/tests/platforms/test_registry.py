@@ -4,6 +4,7 @@ The sandbox stands in for every platform in local runs and tests. Production
 never uses it: a platform without a real adapter is unavailable there.
 """
 
+import datetime as dt
 import os
 import subprocess
 import sys
@@ -11,11 +12,22 @@ from typing import Any
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 from rest_framework.test import APIClient
 
+from pushit.accounts.tasks import keep_sign_ins_fresh
+from pushit.activity.models import ActivityItem, ActivityKind
 from pushit.core.choices import Platform
 from pushit.platforms import registry
+from pushit.platforms.adapter import PlatformError
+from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.sandbox import SandboxAdapter
+from pushit.posts.choices import TargetStatus
+from pushit.publishing import deletion, services
+from pushit.publishing.choices import DeletionOutcome, EditOutcome
+from pushit.publishing.editing import edit_everywhere
+from pushit.publishing.models import DeletionStep
+from tests.posts.factories import AccountFactory, TargetFactory
 from tests.users.factories import UserFactory
 
 
@@ -61,6 +73,23 @@ def test_connecting_an_unavailable_platform_is_refused_before_any_plan_rule() ->
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("no_sandbox")
+def test_reconnecting_an_unavailable_platform_is_refused() -> None:
+    account = AccountFactory()
+    client = APIClient()
+    client.force_authenticate(account.user)
+
+    response = client.post(f"/api/v1/accounts/{account.pk}/reconnect")
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert (error["code"], error["fields"]) == (
+        "validation",
+        {"platform": ["unavailable"]},
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("no_sandbox")
 def test_the_sandbox_consent_page_is_gone_without_the_sandbox() -> None:
     response = Client().get("/oauth/sandbox/consent", {"state": "anything"})
 
@@ -83,3 +112,111 @@ def test_production_refuses_the_platform_sandbox() -> None:
     )
 
     assert "PLATFORMS_SANDBOX must be off in production" in result.stderr
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("no_sandbox")
+class TestDataOnAnUnavailablePlatform:
+    """Accounts and targets made while a platform had an adapter (a copied
+    database, a real adapter withdrawn): its calls fail like the platform's
+    own errors, as `unknown`, and never crash the caller."""
+
+    def test_asking_for_its_adapter_is_a_platform_error(self) -> None:
+        with pytest.raises(PlatformError) as raised:
+            registry.adapter_for(Platform.YOUTUBE)
+
+        assert raised.value.reason == TargetFailureReason.UNKNOWN
+
+    def test_renewal_goes_on_past_it_and_still_reminds(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setitem(
+            registry._REAL, Platform.INSTAGRAM, SandboxAdapter(Platform.INSTAGRAM)
+        )
+        ending = timezone.now() + dt.timedelta(days=3)
+        stranded = AccountFactory(refresh_token="1//r", sign_in_expires_at=ending)
+        renewable = AccountFactory(
+            platform=Platform.INSTAGRAM, refresh_token="1//r", sign_in_expires_at=ending
+        )
+
+        keep_sign_ins_fresh()
+
+        renewable.refresh_from_db()
+        stranded.refresh_from_db()
+        assert renewable.sign_in_expires_at > ending
+        # An outage, not a refusal: the sign-in is kept for a later run.
+        assert stranded.refresh_token == "1//r"
+        assert ActivityItem.objects.filter(
+            user=stranded.user, kind=ActivityKind.RECONNECT_NEEDED
+        ).exists()
+
+    def test_a_due_target_fails(self) -> None:
+        target = TargetFactory()
+
+        for target_id in services.take_due_targets():
+            services.publish(target_id)
+
+        target.refresh_from_db()
+        assert (target.status, target.failure_reason) == (
+            TargetStatus.FAILED,
+            TargetFailureReason.UNKNOWN,
+        )
+
+    def test_statistics_wait_for_the_next_run(self) -> None:
+        target = TargetFactory(status=TargetStatus.PUBLISHED, remote_id="v1")
+
+        services.refresh_stats(target.pk)
+
+        target.refresh_from_db()
+        assert (target.status, target.stats_refreshed_at) == (
+            TargetStatus.PUBLISHED,
+            None,
+        )
+
+    def test_a_processing_target_fails(self) -> None:
+        target = TargetFactory(status=TargetStatus.PROCESSING, remote_id="v1")
+
+        services.refresh_status(target.pk)
+
+        target.refresh_from_db()
+        assert (target.status, target.failure_reason) == (
+            TargetStatus.FAILED,
+            TargetFailureReason.UNKNOWN,
+        )
+
+    def test_a_deletion_step_fails(self, django_capture_on_commit_callbacks) -> None:
+        target = TargetFactory(status=TargetStatus.PUBLISHED, remote_id="v1")
+        queued: list = []
+        with django_capture_on_commit_callbacks(execute=True):
+            deletion.start_deletion(
+                target.post.user, target.post_id, queue=queued.append
+            )
+
+        deletion.delete_step(queued[0])
+
+        assert DeletionStep.objects.get(pk=queued[0]).outcome == (
+            DeletionOutcome.FAILED
+        )
+
+    def test_an_edit_fails_there(self) -> None:
+        target = TargetFactory(status=TargetStatus.PUBLISHED, remote_id="v1")
+
+        results = edit_everywhere(
+            target.post.user, target.post_id, title="New title", caption=None
+        )
+
+        assert [(r.platform, r.outcome) for r in results] == [
+            (Platform.YOUTUBE, EditOutcome.FAILED)
+        ]
+
+    def test_disconnecting_never_fails_on_the_revocation(
+        self, django_capture_on_commit_callbacks
+    ) -> None:
+        account = AccountFactory()
+        client = APIClient()
+        client.force_authenticate(account.user)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = client.delete(f"/api/v1/accounts/{account.pk}")
+
+        assert response.status_code == 204

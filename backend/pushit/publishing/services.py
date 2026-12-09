@@ -144,8 +144,8 @@ def publish(target_id: uuid.UUID) -> Retry | None:
     if credentials is None:
         _finish(target_id, failure=TargetFailureReason.SIGN_IN_EXPIRED)
         return None
-    adapter = adapter_for(Platform(target.platform))
     try:
+        adapter = adapter_for(Platform(target.platform))
         remote = (
             adapter.exists(credentials, request.reference) if asked_before else None
         )
@@ -292,8 +292,8 @@ def refresh_stats(target_id: uuid.UUID) -> None:
     credentials = credentials_of(target)
     if credentials is None:
         return
-    adapter = adapter_for(Platform(target.platform))
     try:
+        adapter = adapter_for(Platform(target.platform))
         remote = adapter.status(credentials, target.remote_id)
         numbers = (
             None

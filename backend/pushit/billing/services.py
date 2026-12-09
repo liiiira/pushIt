@@ -194,7 +194,7 @@ def credit_referral(invitee: User) -> None:
         if referral is None:
             return
         referral.credited_at = timezone.now()
-        referral.save(update_fields=["credited_at", "updated_at"])
+        referral.save(update_fields=["credited_at"])
         _add_credit(invitee)
         if referral.inviter is not None:
             _add_credit(referral.inviter)
@@ -230,7 +230,7 @@ def consume_post(user: User) -> None:
             message = "The plan's videos for this month are used up."
             raise LimitReached(message)
         usage.posts += 1
-        usage.save(update_fields=["posts", "updated_at"])
+        usage.save(update_fields=["posts"])
 
 
 def release_post(user: User) -> None:
@@ -239,7 +239,7 @@ def release_post(user: User) -> None:
         usage = _locked_usage(user)
         if usage.posts:
             usage.posts -= 1
-            usage.save(update_fields=["posts", "updated_at"])
+            usage.save(update_fields=["posts"])
 
 
 def month_of(user: User, now: dt.datetime | None = None) -> dt.date:
@@ -255,7 +255,7 @@ def _add_credit(user: User) -> None:
     today = _today_of(user)
     start = max(today, subscription.credit_ends_on or today)
     subscription.credit_ends_on = start + REFERRAL_CREDIT
-    subscription.save(update_fields=["credit_ends_on", "updated_at"])
+    subscription.save(update_fields=["credit_ends_on"])
 
 
 def _code_of(user: User) -> str | None:

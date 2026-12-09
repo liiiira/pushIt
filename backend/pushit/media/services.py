@@ -113,7 +113,7 @@ def complete_upload(user: User, upload_id: uuid.UUID) -> VideoAsset:
         height=found.height,
         storage_key=upload.storage_key,
     )
-    upload.save(update_fields=["video", "updated_at"])
+    upload.save(update_fields=["video"])
     return upload.video
 
 

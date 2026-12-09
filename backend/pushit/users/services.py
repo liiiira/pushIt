@@ -57,7 +57,7 @@ def mark_email_verified(user: User) -> None:
         return
     with transaction.atomic():
         user.is_email_verified = True
-        user.save(update_fields=["is_email_verified", "updated_at"])
+        user.save(update_fields=["is_email_verified"])
         email_verified.send(sender=User, user=user)
 
 
@@ -74,7 +74,7 @@ def request_password_reset(email: str) -> None:
 def set_new_password(user: User, password: str) -> None:
     """Sets the password and signs the user out everywhere."""
     user.set_password(password)
-    user.save(update_fields=["password", "updated_at"])
+    user.save(update_fields=["password"])
     sign_out_everywhere(user)
 
 
@@ -124,7 +124,7 @@ def continue_with_google(
         with transaction.atomic():
             user.is_email_verified = True
             user.set_unusable_password()
-            user.save(update_fields=["is_email_verified", "password", "updated_at"])
+            user.save(update_fields=["is_email_verified", "password"])
             email_verified.send(sender=User, user=user)
         sign_out_everywhere(user)
     return user
@@ -154,7 +154,7 @@ def update_me(user: User, *, time_zone: str | None = None) -> User:
             message = "Unknown time zone."
             raise ValidationFailed(message, fields={"time_zone": ["unknown"]})
         user.time_zone = time_zone
-        user.save(update_fields=["time_zone", "updated_at"])
+        user.save(update_fields=["time_zone"])
     return user
 
 

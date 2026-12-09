@@ -69,7 +69,7 @@ def api_exception_handler(exc: Exception, context: dict) -> Response:
 
     response = drf_exception_handler(exc, context)
     if response is None:
-        logger.exception("Unhandled error in %s", context.get("view"))
+        logger.error("Unhandled error in %s", context.get("view"), exc_info=exc)
         return Response(error_body("server_error", "Server error."), status=500)
 
     code = _CODE_BY_STATUS.get(response.status_code, "error")

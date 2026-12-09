@@ -1,5 +1,9 @@
+import logging
+
 import pytest
 from rest_framework.test import APIClient
+
+from pushit.core.errors import api_exception_handler
 
 pytestmark = pytest.mark.urls("tests.core.error_urls")
 
@@ -63,3 +67,16 @@ def test_unexpected_errors_become_a_500_envelope(api_client: APIClient) -> None:
     assert response.status_code == 500
     assert error_of(response)["code"] == "server_error"
     assert "boom" not in response.content.decode()
+
+
+def test_an_unexpected_error_is_logged_with_its_own_traceback(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    error = RuntimeError("boom")
+
+    # Called outside any `except`: the log must not rely on the one DRF is in.
+    api_exception_handler(error, {"view": "CrashView"})
+
+    (logged,) = [r for r in caplog.records if r.levelno == logging.ERROR]
+    assert logged.exc_info is not None
+    assert logged.exc_info[1] is error

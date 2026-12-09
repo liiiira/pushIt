@@ -197,8 +197,9 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - deterministic outcomes that reproduce the fakes' behaviour
   - failure injection through the environment
 - Only where `PLATFORMS_SANDBOX` is on: dev and tests turn it on, it is off unless set, and production refuses to start with it.
-  - Without it, a platform with no real adapter is unavailable: `connect` refuses it (`docs/API.md` §4.2) and the consent page answers 404.
+  - Without it, a platform with no real adapter is unavailable: `connect` and `reconnect` refuse it (`docs/API.md` §4.2) and the consent page answers 404.
   - So production offers no platform until its real adapter ships.
+  - Accounts and targets made while it had an adapter (a copied database, a withdrawn adapter) fail as `unknown`, like any platform error: renewal tries again at the next run, a target, deletion step or edit fails, and a revocation is only logged.
 - Real adapters follow in Phase 3; each one replaces the sandbox for its platform everywhere (`pushit/platforms/registry.py`).
 
 ## 6. Running locally
