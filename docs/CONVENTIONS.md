@@ -210,6 +210,12 @@ Architecture and layout: `docs/BACKEND.md`. Wire contract: `docs/API.md`. The ru
 
 **Testing**
 - `pytest` with `pytest-django` and `factory_boy`. Test files mirror `pushit/` under `tests/` and start with `test_`.
+- **Shared fixtures** live in `tests/conftest.py`:
+  - `user`
+  - `client`: an API client signed in as `user`. It replaces pytest-django's; pages a browser opens use Django's `Client`.
+  - `api_client`: anonymous.
+  - `frozen`: time stands still at the module's `NOW`; ask for it with `usefixtures`.
+- **Shared helpers:** `tests.clients.signed_in(user)` for any other user, and `tests.production.start_production(...)` to start the production settings.
 - Unit tests freeze time with `time-machine`, at 2026-11-12 15:48, the app's test instant.
 - Tests run against PostgreSQL, Redis and the S3 stand-in (moto) from `compose.yaml`, never SQLite.
 - Every endpoint test asserts the response against its file in `docs/api/examples/`. Every rule shared with the app runs the cases in `docs/api/cases/`.
