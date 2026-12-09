@@ -5,13 +5,18 @@ Videos never pass through the API: the app uploads with presigned URLs
 Uploads must send the video's Content-Type: moto drops a form-urlencoded body.
 """
 
+import functools
+
 import boto3
 from botocore.client import BaseClient, Config
 from botocore.exceptions import ClientError
 from django.conf import settings
 
 
+@functools.cache
 def storage_client() -> BaseClient:
+    """One per process, built on first use: boto3's clients are thread-safe,
+    and building one reads its whole service model again."""
     return boto3.client(
         "s3",
         endpoint_url=settings.S3_ENDPOINT_URL or None,
