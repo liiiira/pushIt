@@ -92,7 +92,7 @@ def _ask(target: PostTarget, *, title: str | None, caption: str | None) -> EditO
 
 
 def _write(
-    post: Post, *, title: str | None, caption: str | None, targets: list
+    post: Post, *, title: str | None, caption: str | None, targets: list[PostTarget]
 ) -> None:
     """As the app's fake does: the shared caption, and the YouTube copy's title
     and text. Titles are YouTube's: a post not on YouTube keeps none. Other
