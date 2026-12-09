@@ -10,10 +10,8 @@ by commas, for example ``youtube:publish:network``. The calls are the adapter's
 methods, plus ``publish_answer``: the post is made, then the answer is lost.
 """
 
-import base64
 import datetime as dt
 import functools
-import hashlib
 import json
 import os
 import uuid
@@ -36,6 +34,7 @@ from pushit.platforms.adapter import (
 )
 from pushit.platforms.capabilities import PlatformCapability, capability_of
 from pushit.platforms.choices import DeleteMethod, EditableField, TargetFailureReason
+from pushit.platforms.pkce import pkce_challenge
 
 FAILURES_VARIABLE = "PUSHIT_SANDBOX_FAILURES"
 
@@ -67,9 +66,7 @@ class SandboxAdapter:
         code_verifier: str,
     ) -> Connection:
         self._fail_if_asked("exchange_code")
-        digest = hashlib.sha256(code_verifier.encode()).digest()
-        challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
-        if code != f"{_CODE_PREFIX}{challenge}":
+        if code != f"{_CODE_PREFIX}{pkce_challenge(code_verifier)}":
             raise PlatformError(TargetFailureReason.REJECTED_BY_PLATFORM)
         return Connection(
             handle=f"@sandbox_{self._platform.value}",

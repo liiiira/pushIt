@@ -15,7 +15,7 @@ from django.utils import timezone
 from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.services import EXPIRING_SOON_WITHIN, credentials_for
 from pushit.activity.models import ActivityKind
-from pushit.activity.services import notify, record
+from pushit.activity.services import record_and_notify
 from pushit.core.choices import AccountMode, Platform
 from pushit.platforms.adapter import Credentials, PlatformError
 from pushit.platforms.choices import TargetFailureReason
@@ -80,18 +80,11 @@ def remind_to_reconnect() -> None:
             )
             if account is None or account.reminded_expiry == account.sign_in_expires_at:
                 continue
-            record(
+            record_and_notify(
                 account.user, ActivityKind.RECONNECT_NEEDED, platform=account.platform
             )
             account.reminded_expiry = account.sign_in_expires_at
             account.save(update_fields=["reminded_expiry"])
-            transaction.on_commit(
-                lambda account=account: notify(
-                    account.user,
-                    ActivityKind.RECONNECT_NEEDED,
-                    platform=account.platform,
-                )
-            )
 
 
 def _renew_if_due(account: ConnectedAccount) -> None:

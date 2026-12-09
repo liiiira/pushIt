@@ -10,14 +10,14 @@ nothing. It keeps the code under a new one-time result, which only the device
 that approved ever sees, and the signed-in app finishes the connection with it.
 """
 
-import base64
 import datetime as dt
-import hashlib
 import secrets
 from dataclasses import asdict, dataclass
 
 from django.conf import settings
 from django.core.cache import cache
+
+from pushit.platforms.pkce import pkce_challenge
 
 ATTEMPT_LIFETIME = dt.timedelta(minutes=10)
 RESULT_LIFETIME = dt.timedelta(minutes=5)
@@ -33,8 +33,7 @@ class Attempt:
     @property
     def code_challenge(self) -> str:
         """PKCE S256 of the verifier."""
-        digest = hashlib.sha256(self.code_verifier.encode()).digest()
-        return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+        return pkce_challenge(self.code_verifier)
 
 
 def start(*, user_id: str, platform: str) -> str:

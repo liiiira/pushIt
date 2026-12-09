@@ -4,7 +4,7 @@ import datetime as dt
 import secrets
 import unicodedata
 from dataclasses import dataclass
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -27,6 +27,7 @@ from pushit.billing.plans import (
 )
 from pushit.billing.play import verify_purchase
 from pushit.core.errors import LimitReached, ValidationFailed
+from pushit.core.time_zones import zone_or_none
 from pushit.users.models import User
 
 # A paid plan still counts this long after its renewal date, while a late
@@ -286,7 +287,4 @@ def _locked_usage(user: User) -> MonthlyUsage:
 
 
 def _zone_of(user: User) -> ZoneInfo:
-    try:
-        return ZoneInfo(user.time_zone)
-    except (ZoneInfoNotFoundError, ValueError):
-        return ZoneInfo("UTC")
+    return zone_or_none(user.time_zone) or ZoneInfo("UTC")

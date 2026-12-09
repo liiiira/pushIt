@@ -1,7 +1,6 @@
 """Sign-up, sign-in and the account itself (spec F1)."""
 
 import datetime as dt
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.cache import cache
 from django.db import transaction
@@ -14,6 +13,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from pushit.core.errors import ValidationFailed
+from pushit.core.time_zones import zone_or_none
 from pushit.users import emails, google
 from pushit.users.models import User
 from pushit.users.signals import email_verified, signed_out, user_joined
@@ -31,7 +31,7 @@ def register(
         fields["name"] = ["required"]
     if len(password) < MIN_PASSWORD_LENGTH:
         fields["password"] = ["too_short"]
-    if not is_time_zone(time_zone):
+    if zone_or_none(time_zone) is None:
         fields["time_zone"] = ["unknown"]
     if User.objects.filter(email__iexact=email).exists():
         fields["email"] = ["taken"]
@@ -63,7 +63,7 @@ def mark_email_verified(user: User) -> None:
 
 def request_password_reset(email: str) -> None:
     """Emails a reset link if the address has an account; says nothing either way."""
-    user = User.objects.filter(email__iexact=email, is_active=True).first()
+    user = _active_user_with(email)
     if user is None:
         return
     cooldown = int(RESET_EMAIL_COOLDOWN.total_seconds())
@@ -85,7 +85,7 @@ def sign_out_everywhere(user: User) -> None:
 
 
 def authenticate(*, email: str, password: str) -> User:
-    user = User.objects.filter(email__iexact=email, is_active=True).first()
+    user = _active_user_with(email)
     if user is None or not user.check_password(password):
         message = "That email and password do not match."
         raise ValidationFailed(message, fields={"password": ["mismatch"]})
@@ -103,9 +103,7 @@ def continue_with_google(
     identity = google.verify(id_token)
     user = User.objects.filter(email__iexact=identity.email).first()
     if user is None:
-        if not is_time_zone(time_zone):
-            message = "Unknown time zone."
-            raise ValidationFailed(message, fields={"time_zone": ["unknown"]})
+        _require_time_zone(time_zone)
         with transaction.atomic():
             user = User.objects.create_user(
                 email=identity.email,
@@ -150,9 +148,7 @@ def sign_out(refresh: str, fcm_token: str = "") -> None:
 
 def update_me(user: User, *, time_zone: str | None = None) -> User:
     if time_zone is not None:
-        if not is_time_zone(time_zone):
-            message = "Unknown time zone."
-            raise ValidationFailed(message, fields={"time_zone": ["unknown"]})
+        _require_time_zone(time_zone)
         user.time_zone = time_zone
         user.save(update_fields=["time_zone"])
     return user
@@ -163,9 +159,12 @@ def delete_account(user: User) -> None:
     user.delete()
 
 
-def is_time_zone(name: str) -> bool:
-    try:
-        ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError):
-        return False
-    return True
+def _active_user_with(email: str) -> User | None:
+    """Emails are unique whatever their case (User.email)."""
+    return User.objects.filter(email__iexact=email, is_active=True).first()
+
+
+def _require_time_zone(name: str) -> None:
+    if zone_or_none(name) is None:
+        message = "Unknown time zone."
+        raise ValidationFailed(message, fields={"time_zone": ["unknown"]})

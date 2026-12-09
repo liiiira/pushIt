@@ -5,15 +5,14 @@ from typing import Any
 
 from rest_framework import serializers
 
-from pushit.core.choices import Platform
+from pushit.core.choices import Platform, in_platform_order
+from pushit.core.serializers import NullWhenBlank
 from pushit.media.serializers import VideoAssetSerializer
 from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import Schedule
 from pushit.posts.services import Draft
-
-_PLATFORM_ORDER = {platform: index for index, platform in enumerate(Platform.values)}
 
 
 class CopySerializer(serializers.Serializer):
@@ -98,8 +97,10 @@ class PostStatsSerializer(serializers.ModelSerializer):
         fields = ("views", "likes", "comments", "refreshed_at")
 
 
-class PostTargetSerializer(serializers.ModelSerializer):
+class PostTargetSerializer(NullWhenBlank, serializers.ModelSerializer):
     """What a target does not have is null, as the app's fields are."""
+
+    null_when_blank = ("url", "failure_reason")
 
     platform = serializers.ChoiceField(choices=Platform.choices)
     account_id = serializers.UUIDField(allow_null=True)
@@ -124,8 +125,6 @@ class PostTargetSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance: PostTarget) -> dict[str, Any]:
         data = super().to_representation(instance)
-        for key in ("url", "failure_reason"):
-            data[key] = data[key] or None
         if instance.stats_refreshed_at is None:
             data["stats"] = None
         return data
@@ -156,7 +155,9 @@ class PostSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance: Post) -> dict[str, Any]:
         data = super().to_representation(instance)
-        data["targets"].sort(key=lambda target: _PLATFORM_ORDER[target["platform"]])
+        data["targets"] = in_platform_order(
+            data["targets"], key=lambda target: target["platform"]
+        )
         return data
 
 

@@ -15,6 +15,7 @@ from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.publishing import deletion
+from pushit.publishing.calls import MAX_ATTEMPTS
 from pushit.publishing.models import DeletionStep
 from pushit.publishing.tasks import forget_finished_deletions
 from tests.contract import assert_shape
@@ -252,7 +253,7 @@ class TestFailures:
         start(post, workers)
 
         step = DeletionStep.objects.get()
-        assert (step.outcome, step.attempts) == ("failed", deletion.MAX_ATTEMPTS)
+        assert (step.outcome, step.attempts) == ("failed", MAX_ATTEMPTS)
 
     def test_an_expired_account_fails_the_step(self, workers) -> None:
         post = PostFactory()

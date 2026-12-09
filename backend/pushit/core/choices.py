@@ -1,5 +1,7 @@
 """Choices shared across apps. Values are the app's Dart enum names (API.md §1)."""
 
+from collections.abc import Callable, Iterable
+
 from django.db import models
 
 
@@ -14,6 +16,18 @@ class Platform(models.TextChoices):
     LINKEDIN = "linkedin", "LinkedIn"
     BLUESKY = "bluesky", "Bluesky"
     X = "x", "X"
+
+
+def in_platform_order[T](
+    items: Iterable[T], key: Callable[[T], str] | None = None
+) -> list[T]:
+    """Sorted as Platform lists them, the app's order; key gives each item's
+    platform (the item itself by default)."""
+    platform_of = key or str
+    return sorted(items, key=lambda item: _PLATFORM_INDEX[platform_of(item)])
+
+
+_PLATFORM_INDEX = {platform: index for index, platform in enumerate(Platform.values)}
 
 
 class AccountMode(models.TextChoices):

@@ -15,7 +15,7 @@ from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.sandbox import SandboxAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget
-from pushit.publishing.services import MAX_ATTEMPTS
+from pushit.publishing.calls import MAX_ATTEMPTS
 from pushit.publishing.tasks import tick
 from tests.activity.recording_sender import RecordingSender
 from tests.contract import assert_shape
@@ -230,7 +230,10 @@ class TestConfirm:
     def test_any_other_target_is_refused(self, status: TargetStatus) -> None:
         target = TargetFactory(status=status)
 
-        assert code_of(act(target, "confirm")) == (400, "validation")
+        response = act(target, "confirm")
+
+        assert code_of(response) == (400, "validation")
+        assert response.json()["error"]["fields"] == {"status": ["notWaiting"]}
         assert not ActivityItem.objects.exists()
 
 
@@ -261,6 +264,7 @@ class TestSnooze:
         response = act(target, "snooze", {"delay_ms": 60_000})
 
         assert code_of(response) == (400, "validation")
+        assert response.json()["error"]["fields"] == {"status": ["notWaiting"]}
 
 
 @pytest.mark.parametrize("action", ["retry", "confirm", "snooze"])

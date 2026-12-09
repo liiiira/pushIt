@@ -4,6 +4,7 @@ import datetime as dt
 import logging
 import uuid
 
+from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
@@ -81,6 +82,28 @@ def notify(
     from pushit.activity.tasks import send_push  # noqa: PLC0415
 
     send_push.delay(tokens, data)
+
+
+def record_and_notify(
+    user: User,
+    kind: ActivityKind,
+    *,
+    post_id: uuid.UUID | None = None,
+    post_title: str = "",
+    platform: str = "",
+    platform_count: int | None = None,
+) -> ActivityItem:
+    """The activity item now, and its push once the transaction commits, so a
+    change rolled back is never announced."""
+    fields = {
+        "post_id": post_id,
+        "post_title": post_title,
+        "platform": platform,
+        "platform_count": platform_count,
+    }
+    item = record(user, kind, **fields)
+    transaction.on_commit(lambda: notify(user, kind, **fields))
+    return item
 
 
 def register_device(user: User, fcm_token: str) -> None:

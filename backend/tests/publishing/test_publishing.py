@@ -19,7 +19,7 @@ from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget
 from pushit.publishing import services
-from pushit.publishing.services import MAX_ATTEMPTS
+from pushit.publishing.calls import MAX_ATTEMPTS
 from pushit.publishing.tasks import publish_target, tick
 from tests.activity.recording_sender import RecordingSender
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory

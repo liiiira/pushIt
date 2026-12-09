@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 
 from pushit.activity.models import ActivityKind, Device, NotificationPreferences
 from pushit.activity.push import LogSender
-from pushit.activity.services import notify
+from pushit.activity.services import notify, record_and_notify
 from pushit.core.choices import Platform
 from tests.activity.recording_sender import RecordingSender
 from tests.users.factories import UserFactory
@@ -180,3 +180,26 @@ def test_the_dev_sender_logs_the_push_but_not_the_token(caplog) -> None:
 
     assert "published" in caplog.text
     assert TOKEN not in caplog.text
+
+
+class TestRecordAndNotify:
+    def test_records_now_and_pushes_once_committed(
+        self, user, sent, django_capture_on_commit_callbacks
+    ) -> None:
+        register(user)
+
+        with django_capture_on_commit_callbacks() as on_commit:
+            item = record_and_notify(
+                user, ActivityKind.FAILED, post_title="Morning", platform="tiktok"
+            )
+            assert sent == []
+        for callback in on_commit:
+            callback()
+
+        assert (item.kind, item.post_title, item.platform) == (
+            ActivityKind.FAILED,
+            "Morning",
+            "tiktok",
+        )
+        data = {"kind": "failed", "post_title": "Morning", "platform": "tiktok"}
+        assert sent == [(TOKEN, data)]

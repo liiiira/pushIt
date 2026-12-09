@@ -19,7 +19,7 @@ from django.utils import timezone
 from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.services import AccountHealth, health_of
 from pushit.activity.models import ActivityItem, ActivityKind
-from pushit.activity.services import notify, record
+from pushit.activity.services import record_and_notify
 from pushit.core.alerts import alert_operators
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import NotFound, refused
@@ -37,14 +37,17 @@ from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.rules import caption_for, copy_for, title_of
 from pushit.publishing import deletion
-from pushit.publishing.calls import Retry, credentials_of
+from pushit.publishing.calls import (
+    MAX_ATTEMPTS,
+    Retry,
+    credentials_of,
+    retry_on_network,
+)
 from pushit.users.models import User
 
-# Publish calls per target. A network error past the last fails the target;
-# an upload taken up again past the last only asks the platform for the post.
-MAX_ATTEMPTS = 3
 # An upload whose worker has said nothing for this long is taken up again
-# (asking the platform first). Long enough for a slow upload to finish.
+# (asking the platform first; past calls.MAX_ATTEMPTS, only asking). Long
+# enough for a slow upload to finish.
 STUCK_AFTER = dt.timedelta(minutes=30)
 # Posts the tick takes at once; the rest wait a minute.
 BATCH = 100
@@ -156,8 +159,8 @@ def publish(target_id: uuid.UUID) -> Retry | None:
         if remote is None:
             remote = adapter.publish(credentials, request)
     except PlatformError as error:
-        if error.reason == TargetFailureReason.NETWORK and attempts < MAX_ATTEMPTS:
-            return Retry(after=dt.timedelta(minutes=attempts))
+        if retry := retry_on_network(error, attempts):
+            return retry
         _finish(target_id, failure=TargetFailureReason(error.reason))
         return None
     _finish(target_id, remote=remote)
@@ -231,8 +234,7 @@ def confirm(user: User, post_id: uuid.UUID, platform: str) -> None:
         post, target = _owned_target(user, post_id, platform)
         if deletion.confirm_step(post, target):
             return
-        if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
-            raise refused("status", "notWaiting")
+        _require_waiting(target)
         target.status = TargetStatus.PUBLISHED
         target.published_at = timezone.now()
         target.save(update_fields=["status", "published_at"])
@@ -244,8 +246,7 @@ def snooze(user: User, post_id: uuid.UUID, platform: str, delay: dt.timedelta) -
     """Asks again later: the target is scheduled `delay` from now."""
     with transaction.atomic():
         post, target = _owned_target(user, post_id, platform)
-        if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
-            raise refused("status", "notWaiting")
+        _require_waiting(target)
         target.status = TargetStatus.SCHEDULED
         target.scheduled_at = timezone.now() + delay
         target.save(update_fields=["status", "scheduled_at"])
@@ -446,15 +447,14 @@ def _tell(
     platform: str = "",
     platform_count: int | None = None,
 ) -> None:
-    """The activity item now; the push once the change is committed."""
-    fields = {
-        "post_id": post.pk,
-        "post_title": title_of(post.caption, post.copies),
-        "platform": platform,
-        "platform_count": platform_count,
-    }
-    record(post.user, kind, **fields)
-    transaction.on_commit(lambda: notify(post.user, kind, **fields))
+    record_and_notify(
+        post.user,
+        kind,
+        post_id=post.pk,
+        post_title=title_of(post.caption, post.copies),
+        platform=platform,
+        platform_count=platform_count,
+    )
 
 
 def _owned_target(
@@ -477,6 +477,12 @@ def _owned_target(
         message = "No such post on this platform."
         raise NotFound(message)
     return post, target
+
+
+def _require_waiting(target: PostTarget) -> None:
+    """Confirm and snooze: the creator's turn, or not yet started."""
+    if target.status not in (TargetStatus.AWAITING_USER, TargetStatus.SCHEDULED):
+        raise refused("status", "notWaiting")
 
 
 def _locked(target_id: uuid.UUID) -> tuple[Post, PostTarget] | None:
