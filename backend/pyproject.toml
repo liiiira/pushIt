@@ -15,6 +15,7 @@ dependencies = [
     "google-auth[requests]>=2",
     "gunicorn>=27.0.1",
     "psycopg[binary]>=3.3.9",
+    "redis>=8.2.0",
 ]
 
 [dependency-groups]
