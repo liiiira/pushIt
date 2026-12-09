@@ -7,14 +7,15 @@ from django.conf import settings
 from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.renewal import RENEW_AHEAD, fresh_credentials_for
-from pushit.accounts.services import health_of
+from pushit.accounts.services import credentials_for, health_of
 from pushit.accounts.tasks import keep_sign_ins_fresh
 from pushit.activity.choices import ActivityKind
 from pushit.activity.models import ActivityItem
 from pushit.activity.services import register_device
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import ValidationFailed
-from pushit.platforms.adapter import Credentials
+from pushit.platforms.adapter import Credentials, PlatformError, PublishRequest
+from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.sandbox import SandboxAdapter
 from tests.activity.recording_sender import RecordingSender
 from tests.users.factories import UserFactory
@@ -23,6 +24,10 @@ NOW = dt.datetime(2026, 11, 12, 14, 48, tzinfo=dt.UTC)
 # Due for renewal, but the app does not show it expiring yet (7 days).
 DUE = NOW + dt.timedelta(days=7, hours=12)
 SOON = NOW + dt.timedelta(days=3)
+
+PUBLISHING = PublishRequest(
+    reference="r1", video_url="https://storage.example.com/v.mp4", caption="Hi"
+)
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
@@ -79,6 +84,21 @@ class TestRenewal:
         assert due.access_token.startswith("sandbox-access-")
         assert due.sign_in_expires_at > NOW + RENEW_AHEAD
         assert not ActivityItem.objects.exists()
+
+    def test_the_renewed_account_publishes_and_the_old_sign_in_does_not(
+        self,
+    ) -> None:
+        due = account(sign_in_expires_at=DUE)
+        before = credentials_for(due)
+        youtube = SandboxAdapter(Platform.YOUTUBE)
+
+        run()
+
+        due.refresh_from_db()
+        assert youtube.publish(credentials_for(due), PUBLISHING).post_id
+        with pytest.raises(PlatformError) as refused:
+            youtube.publish(before, PUBLISHING)
+        assert refused.value.reason == TargetFailureReason.SIGN_IN_EXPIRED
 
     def test_leaves_alone_what_is_not_due_or_cannot_be_renewed(self, renewals) -> None:
         later = NOW + dt.timedelta(days=30)
