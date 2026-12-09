@@ -253,7 +253,9 @@ class _EntryRow extends StatelessWidget {
   final CalendarEntry entry;
 
   static const double _timeWidth = 52;
-  static const double _thumbnailWidth = 28;
+
+  /// 36 × 64, as E1 draws it.
+  static const double _thumbnailWidth = 36;
 
   @override
   Widget build(BuildContext context) {
