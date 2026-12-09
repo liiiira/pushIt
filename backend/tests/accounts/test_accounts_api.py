@@ -12,22 +12,11 @@ from pushit.core.choices import AccountMode, Platform
 from pushit.platforms import registry
 from pushit.platforms.adapter import Credentials
 from pushit.platforms.sandbox import SandboxAdapter
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.users.factories import UserFactory
 
 APP = "pushit://oauth"
-
-
-@pytest.fixture
-def user():
-    return UserFactory()
-
-
-@pytest.fixture
-def client(user) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 @pytest.fixture(autouse=True)
@@ -176,8 +165,7 @@ class TestConnectAutomatic:
         the device that approved, and that app is signed in as someone else."""
         url = connect(client, "youtube").json()["authorization_url"]
         back = approve(APIClient(), url)
-        victim = APIClient()
-        victim.force_authenticate(UserFactory())
+        victim = signed_in(UserFactory())
 
         refused = finish(victim, back)
 

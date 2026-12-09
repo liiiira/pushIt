@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 import time_machine
-from rest_framework.test import APIClient
 
 from pushit.activity.choices import ActivityKind
 from pushit.activity.models import ActivityItem
@@ -19,6 +18,7 @@ from pushit.posts.models import PostTarget
 from pushit.publishing.calls import MAX_ATTEMPTS
 from pushit.publishing.tasks import tick
 from tests.activity.recording_sender import RecordingSender
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 from tests.users.factories import UserFactory
@@ -33,12 +33,6 @@ def pushes(settings: Any) -> list:
     settings.PUSH_SENDER = "tests.activity.recording_sender.RecordingSender"
     RecordingSender.sent.clear()
     return RecordingSender.sent
-
-
-def signed_in(user) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 def act(target: PostTarget, action: str, body: dict | None = None, *, as_user=None):

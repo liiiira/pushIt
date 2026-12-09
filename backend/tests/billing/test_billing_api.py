@@ -16,6 +16,7 @@ from pushit.billing.models import Purchase, Subscription
 from pushit.billing.plans import PRODUCTS
 from pushit.billing.services import consume_post, entitlements_for
 from pushit.core.choices import AccountMode, Platform
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.users.factories import UserFactory
 
@@ -33,13 +34,6 @@ def _sandbox(settings: Any) -> None:
 @pytest.fixture
 def user():
     return UserFactory(time_zone="Africa/Algiers")
-
-
-@pytest.fixture
-def client(user) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 SANDBOX_TOKEN = "sandbox-1"
@@ -132,8 +126,7 @@ class TestPurchases:
 
     def test_a_token_works_for_one_creator_only(self, client) -> None:
         assert buy(client, token="sandbox-shared").status_code == 201
-        someone = APIClient()
-        someone.force_authenticate(UserFactory())
+        someone = signed_in(UserFactory())
 
         refused = buy(someone, token="sandbox-shared")
 

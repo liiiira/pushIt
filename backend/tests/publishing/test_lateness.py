@@ -59,13 +59,13 @@ def test_the_operators_get_one_message_per_run_once_a_day() -> None:
     assert first.post.caption not in message.body
 
 
-def test_an_outside_monitor_sees_late_posts(client) -> None:
-    response = client.get("/api/v1/health/publishing")
+def test_an_outside_monitor_sees_late_posts(api_client) -> None:
+    response = api_client.get("/api/v1/health/publishing")
     assert (response.status_code, response.json()) == (200, {"late": 0})
 
     due(6)
 
-    response = client.get("/api/v1/health/publishing")
+    response = api_client.get("/api/v1/health/publishing")
     assert (response.status_code, response.json()) == (503, {"late": 1})
 
 

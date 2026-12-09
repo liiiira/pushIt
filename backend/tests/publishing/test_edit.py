@@ -5,7 +5,6 @@ from typing import Any
 
 import pytest
 import time_machine
-from rest_framework.test import APIClient
 
 from pushit.core.choices import Platform
 from pushit.platforms.adapter import Credentials, PublishRequest
@@ -14,6 +13,7 @@ from pushit.posts.choices import TargetStatus
 from pushit.posts.content import Copy
 from pushit.posts.models import Post, PostTarget
 from pushit.publishing import editing
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 from tests.users.factories import UserFactory
@@ -38,8 +38,7 @@ def edits(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
 
 
 def edit(post: Post, body: dict, *, as_user=None):
-    client = APIClient()
-    client.force_authenticate(as_user or post.user)
+    client = signed_in(as_user or post.user)
     return client.post(f"/api/v1/posts/{post.pk}/edit", body, format="json")
 
 

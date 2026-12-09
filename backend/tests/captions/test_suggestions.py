@@ -5,6 +5,7 @@ from rest_framework.test import APIClient
 
 from pushit.billing.choices import PlanTier
 from pushit.billing.models import Subscription
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.users.factories import UserFactory
 
@@ -17,8 +18,7 @@ URL = "/api/v1/captions/suggestions"
 def pro() -> APIClient:
     user = UserFactory()
     Subscription.objects.create(user=user, tier=PlanTier.PRO)
-    client = APIClient()
-    client.force_authenticate(user)
+    client = signed_in(user)
     return client
 
 
@@ -84,8 +84,7 @@ def test_an_empty_caption_still_gets_templates(pro) -> None:
 
 
 def test_a_plan_without_caption_variants_is_refused() -> None:
-    client = APIClient()
-    client.force_authenticate(UserFactory())
+    client = signed_in(UserFactory())
 
     response = suggest(client, "First light.", ["youtube"])
 

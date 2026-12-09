@@ -13,7 +13,6 @@ from typing import Any
 import pytest
 from django.test import Client
 from django.utils import timezone
-from rest_framework.test import APIClient
 
 from pushit.accounts.tasks import keep_sign_ins_fresh
 from pushit.activity.choices import ActivityKind
@@ -28,6 +27,7 @@ from pushit.publishing import deletion, pipeline, stats
 from pushit.publishing.choices import DeletionOutcome, EditOutcome
 from pushit.publishing.editing import edit_everywhere
 from pushit.publishing.models import DeletionStep
+from tests.clients import signed_in
 from tests.posts.factories import AccountFactory, TargetFactory
 from tests.users.factories import UserFactory
 
@@ -53,8 +53,7 @@ def test_without_the_sandbox_a_platform_with_no_adapter_is_unavailable() -> None
 @pytest.mark.django_db
 @pytest.mark.usefixtures("no_sandbox")
 def test_connecting_an_unavailable_platform_is_refused_before_any_plan_rule() -> None:
-    client = APIClient()
-    client.force_authenticate(UserFactory())
+    client = signed_in(UserFactory())
 
     # X on Free would be `limit_reached`: a request that can never work is
     # refused first, so the app never offers an upgrade for it.
@@ -76,8 +75,7 @@ def test_connecting_an_unavailable_platform_is_refused_before_any_plan_rule() ->
 @pytest.mark.usefixtures("no_sandbox")
 def test_reconnecting_an_unavailable_platform_is_refused() -> None:
     account = AccountFactory()
-    client = APIClient()
-    client.force_authenticate(account.user)
+    client = signed_in(account.user)
 
     response = client.post(f"/api/v1/accounts/{account.pk}/reconnect")
 
@@ -214,8 +212,7 @@ class TestDataOnAnUnavailablePlatform:
         self, django_capture_on_commit_callbacks
     ) -> None:
         account = AccountFactory()
-        client = APIClient()
-        client.force_authenticate(account.user)
+        client = signed_in(account.user)
 
         with django_capture_on_commit_callbacks(execute=True):
             response = client.delete(f"/api/v1/accounts/{account.pk}")

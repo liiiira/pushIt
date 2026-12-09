@@ -11,6 +11,7 @@ from pushit.activity.push import LogSender
 from pushit.activity.services import notify, record_and_notify
 from pushit.core.choices import Platform
 from tests.activity.recording_sender import RecordingSender
+from tests.clients import signed_in
 from tests.users.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
@@ -23,17 +24,6 @@ def sent(settings: Any) -> list:
     settings.PUSH_SENDER = "tests.activity.recording_sender.RecordingSender"
     RecordingSender.sent.clear()
     return RecordingSender.sent
-
-
-@pytest.fixture
-def user():
-    return UserFactory()
-
-
-def signed_in(user) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 def register(user, token: str = TOKEN):

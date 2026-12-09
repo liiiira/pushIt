@@ -5,6 +5,10 @@ import time_machine
 from django.core.cache import cache
 from rest_framework.test import APIClient
 
+from pushit.users.models import User
+from tests.clients import signed_in
+from tests.users.factories import UserFactory
+
 
 @pytest.fixture
 def api_client() -> APIClient:
@@ -23,3 +27,15 @@ def frozen(request: pytest.FixtureRequest) -> Iterator[None]:
     pytest.mark.usefixtures("frozen"), so it is set before the data fixtures."""
     with time_machine.travel(request.module.NOW, tick=False):
         yield
+
+
+@pytest.fixture
+def user() -> User:
+    return UserFactory()
+
+
+@pytest.fixture
+def client(user: User) -> APIClient:
+    """An API client signed in as user. Overrides pytest-django's client:
+    pages a browser opens take browser or api_client."""
+    return signed_in(user)

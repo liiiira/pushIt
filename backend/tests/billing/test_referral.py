@@ -19,6 +19,7 @@ from pushit.billing.services import (
 from pushit.users import google
 from pushit.users.models import User
 from pushit.users.services import mark_email_verified
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.users.factories import UserFactory
 
@@ -34,12 +35,6 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 @pytest.fixture
 def lyes() -> User:
     return UserFactory(name="Lyes", time_zone="Africa/Algiers")
-
-
-def signed_in(user: User) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 def register(email: str = "sara@example.com", **extra: str) -> User:

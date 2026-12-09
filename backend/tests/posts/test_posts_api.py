@@ -16,6 +16,7 @@ from pushit.media.models import VideoAsset
 from pushit.posts import services
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.tasks import delete_unused_videos
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.posts.factories import AccountFactory, VideoAssetFactory
 from tests.users.factories import UserFactory
@@ -27,16 +28,6 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
 
 
 @pytest.fixture
-def user():
-    return UserFactory()
-
-
-@pytest.fixture
-def client(user) -> APIClient:
-    return signed_in(user)
-
-
-@pytest.fixture
 def video(user) -> VideoAsset:
     return VideoAssetFactory(user=user)
 
@@ -44,12 +35,6 @@ def video(user) -> VideoAsset:
 @pytest.fixture
 def youtube(user):
     return AccountFactory(user=user, platform=Platform.YOUTUBE)
-
-
-def signed_in(user) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 def draft_of(video: VideoAsset | None, **changes: Any) -> dict:

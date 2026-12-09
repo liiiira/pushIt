@@ -12,6 +12,7 @@ from pushit.activity.models import ActivityItem, Feedback
 from pushit.activity.services import record
 from pushit.activity.tasks import forget_old_activity
 from pushit.core.choices import Platform
+from tests.clients import signed_in
 from tests.contract import assert_shape
 from tests.dart_enums import dart_enum_names
 from tests.users.factories import UserFactory
@@ -19,18 +20,6 @@ from tests.users.factories import UserFactory
 NOW = dt.datetime(2026, 12, 3, 9, 0, tzinfo=dt.UTC)
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
-
-
-@pytest.fixture
-def user():
-    return UserFactory()
-
-
-@pytest.fixture
-def client(user) -> APIClient:
-    api = APIClient()
-    api.force_authenticate(user)
-    return api
 
 
 def item_at(
@@ -134,8 +123,7 @@ class TestNotificationPreferences:
         assert response.status_code == 200
         assert response.json() == chosen
         assert client.get("/api/v1/settings/notifications").json() == chosen
-        other = APIClient()
-        other.force_authenticate(UserFactory())
+        other = signed_in(UserFactory())
         assert other.get("/api/v1/settings/notifications").json()["published"] is True
 
     def test_a_missing_preference_is_invalid(self, client) -> None:
