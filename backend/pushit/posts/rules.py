@@ -44,11 +44,6 @@ class PlatformIssue:
     platform: Platform | None = None
     details: Mapping[str, int] = field(default_factory=dict)
 
-    def as_json(self) -> dict:
-        """The shape of docs/api/cases/platform_check.json."""
-        platform = {} if self.platform is None else {"platform": self.platform.value}
-        return {"type": self.type, **platform, **self.details}
-
 
 def check_platforms(
     platforms: Iterable[Platform],
@@ -108,7 +103,9 @@ def can_reschedule(targets: Iterable[TargetStatus], *, is_draft: bool) -> bool:
 def derive_post_status(
     targets: Iterable[TargetStatus], *, is_draft: bool
 ) -> PostStatus:
-    """The overall status of a post. The API never sends it; the app derives it too."""
+    """The overall status of a post. The API never sends it and the server
+    never calls this: it is the twin of the app's rule, which the shared
+    cases hold equal (tests/posts/test_rules.py)."""
     statuses = set(targets)
     if is_draft:
         status = PostStatus.DRAFT

@@ -3,7 +3,7 @@
 docs/api/cases/plans.json keeps both sides equal.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from pushit.billing.choices import BillingPeriod, PlanTier
 
@@ -18,9 +18,6 @@ class Plan:
     has_statistics: bool
     has_x: bool
     has_caption_variants: bool
-
-    def as_json(self) -> dict:
-        return asdict(self)
 
 
 FREE = Plan(

@@ -6,7 +6,7 @@ from pushit.billing.plans import (
     is_post_limit_reached,
     plan_for,
 )
-from tests.contract import case_file
+from tests.contract import case_file, plan_json
 from tests.dart_enums import dart_enum_names
 
 CASES = case_file("plans.json")
@@ -19,7 +19,7 @@ def test_tiers_and_periods_match_the_app_enums() -> None:
 
 @pytest.mark.parametrize("expected", CASES["plans"], ids=lambda c: c["tier"])
 def test_plan_catalogue_matches_the_shared_cases(expected: dict) -> None:
-    assert plan_for(PlanTier(expected["tier"])).as_json() == expected
+    assert plan_json(plan_for(PlanTier(expected["tier"]))) == expected
 
 
 @pytest.mark.parametrize("case", CASES["account_limit_reached"])
