@@ -203,13 +203,19 @@ PLATFORMS_SANDBOX = env.bool("PLATFORMS_SANDBOX", default=False)
 
 CELERY_BROKER_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
 
+_CACHE_URL = env.str("CACHE_URL", default="redis://localhost:6379/1")
+
 # Shared by every worker: rate limits and email cooldowns are counted here.
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env.str("CACHE_URL", default="redis://localhost:6379/1"),
+        "LOCATION": _CACHE_URL,
     }
 }
+
+# The sandbox platforms' posts (platforms/sandbox.py): the cache's Redis
+# database unless set, apart from the broker's queues.
+SANDBOX_REDIS_URL = env.str("SANDBOX_REDIS_URL", default=_CACHE_URL)
 CELERY_TIMEZONE = "UTC"
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1

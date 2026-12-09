@@ -1,11 +1,14 @@
 import datetime as dt
 import uuid
+from collections.abc import Iterator
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import time_machine
 
 from pushit.core.choices import Platform
+from pushit.platforms import sandbox
 from pushit.platforms.adapter import Credentials, PlatformError, PublishRequest
 from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.pkce import pkce_challenge
@@ -32,6 +35,15 @@ def approve(adapter: SandboxAdapter, verifier: str) -> dict[str, list[str]]:
     )
     assert url.startswith(f"{REDIRECT}?")
     return parse_qs(urlsplit(url).query)
+
+
+@pytest.fixture
+def fresh_redis_client() -> Iterator[None]:
+    """The sandbox keeps one Redis client per process; this test's settings
+    get their own, and the next test a new one again."""
+    sandbox._redis.cache_clear()
+    yield
+    sandbox._redis.cache_clear()
 
 
 @pytest.fixture
@@ -116,6 +128,17 @@ class TestPublish:
         assert (
             SandboxAdapter(Platform.BLUESKY).exists(CREDENTIALS, sent.reference) is None
         )
+
+    @pytest.mark.usefixtures("fresh_redis_client")
+    def test_its_posts_live_apart_from_the_task_broker(
+        self, youtube: SandboxAdapter, settings: Any
+    ) -> None:
+        settings.CELERY_BROKER_URL = "redis://localhost:1/0"  # nothing listens
+        sent = request()
+
+        youtube.publish(CREDENTIALS, sent)
+
+        assert youtube.count(sent.reference) == 1
 
     def test_publishing_twice_posts_twice_like_a_real_platform(
         self, youtube: SandboxAdapter

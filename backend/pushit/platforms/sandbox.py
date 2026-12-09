@@ -1,7 +1,8 @@
 """Stands in for a platform without a real adapter, in tests and local runs.
 
 It behaves like a platform, not like a mock:
-- its posts live in Redis, so the API and the workers see the same ones
+- its posts live in Redis (SANDBOX_REDIS_URL), so the API and the workers
+  see the same ones
 - publishing twice creates two posts, as on a real platform
 - it enforces the capability table
 
@@ -221,4 +222,4 @@ def _new_credentials() -> Credentials:
 
 @functools.cache
 def _redis() -> redis.Redis:
-    return redis.Redis.from_url(settings.CELERY_BROKER_URL, decode_responses=True)
+    return redis.Redis.from_url(settings.SANDBOX_REDIS_URL, decode_responses=True)

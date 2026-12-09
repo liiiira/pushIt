@@ -30,6 +30,10 @@ def test_every_worker_shares_one_cache() -> None:
     )
 
 
+def test_the_sandbox_keeps_its_posts_in_the_cache_s_redis_by_default() -> None:
+    assert base.CACHES["default"]["LOCATION"] == base.SANDBOX_REDIS_URL
+
+
 def test_a_django_process_logs_pushit_info_with_time_level_and_name() -> None:
     """The API process (gunicorn) has no `-l info` as the Celery ones do
     (docs/BACKEND.md §8: alerts go to the API's and the worker's logs)."""
