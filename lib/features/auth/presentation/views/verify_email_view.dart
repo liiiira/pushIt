@@ -55,6 +55,7 @@ class VerifyEmailView extends StatelessWidget {
                     )
                   : l10n.authVerifySendAgain,
               onPressed: state.canResend ? cubit.resendTapped : null,
+              isDimmedWhenDisabled: false,
             ),
           ],
         );

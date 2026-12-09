@@ -48,7 +48,12 @@ class AuthFormLayout extends StatelessWidget {
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
                   AppSpacing.screenMargin,
-                  hasBack ? AppSpacing.md : AppSizes.topBarHeight,
+                  switch ((hasBack, icon)) {
+                    // A7 draws its badge lower under the back arrow.
+                    (true, null) => AppSpacing.md,
+                    (true, _) => AppSpacing.xxxl,
+                    (false, _) => AppSizes.topBarHeight,
+                  },
                   AppSpacing.screenMargin,
                   AppSpacing.xl,
                 ),
