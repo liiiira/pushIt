@@ -9,6 +9,9 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 ///
 /// - [isTitleMuted] shows the title in `sub`, for label and value rows
 ///   ("Mode … Assisted").
+/// - [isTitleStrong] sets the title in `bodyStrong`, as the design does for
+///   rows that name a thing (an account, a platform, a draft). Menu, switch
+///   and label rows keep the regular weight.
 /// - The value, trailing widget and chevron take at most
 ///   [_trailingShare] of the width; long text ellipsises instead of
 ///   overflowing.
@@ -24,6 +27,7 @@ class AppListRow extends StatelessWidget {
     this.trailing,
     this.hasChevron = false,
     this.isTitleMuted = false,
+    this.isTitleStrong = false,
     this.onTap,
     this.padding = defaultPadding,
     super.key,
@@ -43,6 +47,7 @@ class AppListRow extends StatelessWidget {
   final Widget? trailing;
   final bool hasChevron;
   final bool isTitleMuted;
+  final bool isTitleStrong;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
 
@@ -79,9 +84,10 @@ class AppListRow extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: styles.body.copyWith(
-                        color: isTitleMuted ? colors.sub : colors.text,
-                      ),
+                      style: (isTitleStrong ? styles.bodyStrong : styles.body)
+                          .copyWith(
+                            color: isTitleMuted ? colors.sub : colors.text,
+                          ),
                     ),
                     if (subtitle != null)
                       Text(

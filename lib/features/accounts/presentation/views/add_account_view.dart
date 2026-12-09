@@ -115,6 +115,7 @@ class _PlatformRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AppListRow(
+      isTitleStrong: true,
       leading: PlatformLogo(
         platform: platform,
         isSelected: false,

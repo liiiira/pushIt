@@ -78,6 +78,7 @@ class _DraftRow extends StatelessWidget {
     final l10n = context.l10n;
     final now = context.read<Clock>().now();
     return AppListRow(
+      isTitleStrong: true,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.screenMargin,
         vertical: AppSpacing.xs,

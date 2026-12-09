@@ -110,6 +110,7 @@ class _StepRow extends StatelessWidget {
     final colors = context.colors;
     final platform = l10n.platformName(step.platform);
     return AppListRow(
+      isTitleStrong: true,
       leading: PlatformLogo(
         platform: step.platform,
         size: PlatformLogoSize.small,

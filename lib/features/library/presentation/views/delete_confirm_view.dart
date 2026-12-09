@@ -80,6 +80,7 @@ class _Content extends StatelessWidget {
             children: [
               for (final row in plan)
                 AppListRow(
+                  isTitleStrong: true,
                   leading: PlatformLogo(
                     platform: row.platform,
                     size: PlatformLogoSize.small,

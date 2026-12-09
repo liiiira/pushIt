@@ -77,6 +77,7 @@ class ActivityRow extends StatelessWidget {
     };
     final onRetry = this.onRetry;
     return AppListRow(
+      isTitleStrong: true,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.screenMargin,
         vertical: AppSpacing.xs,

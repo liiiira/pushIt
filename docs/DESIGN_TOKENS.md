@@ -44,7 +44,7 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 | `time` | 600 | 64 | 1.00 | −2% (−1.28) | Next post time, splash wordmark |
 | `title` | 600 | 20 | 1.25 | −1% (−0.20) | Card titles, sheet titles, dialog titles |
 | `body` | 400 | 15 | 1.45 | 0 | Body text, list rows |
-| `bodyStrong` | 600 | 15 | 1.45 | 0 | Row titles, top-bar titles, emphasised values |
+| `bodyStrong` | 600 | 15 | 1.45 | 0 | Titles of rows that name a thing (an account, a platform, a post, a draft: `AppListRow.isTitleStrong`), top-bar titles, emphasised values. Menu, switch and label rows stay in `body`. |
 | `small` | 500 | 12 | 1.35 | 0 | Secondary lines, labels, helper text |
 | `tiny` | 700 | 10 | 1.20 | +2% (+0.20) | Nav labels, initials, logo-sized captions |
 | `button` | 600 | 16 | 1.20 | 0 | Button labels (small buttons use `bodyStrong`) |

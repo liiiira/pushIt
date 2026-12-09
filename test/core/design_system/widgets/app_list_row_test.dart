@@ -15,6 +15,12 @@ AppColors _colorsOf(TestLayout layout) =>
 Color? _colorOf(WidgetTester tester, String text) =>
     tester.renderObject<RenderParagraph>(find.text(text)).text.style?.color;
 
+FontWeight? _weightOf(WidgetTester tester, String text) => tester
+    .renderObject<RenderParagraph>(find.text(text))
+    .text
+    .style
+    ?.fontWeight;
+
 void main() {
   testAcrossLayouts('shows leading, title, subtitle and trailing', (
     tester,
@@ -49,6 +55,24 @@ void main() {
 
     await tester.tap(find.byType(AppListRow));
     expect(taps, 1);
+  });
+
+  testWidgets('a strong title is semibold; the default is regular', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      const Scaffold(
+        body: Column(
+          children: [
+            AppListRow(title: 'YouTube', isTitleStrong: true),
+            AppListRow(title: 'Notifications'),
+          ],
+        ),
+      ),
+    );
+
+    expect(_weightOf(tester, 'YouTube'), FontWeight.w600);
+    expect(_weightOf(tester, 'Notifications'), FontWeight.w400);
   });
 
   testAcrossLayouts('shows a muted label and a strong value', (
