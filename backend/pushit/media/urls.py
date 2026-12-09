@@ -1,3 +1,5 @@
+"""docs/API.md §4.5: uploads."""
+
 from django.urls import path
 
 from pushit.media.views import (

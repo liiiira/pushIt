@@ -1,3 +1,5 @@
+"""docs/API.md §4.3: plans, subscription, usage, purchases, referral."""
+
 from django.urls import path
 
 from pushit.billing.views import (

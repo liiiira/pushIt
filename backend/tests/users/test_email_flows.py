@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 
 from pushit.users.models import User
+from pushit.users.services import MIN_PASSWORD_LENGTH
 from tests.users.factories import UserFactory
 
 NOW = dt.datetime(2026, 12, 3, 9, 0, tzinfo=dt.UTC)
@@ -143,6 +144,7 @@ def test_password_reset_link_sets_a_new_password_once(
 
     assert form.status_code == 200
     assert too_short.status_code == 400
+    assert f"at least {MIN_PASSWORD_LENGTH} characters" in too_short.content.decode()
     assert done.status_code == 200
     assert reused.status_code == 400
     user.refresh_from_db()

@@ -1,6 +1,12 @@
 from django.contrib import admin
 
-from pushit.billing.models import MonthlyUsage, Purchase, Referral, Subscription
+from pushit.billing.models import (
+    MonthlyUsage,
+    Purchase,
+    Referral,
+    ReferralCode,
+    Subscription,
+)
 
 
 @admin.register(Subscription)
@@ -28,3 +34,9 @@ class PurchaseAdmin(admin.ModelAdmin):
 class ReferralAdmin(admin.ModelAdmin):
     list_display = ("invitee", "inviter", "credited_at", "created_at")
     search_fields = ("invitee__email", "inviter__email")
+
+
+@admin.register(ReferralCode)
+class ReferralCodeAdmin(admin.ModelAdmin):
+    list_display = ("code", "user", "created_at")
+    search_fields = ("code", "user__email")

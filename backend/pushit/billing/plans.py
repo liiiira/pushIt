@@ -3,7 +3,7 @@
 docs/api/cases/plans.json keeps both sides equal.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from pushit.billing.choices import BillingPeriod, PlanTier
 
@@ -19,13 +19,38 @@ class Plan:
     has_x: bool
     has_caption_variants: bool
 
-    def as_json(self) -> dict:
-        return asdict(self)
 
-
-FREE = Plan(PlanTier.FREE, 0, 0, 3, 10, False, False, False)
-PRO = Plan(PlanTier.PRO, 6, 48, 10, None, True, True, True)
-STUDIO = Plan(PlanTier.STUDIO, 15, 120, 30, None, True, True, True)  # several brands
+FREE = Plan(
+    tier=PlanTier.FREE,
+    monthly_price_usd=0,
+    yearly_price_usd=0,
+    account_limit=3,
+    monthly_post_limit=10,
+    has_statistics=False,
+    has_x=False,
+    has_caption_variants=False,
+)
+PRO = Plan(
+    tier=PlanTier.PRO,
+    monthly_price_usd=6,
+    yearly_price_usd=48,
+    account_limit=10,
+    monthly_post_limit=None,
+    has_statistics=True,
+    has_x=True,
+    has_caption_variants=True,
+)
+# For several brands.
+STUDIO = Plan(
+    tier=PlanTier.STUDIO,
+    monthly_price_usd=15,
+    yearly_price_usd=120,
+    account_limit=30,
+    monthly_post_limit=None,
+    has_statistics=True,
+    has_x=True,
+    has_caption_variants=True,
+)
 
 ALL_PLANS = (FREE, PRO, STUDIO)
 _BY_TIER = {plan.tier: plan for plan in ALL_PLANS}

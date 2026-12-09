@@ -1,4 +1,4 @@
-"""Billing's seam for other apps (docs/PLAN.md §Cross-agent seams)."""
+"""Billing's seam for other apps (docs/PLAN.md §Seams between apps)."""
 
 import datetime as dt
 import secrets
@@ -19,7 +19,7 @@ from pushit.billing.models import (
 )
 from pushit.billing.plans import FREE, PRO, Plan, is_post_limit_reached, plan_for
 from pushit.billing.play import verify_purchase
-from pushit.core.errors import LimitReached, ValidationFailed
+from pushit.core.errors import LimitReached, refused
 from pushit.core.time_zones import zone_or_none
 from pushit.users.models import User
 
@@ -97,10 +97,6 @@ def record_purchase(
     anyone else it is refused.
     """
     verified = verify_purchase(product_id, purchase_token)
-    taken = ValidationFailed(
-        "This purchase belongs to another account.",
-        fields={"purchase_token": ["taken"]},
-    )
     with transaction.atomic():
         purchase = (
             Purchase.objects.select_for_update()
@@ -108,7 +104,7 @@ def record_purchase(
             .first()
         )
         if purchase is not None and purchase.user_id != user.pk:
-            raise taken
+            raise refused("purchase_token", "taken")
         if purchase is None:
             try:
                 with transaction.atomic():
@@ -120,7 +116,7 @@ def record_purchase(
                     )
             except IntegrityError as error:
                 # Another creator recorded it a moment before.
-                raise taken from error
+                raise refused("purchase_token", "taken") from error
         Subscription.objects.update_or_create(
             user=user,
             defaults={

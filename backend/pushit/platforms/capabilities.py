@@ -18,18 +18,6 @@ class PlatformCapability:
     editable_fields: frozenset[EditableField] = frozenset()
     requires_paid_plan: bool = False
 
-    def as_json(self) -> dict:
-        """The shape of docs/api/cases/capabilities.json."""
-        return {
-            "name": self.platform.value,
-            "publish_method": self.publish_method.value,
-            "delete_method": self.delete_method.value,
-            "editable_fields": [
-                field.value for field in EditableField if field in self.editable_fields
-            ],
-            "requires_paid_plan": self.requires_paid_plan,
-        }
-
 
 def _automatic(
     platform: Platform, *fields: EditableField, requires_paid_plan: bool = False

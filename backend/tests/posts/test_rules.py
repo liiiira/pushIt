@@ -15,7 +15,7 @@ from pushit.posts.rules import (
     check_schedule,
     derive_post_status,
 )
-from tests.contract import case_file
+from tests.contract import case_file, issue_json
 from tests.dart_enums import dart_enum_names
 
 
@@ -66,7 +66,7 @@ def test_platform_check(case: dict) -> None:
         plan=plan_for(PlanTier(case["plan"])),
     )
 
-    assert [issue.as_json() for issue in issues] == case["issues"]
+    assert [issue_json(issue) for issue in issues] == case["issues"]
 
 
 @pytest.mark.parametrize(**cases("schedule_check"))

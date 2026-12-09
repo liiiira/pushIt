@@ -8,6 +8,7 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from django.views.decorators.http import require_GET, require_http_methods
 
+from pushit.core.errors import ValidationFailed
 from pushit.users import services
 from pushit.users.models import User
 from pushit.users.tokens import email_verification_token
@@ -29,11 +30,12 @@ def reset_password(request: HttpRequest, uidb64: str, token: str) -> HttpRespons
         return _invalid(request)
     if request.method == "GET":
         return render(request, "users/reset_password.html")
-    password = request.POST.get("password", "")
-    if len(password) < services.MIN_PASSWORD_LENGTH:
-        context = {"error": "Use at least 8 characters."}
+    try:
+        services.set_new_password(user, request.POST.get("password", ""))
+    except ValidationFailed:
+        error = f"Use at least {services.MIN_PASSWORD_LENGTH} characters."
+        context = {"error": error}
         return render(request, "users/reset_password.html", context, status=400)
-    services.set_new_password(user, password)
     return render(request, "users/password_changed.html")
 
 

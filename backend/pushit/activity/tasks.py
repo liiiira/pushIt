@@ -1,3 +1,5 @@
+"""Activity tasks: old items forgotten, and pushes sent after the commit."""
+
 from celery import shared_task
 
 from pushit.activity import push, services

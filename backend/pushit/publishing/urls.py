@@ -1,3 +1,6 @@
+"""docs/API.md §4.6: a target's retry, confirm and snooze, edit and delete
+everywhere, and the publishing health check."""
+
 from django.urls import path, register_converter
 
 from pushit.core.converters import PlatformConverter

@@ -134,7 +134,7 @@ Until 2026-12-06 (see the note at the top), each agent built the Django apps **a
   - **B7, after A2:** `RemotePostsRepository`, `RemoteMediaRepository` (Android's photo picker, with no media permission (#130); multipart upload with pause, resume and cancel), `RemoteCaptionSuggestionsRepository`, `Dependencies.remote`.
   - **Known v1 gap:** uploads run only while the app is open (spec F3 wants them to continue in the background). A follow-up slice adds this with A's Android setup.
 
-## Cross-agent seams
+## Seams between apps
 
 | Seam | Provider | Consumer |
 |---|---|---|

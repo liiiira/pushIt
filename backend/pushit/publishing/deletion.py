@@ -51,10 +51,9 @@ def start_deletion(
         if post.is_draft:
             raise refused("id", "draft")
         targets = list(post.targets.select_for_update())
-        job, _ = DeletionJob.objects.get_or_create(
+        job, _ = DeletionJob.objects.select_for_update().get_or_create(
             post_id=post.pk, defaults={"user": user}
         )
-        job = DeletionJob.objects.select_for_update().get(pk=job.pk)
         steps = {step.platform: step for step in job.steps.all()}
         for target in targets:
             step = steps.get(target.platform)

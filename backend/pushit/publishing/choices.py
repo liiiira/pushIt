@@ -1,3 +1,5 @@
+"""How each platform answered an edit or a deletion (docs/API.md §4.6)."""
+
 from django.db import models
 
 

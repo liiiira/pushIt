@@ -1,3 +1,5 @@
+"""Core's scheduled task: the nightly database backup."""
+
 import logging
 
 from celery import shared_task

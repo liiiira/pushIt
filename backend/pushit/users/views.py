@@ -6,6 +6,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from pushit.users import services
+from pushit.users.models import User
 from pushit.users.serializers import (
     GoogleSignInSerializer,
     PasswordResetSerializer,
@@ -18,7 +19,7 @@ from pushit.users.serializers import (
 )
 
 
-def _signed_in(user, status: int = 200) -> Response:
+def _signed_in(user: User, status: int = 200) -> Response:
     body = services.tokens_for(user) | {"user": UserSerializer(user).data}
     return Response(body, status=status)
 

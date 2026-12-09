@@ -2,6 +2,7 @@
 attempt in the cache says whose connection it is."""
 
 from typing import ClassVar
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
@@ -32,9 +33,8 @@ def sandbox_consent(request: HttpRequest) -> HttpResponse:
         return render(request, "accounts/sandbox_consent.html", context)
     if request.POST.get("answer") == "approve":
         return HttpResponseRedirect(services.platform_authorization_url(state))
-    return HttpResponseRedirect(
-        f"{attempt.redirect_uri}?error=access_denied&state={state}"
-    )
+    denied = urlencode({"error": "access_denied", "state": state})
+    return HttpResponseRedirect(f"{attempt.redirect_uri}?{denied}")
 
 
 @require_GET

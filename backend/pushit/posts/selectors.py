@@ -1,3 +1,6 @@
+"""Reads of a creator's posts (docs/API.md §4.6): the list, what changed
+since a time, and one post."""
+
 import datetime as dt
 import uuid
 

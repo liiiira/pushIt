@@ -1,4 +1,4 @@
-"""Activity's seam for other apps (docs/PLAN.md §Cross-agent seams)."""
+"""Activity's seam for other apps (docs/PLAN.md §Seams between apps)."""
 
 import datetime as dt
 import logging

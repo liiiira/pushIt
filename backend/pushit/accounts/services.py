@@ -78,7 +78,7 @@ def check_can_connect(user: User, platform: Platform, mode: AccountMode) -> None
         mode == AccountMode.AUTOMATIC
         and capability.publish_method != AccountMode.AUTOMATIC
     ):
-        message = f"{platform.label} is assisted only for now."
+        message = f"{platform.label} connects in assisted mode only."
         raise ValidationFailed(message, fields={"mode": ["not_supported"]})
     plan = entitlements_for(user)
     if capability.requires_paid_plan and plan.tier == PlanTier.FREE:

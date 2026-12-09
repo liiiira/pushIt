@@ -149,10 +149,14 @@ def cancel_upload(user: User, upload_id: uuid.UUID) -> None:
 def forget_unfinished_uploads() -> int:
     """Skips the uploads being completed right now; the next run sees them."""
     started_before = timezone.now() - UNFINISHED_KEPT_FOR
-    uploads = Upload.objects.select_for_update(skip_locked=True).filter(
-        video=None, created_at__lte=started_before
+    uploads = list(
+        Upload.objects.select_for_update(skip_locked=True).filter(
+            video=None, created_at__lte=started_before
+        )
     )
-    return len([upload.delete() for upload in uploads])
+    for upload in uploads:
+        upload.delete()  # one by one, so each one's parts are deleted too
+    return len(uploads)
 
 
 def _join(upload: Upload) -> None:

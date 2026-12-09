@@ -7,7 +7,7 @@ from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import DeleteMethod, TargetFailureReason, TikTokPrivacy
 from pushit.platforms.limits import max_duration_for
-from tests.contract import case_file
+from tests.contract import capability_json, case_file
 from tests.dart_enums import dart_enum_names
 
 CAPABILITIES = case_file("capabilities.json")["cases"]
@@ -33,7 +33,7 @@ def test_the_shared_cases_cover_every_platform() -> None:
 
 @pytest.mark.parametrize("case", CAPABILITIES, ids=lambda c: c["name"])
 def test_capability(case: dict) -> None:
-    assert capability_of(Platform(case["name"])).as_json() == case
+    assert capability_json(capability_of(Platform(case["name"]))) == case
 
 
 @pytest.mark.parametrize("case", LIMITS, ids=lambda c: c["name"])

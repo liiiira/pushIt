@@ -1,3 +1,5 @@
+"""docs/API.md §4.1: auth and the signed-in user."""
+
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 

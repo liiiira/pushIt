@@ -1,3 +1,6 @@
+"""Posts' answer to a deleted account: its posts are marked changed, so
+the app fetches them again."""
+
 from typing import Any
 
 from django.db.models.signals import pre_delete

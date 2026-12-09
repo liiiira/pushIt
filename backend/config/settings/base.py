@@ -132,8 +132,8 @@ PUBLIC_BASE_URL = env.str("PUBLIC_BASE_URL", default="http://localhost:8000")
 # Platforms send the creator back here; each accepts only the exact URI
 # registered with it, so it never comes from the request host.
 OAUTH_REDIRECT_BASE_URL = env.str("OAUTH_REDIRECT_BASE_URL", default=PUBLIC_BASE_URL)
-EMAIL_CONFIG = env.email_url("EMAIL_URL", default="consolemail://")
-vars().update(EMAIL_CONFIG)
+# EMAIL_BACKEND, EMAIL_HOST and the rest, from one URL.
+vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
 DEFAULT_FROM_EMAIL = env.str(
     "DEFAULT_FROM_EMAIL", default="pushIt <no-reply@localhost>"
 )
