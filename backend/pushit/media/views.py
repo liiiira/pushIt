@@ -29,7 +29,9 @@ class UploadView(APIView):
     @extend_schema(responses=UploadProgressSerializer)
     def get(self, request: Request, upload_id: uuid.UUID) -> Response:
         upload = services.get_upload(request.user, upload_id)
-        return Response(UploadProgressSerializer(upload).data)
+        parts = services.stored_parts(upload)
+        body = UploadProgressSerializer(upload, context={"stored_parts": parts})
+        return Response(body.data)
 
     @extend_schema(responses={204: None})
     def delete(self, request: Request, upload_id: uuid.UUID) -> Response:
