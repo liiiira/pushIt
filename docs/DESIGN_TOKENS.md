@@ -44,7 +44,7 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 | `time` | 600 | 64 | 1.00 | −2% (−1.28) | Next post time, splash wordmark |
 | `title` | 600 | 20 | 1.25 | −1% (−0.20) | Card titles, sheet titles, dialog titles |
 | `body` | 400 | 15 | 1.45 | 0 | Body text, list rows |
-| `bodyStrong` | 600 | 15 | 1.45 | 0 | Row titles, top-bar titles, emphasised values |
+| `bodyStrong` | 600 | 15 | 1.45 | 0 | Titles of rows that name a thing (an account, a platform, a post, a draft: `AppListRow.isTitleStrong`), top-bar titles, emphasised values. Menu, switch and label rows stay in `body`. |
 | `small` | 500 | 12 | 1.35 | 0 | Secondary lines, labels, helper text |
 | `tiny` | 700 | 10 | 1.20 | +2% (+0.20) | Nav labels, initials, logo-sized captions |
 | `button` | 600 | 16 | 1.20 | 0 | Button labels (small buttons use `bodyStrong`) |
@@ -85,6 +85,7 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 | `icon` | 24 (small 20, tiny 16, large 32 for empty and error states) |
 | `sheetHandle` | 40 × 4 |
 | `minTapTarget` | 48 |
+| `listRow` | 52 (the least height of a list row; a one-line row is this high) |
 | `platformLogoLarge` / `Small` | 48 / 28 (glyph 24 / 14) |
 | `avatar` | 36 (settings 56) |
 | `switch` | 52 × 32, thumb 24 |
@@ -93,6 +94,7 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 | `progressBar` | 6 high |
 | `selectionRingWidth` | 2.5 (selected video thumbnail) |
 | `pageDot` / `pageDotActiveWidth` | 8 / 24 (onboarding pager) |
+| `iconBadge` | 40 (round `surface` badge holding a 20 icon in a row, B3) |
 | `iconCircle` | 64 (round `surface` badge holding a 24 icon, A7) |
 | `illustrationIcon` | 48 (line icon of an onboarding illustration card) |
 | `illustrationAspectRatio` | 364 / 330 (onboarding illustration card, `sheet` radius) |

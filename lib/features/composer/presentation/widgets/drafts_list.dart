@@ -26,7 +26,8 @@ import 'package:pushit/features/composer/presentation/widgets/composer_labels.da
 class DraftsList extends StatelessWidget {
   const new({super.key});
 
-  static const double thumbnailWidth = 46;
+  /// 54 × 96, as the design draws D12.
+  static const double thumbnailWidth = 54;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +79,7 @@ class _DraftRow extends StatelessWidget {
     final l10n = context.l10n;
     final now = context.read<Clock>().now();
     return AppListRow(
+      isTitleStrong: true,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.screenMargin,
         vertical: AppSpacing.xs,

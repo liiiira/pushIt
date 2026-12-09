@@ -9,10 +9,14 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 ///
 /// - [isTitleMuted] shows the title in `sub`, for label and value rows
 ///   ("Mode … Assisted").
+/// - [isTitleStrong] sets the title in `bodyStrong`, as the design does for
+///   rows that name a thing (an account, a platform, a draft). Menu, switch
+///   and label rows keep the regular weight.
 /// - The value, trailing widget and chevron take at most
 ///   [_trailingShare] of the width; long text ellipsises instead of
 ///   overflowing.
-/// - Tappable when [onTap] is given; always at least 48 dp high.
+/// - Tappable when [onTap] is given; always at least [AppSizes.listRow]
+///   high, more than the tap target, as the design draws its rows.
 /// - [padding] defaults to 16 × 12, for rows inside an `AppCard`; rows
 ///   straight on the screen use the screen margin instead.
 class AppListRow extends StatelessWidget {
@@ -24,6 +28,7 @@ class AppListRow extends StatelessWidget {
     this.trailing,
     this.hasChevron = false,
     this.isTitleMuted = false,
+    this.isTitleStrong = false,
     this.onTap,
     this.padding = defaultPadding,
     super.key,
@@ -43,6 +48,7 @@ class AppListRow extends StatelessWidget {
   final Widget? trailing;
   final bool hasChevron;
   final bool isTitleMuted;
+  final bool isTitleStrong;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
 
@@ -57,7 +63,7 @@ class AppListRow extends StatelessWidget {
     final hasEnd = value != null || trailing != null || hasChevron;
 
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
+      constraints: const BoxConstraints(minHeight: AppSizes.listRow),
       child: Padding(
         padding: padding,
         child: LayoutBuilder(
@@ -79,9 +85,10 @@ class AppListRow extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: styles.body.copyWith(
-                        color: isTitleMuted ? colors.sub : colors.text,
-                      ),
+                      style: (isTitleStrong ? styles.bodyStrong : styles.body)
+                          .copyWith(
+                            color: isTitleMuted ? colors.sub : colors.text,
+                          ),
                     ),
                     if (subtitle != null)
                       Text(

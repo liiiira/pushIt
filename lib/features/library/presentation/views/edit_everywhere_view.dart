@@ -131,6 +131,7 @@ class _PlanRow extends StatelessWidget {
     final l10n = context.l10n;
     final isEditable = row.scope != EditScope.notEditable;
     return AppListRow(
+      isTitleStrong: true,
       leading: PlatformLogo(
         platform: row.platform,
         size: PlatformLogoSize.small,

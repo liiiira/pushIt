@@ -36,6 +36,7 @@ class AccountRow extends StatelessWidget {
       },
     };
     return AppListRow(
+      isTitleStrong: true,
       leading: PlatformLogo(
         platform: account.platform,
         size: PlatformLogoSize.small,

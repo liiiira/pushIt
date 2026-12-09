@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app_repositories.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
@@ -9,6 +11,7 @@ import 'package:pushit/data/fake/fake_database.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/activity/presentation/pages/activity_page.dart';
+import 'package:pushit/features/activity/presentation/widgets/activity_row.dart';
 
 import '../../../../helpers/helpers.dart';
 
@@ -52,6 +55,24 @@ void main() {
       await tester.scrollUntilVisible(find.text(text), 100);
       expect(find.text(text), findsOneWidget, reason: text);
     }
+  });
+
+  testWidgets('rows are 68 apart with a 40 dp badge, as B3 draws them', (
+    tester,
+  ) async {
+    await _pump(tester, testDependencies());
+
+    // Yesterday's two rows: no Retry, one day.
+    final rows = find.byType(ActivityRow);
+    final first = tester.getTopLeft(rows.at(2)).dy;
+    final second = tester.getTopLeft(rows.at(3)).dy;
+    expect(second - first, 68);
+    expect(
+      tester.getSize(
+        find.descendant(of: rows.at(1), matching: find.byType(Container)).first,
+      ),
+      const Size.square(AppSizes.iconBadge),
+    );
   });
 
   testWidgets('Retry on an expired session reconnects first, then posts', (

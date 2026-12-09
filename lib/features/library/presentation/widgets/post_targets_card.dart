@@ -44,6 +44,7 @@ class PostTargetsCard extends StatelessWidget {
         children: [
           for (final target in post.targets)
             AppListRow(
+              isTitleStrong: true,
               leading: PlatformLogo(
                 platform: target.platform,
                 size: PlatformLogoSize.small,

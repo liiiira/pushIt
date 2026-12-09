@@ -77,13 +77,14 @@ class ActivityRow extends StatelessWidget {
     };
     final onRetry = this.onRetry;
     return AppListRow(
+      isTitleStrong: true,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.screenMargin,
-        vertical: AppSpacing.xs,
+        vertical: AppSpacing.sm,
       ),
       leading: Container(
-        width: AppSizes.avatar,
-        height: AppSizes.avatar,
+        width: AppSizes.iconBadge,
+        height: AppSizes.iconBadge,
         decoration: BoxDecoration(
           color: colors.surface,
           shape: BoxShape.circle,
