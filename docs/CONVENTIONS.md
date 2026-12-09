@@ -201,7 +201,7 @@ Architecture and layout: `docs/BACKEND.md`. Wire contract: `docs/API.md`. The ru
 **Code**
 - **Layers.** Views are thin; serializers validate shape only; rules and writes live in `services.py`, reads in `selectors.py`; tasks call services (`docs/BACKEND.md` §4).
 - **Type hints** on every function signature. Prefer `dataclass(frozen=True)` for values passed between apps.
-- **Enum values** are the Dart enum names (`TextChoices` with `"awaitingUser"`), as `docs/API.md` §1 requires.
+- **Enum values** are the Dart enum names (`TextChoices` with `"awaitingUser"`), as `docs/API.md` §1 requires. Each app keeps its choices in `choices.py`. Serializers hand services the enum, not its string (`core.serializers.EnumField`).
 - **Errors.** Services raise `core.errors` exceptions (`NotFound`, `LimitReached`, `ValidationFailed`). Only the exception handler turns them into the envelope; views never build error responses.
 - **Time.** Use `django.utils.timezone.now()`, never `datetime.now()`. Store UTC.
 - **Secrets** come from the environment (`.env`, never committed); `.env.example` lists every key with a harmless value.

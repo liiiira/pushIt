@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from django.db import models
 from rest_framework import serializers
 
 
@@ -16,3 +17,15 @@ class NullWhenBlank(serializers.Serializer):
         for key in self.null_when_blank:
             data[key] = data[key] or None
         return data
+
+
+class EnumField(serializers.ChoiceField):
+    """A choice whose validated value is the enum's member, not its string, so
+    services always get the enum (docs/CONVENTIONS.md §11)."""
+
+    def __init__(self, enum: type[models.TextChoices], **kwargs: Any) -> None:
+        self.enum = enum
+        super().__init__(choices=enum.choices, **kwargs)
+
+    def to_internal_value(self, data: Any) -> models.TextChoices:
+        return self.enum(super().to_internal_value(data))

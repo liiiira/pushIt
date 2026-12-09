@@ -3,13 +3,12 @@
 from rest_framework import serializers
 
 from pushit.core.choices import Platform
+from pushit.core.serializers import EnumField
 
 
 class SuggestRequestSerializer(serializers.Serializer):
     caption = serializers.CharField(allow_blank=True, trim_whitespace=False)
-    platforms = serializers.ListField(
-        child=serializers.ChoiceField(choices=Platform.choices)
-    )
+    platforms = serializers.ListField(child=EnumField(Platform))
 
 
 class SuggestionSerializer(serializers.Serializer):
