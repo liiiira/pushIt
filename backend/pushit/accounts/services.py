@@ -16,9 +16,10 @@ from django.utils import timezone
 from pushit.accounts import oauth
 from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
+from pushit.billing import services as billing
 from pushit.billing.choices import PlanTier
 from pushit.billing.plans import is_account_limit_reached
-from pushit.billing.services import entitlements_for
+from pushit.billing.services import Usage, entitlements_for
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import LimitReached, NotFound, ValidationFailed
 from pushit.platforms.adapter import Connection, Credentials, PlatformError
@@ -151,6 +152,12 @@ def platform_authorization_url(state: str, attempt: oauth.Attempt) -> str:
         redirect_uri=attempt.redirect_uri,
         code_challenge=attempt.code_challenge,
     )
+
+
+def usage_of(user: User) -> Usage:
+    """docs/API.md §4.3. Every account counts, expired ones included, as
+    the account limit counts them."""
+    return billing.usage_of(user, connected_accounts=user.connected_accounts.count())
 
 
 def accounts_of(user: User) -> QuerySet[ConnectedAccount]:

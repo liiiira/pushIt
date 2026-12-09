@@ -190,21 +190,25 @@ def credit_referral(invitee: User) -> None:
             _add_credit(referral.inviter)
 
 
-def usage_of(user: User) -> Usage:
-    """This month's videos, in the user's time zone, and every connected
-    account, expired ones included, as the account limit counts them."""
+def usage_of(user: User, *, connected_accounts: int) -> Usage:
+    """This month's videos, in the user's time zone, beside the accounts
+    the caller counted: they belong to accounts, a layer above billing."""
     month = month_of(user)
+    return Usage(
+        posts_this_month=posts_this_month(user),
+        connected_accounts=connected_accounts,
+        resets_on=(month + dt.timedelta(days=32)).replace(day=1),
+    )
+
+
+def posts_this_month(user: User) -> int:
+    """In the user's time zone."""
     posts = (
-        MonthlyUsage.objects.filter(user=user, month=month)
+        MonthlyUsage.objects.filter(user=user, month=month_of(user))
         .values_list("posts", flat=True)
         .first()
     )
-    next_month = (month + dt.timedelta(days=32)).replace(day=1)
-    return Usage(
-        posts_this_month=posts or 0,
-        connected_accounts=user.connected_accounts.count(),
-        resets_on=next_month,
-    )
+    return posts or 0
 
 
 def consume_post(user: User) -> None:

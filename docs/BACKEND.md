@@ -79,6 +79,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 
 **Rules:**
 - **Imports go down only.** An app imports only apps to its left, never one at its own level or to its right.
+  - **Reverse relations count too,** though `import-linter` cannot see them: `billing` never reads `user.connected_accounts`. An answer that needs both sides is built in the higher app; `accounts` counts the accounts and serves `GET usage` through `billing.services.usage_of(user, connected_accounts=...)`.
 - **Adapters get credentials as arguments.** `platforms` imports only `core`. `accounts.services.credentials_for(account)` returns fresh tokens, so an adapter never reads the database.
 - **The video count is billing's own counter.** `billing` keeps a `MonthlyUsage` counter; it never counts posts.
   - `posts` calls `billing.services.consume_post(user)` inside the schedule transaction, which raises `LimitReached`.
@@ -197,6 +198,8 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - a consent page that approves at once
   - deterministic outcomes that reproduce the fakes' behaviour
   - failure injection through the environment
+  - its posts in Redis, so the API and the workers see the same ones: `SANDBOX_REDIS_URL`, the cache's database unless set, apart from the broker's queues
+  - a token it revoked, or replaced on refresh, refused as `signInExpired`; a token it never issued still works, so tests can make up their own
 - Only where `PLATFORMS_SANDBOX` is on: dev and tests turn it on, it is off unless set, and production refuses to start with it.
   - Without it, a platform with no real adapter is unavailable: `connect` and `reconnect` refuse it (`docs/API.md` §4.2) and the consent page answers 404.
   - So production offers no platform until its real adapter ships.

@@ -5,6 +5,7 @@ import time_machine
 from django.core.cache import cache
 from rest_framework.test import APIClient
 
+from pushit.platforms import sandbox
 from pushit.users.models import User
 from tests.clients import signed_in
 from tests.users.factories import UserFactory
@@ -19,6 +20,13 @@ def api_client() -> APIClient:
 def _fresh_cache() -> None:
     """Throttle counters live in the cache; each test starts from zero."""
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _every_sandbox_token_alive() -> None:
+    """The sandbox remembers revoked tokens in Redis, which outlives a test;
+    tests share made-up tokens, so each one starts with them all alive."""
+    sandbox._redis().delete(sandbox.DEAD_TOKENS_KEY)
 
 
 @pytest.fixture

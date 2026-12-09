@@ -1,4 +1,4 @@
-"""docs/API.md §4.2: connected accounts."""
+"""docs/API.md §4.2: connected accounts; and §4.3's usage, which counts them."""
 
 from django.urls import path
 
@@ -8,6 +8,7 @@ from pushit.accounts.views import (
     ConnectView,
     OAuthCompleteView,
     ReconnectView,
+    UsageView,
 )
 
 urlpatterns = [
@@ -24,4 +25,5 @@ urlpatterns = [
         name="accounts-reconnect",
     ),
     path("accounts/<uuid:account_id>", AccountView.as_view(), name="account"),
+    path("usage", UsageView.as_view(), name="usage"),
 ]

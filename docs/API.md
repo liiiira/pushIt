@@ -142,6 +142,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
   - Until Google Play verification is wired (Phase 3), every other token is `validation`, field `purchase_token`.
 - **Lapsing:** a paid plan counts until `renews_on`, plus 3 days of grace, in the creator's time zone. After that they are on Free until a renewal arrives. A paid plan with no `renews_on` (granted by hand) does not lapse.
 - **Leaving a paid plan** happens in the Play Store's subscription settings, not through this API.
+- **The path is intended.** `billing/purchases` sits under `billing/`, beside the top-level reads (`plans`, `subscription`, `usage`, `referral`). Moving it would change the contract, so it waits for a new API version.
 
 **Usage**
 - `posts_this_month` counts the videos of the creator's month, in their time zone. `resets_on` is the first day of the next one.
@@ -292,6 +293,8 @@ Every key is always present. `?` means the value can be `null`. `tiktok` is `nul
 | `POST posts/{id}/targets/{platform}/snooze` | `{delay_ms}` | `204` | `validation`: `delay_ms` is 0 or less, or the target is neither `awaitingUser` nor `scheduled` | — |
 
 A platform the post is not on is `not_found`.
+
+**The answers are intended.** `retry` answers the post and `confirm` and `snooze` answer `204`, as their `PostsRepository` methods return: `retry` returns the post, and `confirmAssisted` and `snoozeAssisted` return nothing, so the app fetches its posts again. Changing them would change the contract, so it waits for a new API version.
 
 **Polling (`GET posts`)**
 - `ids` lists **every** post and draft of the user, newest first.

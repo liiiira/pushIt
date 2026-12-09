@@ -10,7 +10,7 @@ from django.db.models import Exists
 from rest_framework.test import APIClient
 
 from pushit.billing.models import MonthlyUsage, Subscription
-from pushit.billing.services import usage_of
+from pushit.billing.services import posts_this_month
 from pushit.core.choices import Platform
 from pushit.media.models import VideoAsset
 from pushit.posts import services
@@ -285,7 +285,7 @@ class TestSchedule:
         target, _ = post["targets"]
         assert target["scheduled_at"] == "2026-12-04T09:00:00Z"
         assert target["account_id"] == str(youtube.pk)
-        assert usage_of(user).posts_this_month == 1
+        assert posts_this_month(user) == 1
 
     def test_replaces_the_draft_under_a_new_id(self, client, video, youtube) -> None:
         draft_id = save(client, draft_of(video)).json()["id"]
@@ -331,7 +331,7 @@ class TestSchedule:
         assert code_of(in_the_past) == (400, "validation")
         assert in_the_past.json()["error"]["fields"] == {"schedule": ["inThePast"]}
 
-        assert usage_of(user).posts_this_month == 0
+        assert posts_this_month(user) == 0
         assert not Post.objects.exists()
 
     def test_an_expired_account_is_refused(self, client, user, video) -> None:
@@ -380,7 +380,7 @@ class TestIdempotency:
 
         assert (second.status_code, second.json()) == (201, first.json())
         assert Post.objects.count() == 1
-        assert usage_of(user).posts_this_month == 10_000
+        assert posts_this_month(user) == 10_000
 
     def test_a_refused_request_is_not_remembered(self, client, user, video) -> None:
         draft = draft_of(video, schedule=at(TOMORROW))
@@ -436,7 +436,7 @@ def test_two_requests_at_once_with_one_key_make_one_post() -> None:
     assert [answer.status_code for answer in answers] == [201] * 4
     assert len({answer.json()["id"] for answer in answers}) == 1
     assert Post.objects.count() == 1
-    assert usage_of(user).posts_this_month == 1
+    assert posts_this_month(user) == 1
 
 
 class TestReschedule:
@@ -484,7 +484,7 @@ class TestCancel:
         assert client.post(f"/api/v1/posts/{post_id}/cancel").status_code == 204
 
         assert client.get("/api/v1/posts").json()["ids"] == []
-        assert usage_of(user).posts_this_month == 0
+        assert posts_this_month(user) == 0
 
     def test_refused_once_publishing_started(
         self, client, user, video, youtube
@@ -495,7 +495,7 @@ class TestCancel:
         response = client.post(f"/api/v1/posts/{post_id}/cancel")
 
         assert code_of(response) == (400, "validation")
-        assert usage_of(user).posts_this_month == 1
+        assert posts_this_month(user) == 1
 
     def test_a_draft_cannot_be_cancelled(self, client, video) -> None:
         post_id = save(client, draft_of(video)).json()["id"]

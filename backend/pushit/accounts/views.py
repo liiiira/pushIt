@@ -12,6 +12,7 @@ from pushit.accounts.serializers import (
     ConnectSerializer,
     OAuthCompleteSerializer,
 )
+from pushit.billing.serializers import UsageSerializer
 from pushit.core.serializers import validated
 
 _STARTED = inline_serializer(
@@ -58,3 +59,11 @@ class OAuthCompleteView(APIView):
         data = validated(OAuthCompleteSerializer, request.data)
         account = services.finish(request.user, data["result"])
         return Response(AccountSerializer(account).data)
+
+
+# docs/API.md §4.3, served here: it counts the accounts, which billing, a
+# layer below, cannot read.
+class UsageView(APIView):
+    @extend_schema(responses=UsageSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(UsageSerializer(services.usage_of(request.user)).data)

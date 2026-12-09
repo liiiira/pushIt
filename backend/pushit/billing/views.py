@@ -10,7 +10,6 @@ from pushit.billing.serializers import (
     PurchaseSerializer,
     ReferralSerializer,
     SubscriptionSerializer,
-    UsageSerializer,
 )
 from pushit.core.serializers import validated
 
@@ -26,12 +25,6 @@ class SubscriptionView(APIView):
     def get(self, request: Request) -> Response:
         current = services.subscription_of(request.user)
         return Response(SubscriptionSerializer(current).data)
-
-
-class UsageView(APIView):
-    @extend_schema(responses=UsageSerializer)
-    def get(self, request: Request) -> Response:
-        return Response(UsageSerializer(services.usage_of(request.user)).data)
 
 
 class PurchasesView(APIView):
