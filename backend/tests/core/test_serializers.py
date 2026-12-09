@@ -1,7 +1,9 @@
+import pytest
 from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
 
 from pushit.core.choices import AccountMode, Platform
-from pushit.core.serializers import EnumField, NullWhenBlank
+from pushit.core.serializers import EnumField, NullWhenBlank, validated
 
 
 class _Target(NullWhenBlank, serializers.Serializer):
@@ -49,3 +51,18 @@ def test_an_enum_field_answers_with_the_value() -> None:
         "mode": "assisted",
         "platforms": ["x"],
     }
+
+
+class _Count(serializers.Serializer):
+    count = serializers.IntegerField(min_value=0)
+
+
+def test_validated_answers_the_valid_data() -> None:
+    assert validated(_Count, {"count": "3"}) == {"count": 3}
+
+
+def test_validated_refuses_invalid_data_as_the_api_does() -> None:
+    with pytest.raises(ValidationError) as refused:
+        validated(_Count, {"count": -1})
+
+    assert set(refused.value.detail) == {"count"}

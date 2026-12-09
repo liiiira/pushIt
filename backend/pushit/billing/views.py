@@ -12,6 +12,7 @@ from pushit.billing.serializers import (
     SubscriptionSerializer,
     UsageSerializer,
 )
+from pushit.core.serializers import validated
 
 
 class PlansView(APIView):
@@ -36,9 +37,8 @@ class UsageView(APIView):
 class PurchasesView(APIView):
     @extend_schema(request=PurchaseSerializer, responses={201: SubscriptionSerializer})
     def post(self, request: Request) -> Response:
-        data = PurchaseSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        current = services.record_purchase(request.user, **data.validated_data)
+        data = validated(PurchaseSerializer, request.data)
+        current = services.record_purchase(request.user, **data)
         return Response(SubscriptionSerializer(current).data, status=201)
 
 

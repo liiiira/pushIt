@@ -92,8 +92,8 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 | Module | Holds |
 |---|---|
 | `models.py` | Fields, constraints, `TextChoices`. No business rules. |
-| `services.py` | Every write and every rule, as plain functions taking the user first. Raise `core.errors` exceptions. |
-| `selectors.py` | Reads, as plain functions returning querysets or values |
+| `services.py` | Every write and every rule, as plain functions taking the user first. Raise `core.errors` exceptions. Also the reads, in an app with no `selectors.py`. |
+| `selectors.py` | Reads, as plain functions returning querysets or values, once an app has enough of them for a module (`posts`) |
 | `serializers.py` | Shape and type validation only |
 | `views.py` | Thin: authenticate, parse with a serializer, call one service or selector, serialize |
 | `tasks.py` | Celery tasks; each one calls a service |

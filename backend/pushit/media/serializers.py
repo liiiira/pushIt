@@ -1,7 +1,8 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from pushit.media.models import Upload, VideoAsset
-from pushit.media.services import PART_SIZE_BYTES, part_count, stored_parts
+from pushit.media.services import PART_SIZE_BYTES, part_count
 
 
 class StartUploadSerializer(serializers.Serializer):
@@ -38,13 +39,16 @@ class StoredPartSerializer(serializers.Serializer):
 class UploadProgressSerializer(UploadSerializer):
     """docs/api/examples/uploads_get.json."""
 
+    # The view asks storage and passes them in the context: serializing
+    # never calls S3.
     stored_parts = serializers.SerializerMethodField()
 
     class Meta(UploadSerializer.Meta):
         fields = (*UploadSerializer.Meta.fields, "stored_parts")
 
-    def get_stored_parts(self, upload: Upload) -> StoredPartSerializer(many=True):
-        return StoredPartSerializer(stored_parts(upload), many=True).data
+    @extend_schema_field(StoredPartSerializer(many=True))
+    def get_stored_parts(self, upload: Upload) -> list[dict]:
+        return StoredPartSerializer(self.context["stored_parts"], many=True).data
 
 
 class PartUrlSerializer(serializers.Serializer):

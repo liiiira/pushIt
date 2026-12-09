@@ -3,6 +3,7 @@
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -13,28 +14,18 @@ from pushit.users.tokens import email_verification_token
 
 def send_verification(user: User) -> None:
     link = _link("verify-email", user, email_verification_token.make_token(user))
-    send_mail(
-        subject="Verify your email for pushIt",
-        message=(
-            f"Open this link to verify your email:\n{link}\n\n"
-            "If you did not create a pushIt account, ignore this email."
-        ),
-        from_email=None,
-        recipient_list=[user.email],
-    )
+    _send(user, "Verify your email for pushIt", "users/emails/verification.txt", link)
 
 
 def send_password_reset(user: User) -> None:
     link = _link("reset-password", user, default_token_generator.make_token(user))
-    send_mail(
-        subject="Reset your pushIt password",
-        message=(
-            f"Open this link to choose a new password:\n{link}\n\n"
-            "If you did not ask for this, ignore this email."
-        ),
-        from_email=None,
-        recipient_list=[user.email],
-    )
+    _send(user, "Reset your pushIt password", "users/emails/password_reset.txt", link)
+
+
+def _send(user: User, subject: str, template: str, link: str) -> None:
+    """Plain text: the templates turn autoescape off."""
+    message = render_to_string(template, {"link": link}).strip()
+    send_mail(subject, message, from_email=None, recipient_list=[user.email])
 
 
 def _link(route: str, user: User, token: str) -> str:

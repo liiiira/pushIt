@@ -1,4 +1,4 @@
-"""Sending one push to one device (docs/API.md §4.4, Push).
+"""Sending pushes to a creator's devices (docs/API.md §4.4, Push).
 
 settings.PUSH_SENDER names the sender class. LogSender writes each push to
 the log until Firebase Cloud Messaging is set up (Phase 3).
@@ -7,6 +7,7 @@ the log until Firebase Cloud Messaging is set up (Phase 3).
 import logging
 from typing import Protocol
 
+from celery import shared_task
 from django.conf import settings
 from django.utils.module_loading import import_string
 
@@ -27,3 +28,12 @@ class LogSender:
 
 def sender() -> PushSender:
     return import_string(settings.PUSH_SENDER)()
+
+
+@shared_task
+def send_push(tokens: list[str], data: dict[str, str]) -> None:
+    """One message to each of a creator's devices. Its own module, not tasks:
+    services queues it, and tasks imports services."""
+    one = sender()
+    for token in tokens:
+        one.send(token, data)

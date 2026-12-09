@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 
 from pushit.captions.serializers import SuggestionSerializer, SuggestRequestSerializer
 from pushit.captions.services import suggest
+from pushit.core.serializers import validated
 
 
 class SuggestionsView(APIView):
@@ -14,11 +15,10 @@ class SuggestionsView(APIView):
         responses=SuggestionSerializer(many=True),
     )
     def post(self, request: Request) -> Response:
-        data = SuggestRequestSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
+        data = validated(SuggestRequestSerializer, request.data)
         suggestions = suggest(
             request.user,
-            data.validated_data["caption"],
-            data.validated_data["platforms"],
+            data["caption"],
+            data["platforms"],
         )
         return Response(SuggestionSerializer(suggestions, many=True).data)

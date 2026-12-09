@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from pushit.core.errors import ValidationFailed
+from pushit.core.serializers import validated
 from pushit.posts import selectors, services
 from pushit.posts.models import Post
 from pushit.posts.serializers import (
@@ -31,11 +32,10 @@ class PostsView(APIView):
         responses=PostListSerializer,
     )
     def get(self, request: Request) -> Response:
-        query = PostsQuerySerializer(data=request.query_params)
-        query.is_valid(raise_exception=True)
+        query = validated(PostsQuerySerializer, request.query_params)
         # Before reading: a change made meanwhile is in the next answer too.
         as_of = timezone.now()
-        since = query.validated_data["updated_since"]
+        since = query["updated_since"]
         answer = {
             "ids": selectors.posts_of(request.user).values_list("pk", flat=True),
             "posts": selectors.changed_since(request.user, since),
@@ -53,13 +53,12 @@ class PostsView(APIView):
         ],
     )
     def post(self, request: Request) -> Response:
-        data = SchedulePostSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
+        data = validated(SchedulePostSerializer, request.data)
         post = services.schedule_post(
             request.user,
-            draft_from(data.validated_data["draft"]),
+            draft_from(data["draft"]),
             key=_key_of(request),
-            draft_id=data.validated_data["draft_id"],
+            draft_id=data["draft_id"],
         )
         return Response(PostSerializer(post).data, status=201)
 
@@ -74,9 +73,8 @@ class PostView(APIView):
 class PostScheduleView(APIView):
     @extend_schema(request=ScheduleSerializer, responses=PostSerializer)
     def put(self, request: Request, post_id: uuid.UUID) -> Response:
-        data = ScheduleSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        schedule = schedule_from(data.validated_data)
+        data = validated(ScheduleSerializer, request.data)
+        schedule = schedule_from(data)
         post = services.reschedule_post(request.user, post_id, schedule)
         return Response(PostSerializer(post).data)
 
@@ -91,18 +89,16 @@ class PostCancelView(APIView):
 class DraftsView(APIView):
     @extend_schema(request=DraftSerializer, responses={201: PostSerializer})
     def post(self, request: Request) -> Response:
-        data = DraftSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        post = services.save_draft(request.user, draft_from(data.validated_data))
+        data = validated(DraftSerializer, request.data)
+        post = services.save_draft(request.user, draft_from(data))
         return Response(PostSerializer(post).data, status=201)
 
 
 class DraftView(APIView):
     @extend_schema(request=DraftSerializer, responses=PostSerializer)
     def put(self, request: Request, draft_id: uuid.UUID) -> Response:
-        data = DraftSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        draft = draft_from(data.validated_data)
+        data = validated(DraftSerializer, request.data)
+        draft = draft_from(data)
         post = services.save_draft(request.user, draft, draft_id=draft_id)
         return Response(PostSerializer(post).data)
 
