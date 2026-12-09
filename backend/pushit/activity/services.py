@@ -8,9 +8,9 @@ from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
+from pushit.activity.choices import ActivityKind, FeedbackKind
 from pushit.activity.models import (
     ActivityItem,
-    ActivityKind,
     Device,
     Feedback,
     NotificationPreferences,
@@ -151,7 +151,7 @@ def send_feedback(
     message = message.strip()
     details = (device_details or "").strip()
     fields: dict[str, list[str]] = {}
-    if kind not in Feedback.Kind.values:
+    if kind not in FeedbackKind.values:
         fields["kind"] = ["unknown"]
     if not message:
         fields["message"] = ["required"]

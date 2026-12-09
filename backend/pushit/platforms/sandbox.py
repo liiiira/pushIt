@@ -30,10 +30,14 @@ from pushit.platforms.adapter import (
     PublishRequest,
     RemotePost,
     RemoteStats,
-    RemoteStatus,
 )
 from pushit.platforms.capabilities import PlatformCapability, capability_of
-from pushit.platforms.choices import DeleteMethod, EditableField, TargetFailureReason
+from pushit.platforms.choices import (
+    DeleteMethod,
+    EditableField,
+    RemoteStatus,
+    TargetFailureReason,
+)
 from pushit.platforms.pkce import pkce_challenge
 
 FAILURES_VARIABLE = "PUSHIT_SANDBOX_FAILURES"

@@ -12,7 +12,7 @@ import logging
 import django
 
 django.setup()
-logging.getLogger("pushit.accounts.connect").info("refused the code")
+logging.getLogger("pushit.accounts.services").info("refused the code")
 logging.getLogger("django.request").info("routine request")
 logging.getLogger("django.request").warning("bad request")
 logging.getLogger("django.server").info('"GET /api/v1/health HTTP/1.1" 200 15')
@@ -42,7 +42,7 @@ def test_a_django_process_logs_pushit_info_with_time_level_and_name() -> None:
     stamp = r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"
     assert any(
         re.fullmatch(
-            rf"{stamp},\d+ INFO pushit\.accounts\.connect refused the code", line
+            rf"{stamp},\d+ INFO pushit\.accounts\.services refused the code", line
         )
         for line in lines
     ), lines

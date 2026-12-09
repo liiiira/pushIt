@@ -2,8 +2,9 @@ import datetime as dt
 
 import pytest
 
-from pushit.accounts.services import AccountHealth
-from pushit.billing.plans import PlanTier, plan_for
+from pushit.accounts.choices import AccountHealth
+from pushit.billing.choices import PlanTier
+from pushit.billing.plans import plan_for
 from pushit.core.choices import Platform
 from pushit.platforms.choices import TikTokPrivacy
 from pushit.posts.choices import PostStatus, ScheduleProblem, TargetStatus

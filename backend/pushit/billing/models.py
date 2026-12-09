@@ -3,7 +3,7 @@ from typing import ClassVar
 from django.conf import settings
 from django.db import models
 
-from pushit.billing.plans import BillingPeriod, PlanTier
+from pushit.billing.choices import BillingPeriod, PlanTier
 from pushit.core.models import BaseModel
 
 

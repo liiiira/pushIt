@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from pushit.billing.plans import BillingPeriod, PlanTier
+from pushit.billing.choices import BillingPeriod, PlanTier
 
 
 class PlanSerializer(serializers.Serializer):

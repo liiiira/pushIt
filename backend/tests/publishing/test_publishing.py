@@ -5,16 +5,12 @@ import pytest
 from django.conf import settings as django_settings
 from django.utils import timezone
 
-from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.activity.choices import ActivityKind
+from pushit.activity.models import ActivityItem
 from pushit.activity.services import register_device
 from pushit.core.choices import AccountMode, Platform
-from pushit.platforms.adapter import (
-    Credentials,
-    PublishRequest,
-    RemotePost,
-    RemoteStatus,
-)
-from pushit.platforms.choices import TargetFailureReason
+from pushit.platforms.adapter import Credentials, PublishRequest, RemotePost
+from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget

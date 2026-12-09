@@ -12,7 +12,8 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.utils import timezone
 
-from pushit.billing.plans import PRODUCTS, BillingPeriod, Plan
+from pushit.billing.choices import BillingPeriod
+from pushit.billing.plans import PRODUCTS, Plan
 from pushit.core.errors import ValidationFailed
 
 SANDBOX_PREFIX = "sandbox-"

@@ -6,7 +6,7 @@ from typing import Any
 from rest_framework import serializers
 
 from pushit.core.choices import Platform, in_platform_order
-from pushit.core.serializers import NullWhenBlank
+from pushit.core.serializers import EnumField, NullWhenBlank
 from pushit.media.serializers import VideoAssetSerializer
 from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
 from pushit.posts.choices import TargetStatus
@@ -54,16 +54,11 @@ class ScheduleSerializer(serializers.Serializer):
             raise serializers.ValidationError(message)
         return attrs
 
-    def to_schedule(self) -> Schedule:
-        return Schedule(**self.validated_data)
-
 
 class DraftSerializer(serializers.Serializer):
     video_id = serializers.UUIDField(allow_null=True)
     caption = serializers.CharField(allow_blank=True, trim_whitespace=False)
-    platforms = serializers.ListField(
-        child=serializers.ChoiceField(choices=Platform.choices)
-    )
+    platforms = serializers.ListField(child=EnumField(Platform))
     copies = CopySerializer(many=True)
     cover_at_ms = serializers.IntegerField(min_value=0)
     tiktok = TikTokSerializer()
@@ -76,12 +71,17 @@ def draft_from(data: dict[str, Any]) -> Draft:
     return Draft(
         video_id=data["video_id"],
         caption=data["caption"],
-        platforms=frozenset(Platform(name) for name in data["platforms"]),
+        platforms=frozenset(data["platforms"]),
         copies=[dict(copy) for copy in data["copies"]],
         cover_at_ms=data["cover_at_ms"],
         tiktok=dict(data["tiktok"]),
-        schedule=None if schedule is None else Schedule(**schedule),
+        schedule=None if schedule is None else schedule_from(schedule),
     )
+
+
+def schedule_from(data: dict[str, Any]) -> Schedule:
+    """From the validated data of a ScheduleSerializer."""
+    return Schedule(**data)
 
 
 class SchedulePostSerializer(serializers.Serializer):

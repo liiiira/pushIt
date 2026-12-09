@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
-from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.activity.choices import ActivityKind
+from pushit.activity.models import ActivityItem
 from pushit.core.choices import Platform
 from pushit.core.serializers import NullWhenBlank
 

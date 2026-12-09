@@ -8,8 +8,8 @@ from django.core import mail
 from django.test import Client
 from rest_framework.test import APIClient
 
+from pushit.billing.choices import BillingPeriod, PlanTier
 from pushit.billing.models import Referral, Subscription
-from pushit.billing.plans import BillingPeriod, PlanTier
 from pushit.billing.services import (
     code_for,
     join_with_code,

@@ -5,22 +5,7 @@ docs/api/cases/plans.json keeps both sides equal.
 
 from dataclasses import asdict, dataclass
 
-from django.db import models
-
-
-class PlanTier(models.TextChoices):
-    """lib/domain/enums/plan_tier.dart."""
-
-    FREE = "free"
-    PRO = "pro"
-    STUDIO = "studio"
-
-
-class BillingPeriod(models.TextChoices):
-    """lib/domain/enums/billing_period.dart."""
-
-    MONTHLY = "monthly"
-    YEARLY = "yearly"
+from pushit.billing.choices import BillingPeriod, PlanTier
 
 
 @dataclass(frozen=True)

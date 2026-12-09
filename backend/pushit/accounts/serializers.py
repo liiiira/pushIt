@@ -1,8 +1,10 @@
 from rest_framework import serializers
 
+from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
-from pushit.accounts.services import AccountHealth, health_of
+from pushit.accounts.services import health_of
 from pushit.core.choices import AccountMode, Platform
+from pushit.core.serializers import EnumField
 
 
 class AccountSerializer(serializers.ModelSerializer):
@@ -28,14 +30,8 @@ class AccountSerializer(serializers.ModelSerializer):
 
 
 class ConnectSerializer(serializers.Serializer):
-    platform = serializers.ChoiceField(choices=Platform.choices)
-    mode = serializers.ChoiceField(choices=AccountMode.choices)
-
-    def validate_platform(self, value: str) -> Platform:
-        return Platform(value)
-
-    def validate_mode(self, value: str) -> AccountMode:
-        return AccountMode(value)
+    platform = EnumField(Platform)
+    mode = EnumField(AccountMode)
 
 
 class OAuthCompleteSerializer(serializers.Serializer):

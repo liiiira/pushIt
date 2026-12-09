@@ -3,10 +3,10 @@ import datetime as dt
 import pytest
 import time_machine
 
+from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
 from pushit.accounts.services import (
     EXPIRING_SOON_WITHIN,
-    AccountHealth,
     credentials_for,
     health_of,
 )

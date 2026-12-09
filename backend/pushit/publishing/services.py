@@ -16,9 +16,11 @@ from django.db import transaction
 from django.db.models import F, Max, Q, QuerySet
 from django.utils import timezone
 
+from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
-from pushit.accounts.services import AccountHealth, health_of
-from pushit.activity.models import ActivityItem, ActivityKind
+from pushit.accounts.services import health_of
+from pushit.activity.choices import ActivityKind
+from pushit.activity.models import ActivityItem
 from pushit.activity.services import record_and_notify
 from pushit.core.alerts import alert_operators
 from pushit.core.choices import AccountMode, Platform
@@ -28,10 +30,9 @@ from pushit.platforms.adapter import (
     PlatformError,
     PublishRequest,
     RemotePost,
-    RemoteStatus,
     TikTokOptions,
 )
-from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
+from pushit.platforms.choices import RemoteStatus, TargetFailureReason, TikTokPrivacy
 from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
@@ -189,7 +190,7 @@ def refresh_status(target_id: uuid.UUID) -> None:
     _finish(target_id, remote=remote)
 
 
-def retry(user: User, post_id: uuid.UUID, platform: str) -> None:
+def retry(user: User, post_id: uuid.UUID, platform: Platform) -> None:
     """A failed target goes back to scheduled, now. Its earlier calls count as
     one attempt, so the first call asks the platform before publishing: a post
     it already has is not published again."""
@@ -227,7 +228,7 @@ def retry(user: User, post_id: uuid.UUID, platform: str) -> None:
         post.save(update_fields=["updated_at"])
 
 
-def confirm(user: User, post_id: uuid.UUID, platform: str) -> None:
+def confirm(user: User, post_id: uuid.UUID, platform: Platform) -> None:
     """The creator posted it themselves (assisted): published, with no link,
     and an assistedConfirmed item."""
     with transaction.atomic():
@@ -242,7 +243,9 @@ def confirm(user: User, post_id: uuid.UUID, platform: str) -> None:
         _tell(post, ActivityKind.ASSISTED_CONFIRMED, platform=target.platform)
 
 
-def snooze(user: User, post_id: uuid.UUID, platform: str, delay: dt.timedelta) -> None:
+def snooze(
+    user: User, post_id: uuid.UUID, platform: Platform, delay: dt.timedelta
+) -> None:
     """Asks again later: the target is scheduled `delay` from now."""
     with transaction.atomic():
         post, target = _owned_target(user, post_id, platform)
@@ -458,7 +461,7 @@ def _tell(
 
 
 def _owned_target(
-    user: User, post_id: uuid.UUID, platform: str
+    user: User, post_id: uuid.UUID, platform: Platform
 ) -> tuple[Post, PostTarget]:
     """Locked, post then target. A draft, or a platform the post is not on,
     is not found."""

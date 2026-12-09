@@ -1,8 +1,7 @@
 import pytest
 
+from pushit.billing.choices import BillingPeriod, PlanTier
 from pushit.billing.plans import (
-    BillingPeriod,
-    PlanTier,
     is_account_limit_reached,
     is_post_limit_reached,
     plan_for,

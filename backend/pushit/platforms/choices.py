@@ -32,3 +32,13 @@ class TikTokPrivacy(models.TextChoices):
     EVERYONE = "everyone"
     FRIENDS = "friends"
     ONLY_ME = "onlyMe"
+
+
+class RemoteStatus(models.TextChoices):
+    """What a platform says of a post. Server only: the app sees the target's
+    status, which this one moves."""
+
+    PROCESSING = "processing"
+    PUBLISHED = "published"
+    # Deleted, through pushIt or directly on the platform.
+    REMOVED = "removed"

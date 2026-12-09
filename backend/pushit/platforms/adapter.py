@@ -5,12 +5,11 @@ that talks to the platform raises PlatformError when it fails.
 """
 
 import datetime as dt
-import enum
 from dataclasses import dataclass
 from typing import Protocol
 
 from pushit.platforms.capabilities import PlatformCapability
-from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
+from pushit.platforms.choices import RemoteStatus, TargetFailureReason, TikTokPrivacy
 
 
 @dataclass(frozen=True)
@@ -52,13 +51,6 @@ class PublishRequest:
     title: str | None = None
     cover_at: dt.timedelta = dt.timedelta()
     tiktok: TikTokOptions | None = None
-
-
-class RemoteStatus(enum.Enum):
-    PROCESSING = "processing"
-    PUBLISHED = "published"
-    # Deleted, through pushIt or directly on the platform.
-    REMOVED = "removed"
 
 
 @dataclass(frozen=True)

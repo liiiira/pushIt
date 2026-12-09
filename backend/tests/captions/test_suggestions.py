@@ -3,8 +3,8 @@
 import pytest
 from rest_framework.test import APIClient
 
+from pushit.billing.choices import PlanTier
 from pushit.billing.models import Subscription
-from pushit.billing.plans import PlanTier
 from tests.contract import assert_shape
 from tests.users.factories import UserFactory
 

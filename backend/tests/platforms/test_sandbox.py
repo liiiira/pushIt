@@ -6,13 +6,8 @@ import pytest
 import time_machine
 
 from pushit.core.choices import Platform
-from pushit.platforms.adapter import (
-    Credentials,
-    PlatformError,
-    PublishRequest,
-    RemoteStatus,
-)
-from pushit.platforms.choices import TargetFailureReason
+from pushit.platforms.adapter import Credentials, PlatformError, PublishRequest
+from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.pkce import pkce_challenge
 from pushit.platforms.registry import adapter_for
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter

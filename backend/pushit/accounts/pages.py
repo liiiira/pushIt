@@ -8,8 +8,7 @@ from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_http_methods
 
-from pushit.accounts import connect as accounts
-from pushit.accounts import oauth
+from pushit.accounts import oauth, services
 from pushit.core.choices import Platform
 
 
@@ -32,7 +31,7 @@ def sandbox_consent(request: HttpRequest) -> HttpResponse:
         context = {"platform": Platform(attempt.platform).label, "state": state}
         return render(request, "accounts/sandbox_consent.html", context)
     if request.POST.get("answer") == "approve":
-        return HttpResponseRedirect(accounts.platform_authorization_url(state))
+        return HttpResponseRedirect(services.platform_authorization_url(state))
     return HttpResponseRedirect(
         f"{attempt.redirect_uri}?error=access_denied&state={state}"
     )
@@ -41,7 +40,7 @@ def sandbox_consent(request: HttpRequest) -> HttpResponse:
 @require_GET
 def oauth_callback(request: HttpRequest, platform: str) -> HttpResponse:
     return AppRedirect(
-        accounts.come_back(
+        services.come_back(
             platform=platform,
             state=request.GET.get("state", ""),
             code=request.GET.get("code"),
