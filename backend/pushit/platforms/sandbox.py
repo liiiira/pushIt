@@ -4,6 +4,8 @@ It behaves like a platform, not like a mock:
 - its posts live in Redis (SANDBOX_REDIS_URL), so the API and the workers
   see the same ones
 - publishing twice creates two posts, as on a real platform
+- a token it revoked, or replaced on refresh, is refused as signInExpired;
+  one it never issued still works, so tests can make up their own
 - it enforces the capability table
 
 PUSHIT_SANDBOX_FAILURES injects failures, as platform:call:reason items separated
@@ -42,6 +44,8 @@ from pushit.platforms.choices import (
 from pushit.platforms.pkce import pkce_challenge
 
 FAILURES_VARIABLE = "PUSHIT_SANDBOX_FAILURES"
+# The tokens revoked or replaced, on every platform: random, so never shared.
+DEAD_TOKENS_KEY = "sandbox:dead-tokens"
 
 _SIGN_IN_LASTS = dt.timedelta(days=60)
 _POSTS_LAST = dt.timedelta(days=30)
@@ -82,12 +86,15 @@ class SandboxAdapter:
 
     def refresh(self, credentials: Credentials) -> Credentials:
         self._fail_if_asked("refresh")
-        if credentials.refresh_token is None:
+        if credentials.refresh_token is None or _is_dead(credentials.refresh_token):
             raise PlatformError(TargetFailureReason.SIGN_IN_EXPIRED)
+        _kill(credentials)
         return _new_credentials()
 
     def revoke(self, credentials: Credentials) -> None:
+        """Revoking a dead token again is harmless, as RFC 7009 has it."""
         self._fail_if_asked("revoke")
+        _kill(credentials)
 
     def publish(
         self,
@@ -95,6 +102,7 @@ class SandboxAdapter:
         request: PublishRequest,
     ) -> RemotePost:
         self._fail_if_asked("publish")
+        _require_signed_in(credentials)
         post_id = f"sandbox-{uuid.uuid4()}"
         self._save(post_id, {"reference": request.reference, "published": False})
         key = self._reference_key(request.reference)
@@ -110,6 +118,7 @@ class SandboxAdapter:
     ) -> RemotePost:
         """The first look at a post finds it published."""
         self._fail_if_asked("status")
+        _require_signed_in(credentials)
         post = self._load(post_id)
         if post is None:
             return RemotePost(post_id, RemoteStatus.REMOVED)
@@ -123,6 +132,7 @@ class SandboxAdapter:
         reference: str,
     ) -> RemotePost | None:
         self._fail_if_asked("exists")
+        _require_signed_in(credentials)
         for post_id in self._ids(reference):
             if post := self._load(post_id):
                 if post["published"]:
@@ -139,6 +149,7 @@ class SandboxAdapter:
         caption: str | None,
     ) -> None:
         self._fail_if_asked("edit")
+        _require_signed_in(credentials)
         asked = {
             field
             for field, value in (
@@ -158,6 +169,7 @@ class SandboxAdapter:
         post_id: str,
     ) -> None:
         self._fail_if_asked("delete")
+        _require_signed_in(credentials)
         if self.capabilities.delete_method == DeleteMethod.ASSISTED:
             raise PlatformError(TargetFailureReason.REJECTED_BY_PLATFORM)
         _redis().delete(self._post_key(post_id))
@@ -169,6 +181,7 @@ class SandboxAdapter:
     ) -> RemoteStats:
         """Numbers made from the post's id, so they never change."""
         self._fail_if_asked("stats")
+        _require_signed_in(credentials)
         views = zlib.crc32(post_id.encode()) % 10_000
         return RemoteStats(views=views, likes=views // 8, comments=views // 100)
 
@@ -210,6 +223,22 @@ def _parse_failure(item: str) -> tuple[Platform, str, TargetFailureReason]:
     except ValueError as error:
         message = f"{FAILURES_VARIABLE}: expected platform:call:reason, got {item!r}"
         raise ValueError(message) from error
+
+
+def _require_signed_in(credentials: Credentials) -> None:
+    if _is_dead(credentials.access_token):
+        message = "The sandbox revoked or replaced this token."
+        raise PlatformError(TargetFailureReason.SIGN_IN_EXPIRED, message)
+
+
+def _kill(credentials: Credentials) -> None:
+    tokens = [credentials.access_token, credentials.refresh_token]
+    _redis().sadd(DEAD_TOKENS_KEY, *filter(None, tokens))
+    _redis().expire(DEAD_TOKENS_KEY, _SIGN_IN_LASTS)
+
+
+def _is_dead(token: str) -> bool:
+    return bool(_redis().sismember(DEAD_TOKENS_KEY, token))
 
 
 def _new_credentials() -> Credentials:

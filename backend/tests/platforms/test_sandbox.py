@@ -1,6 +1,6 @@
 import datetime as dt
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -95,6 +95,65 @@ class TestOAuth:
             youtube.refresh(Credentials("a", None, None))
 
         assert error.value.reason == TargetFailureReason.SIGN_IN_EXPIRED
+
+
+# Every call that acts with the creator's sign-in.
+SIGNED_IN_CALLS: dict[str, Callable[[SandboxAdapter, Credentials], object]] = {
+    "publish": lambda adapter, credentials: adapter.publish(credentials, request()),
+    "status": lambda adapter, credentials: adapter.status(credentials, "sandbox-p"),
+    "exists": lambda adapter, credentials: adapter.exists(credentials, "reference"),
+    "edit": lambda adapter, credentials: adapter.edit(
+        credentials, "sandbox-p", title=None, caption="Hi"
+    ),
+    "delete": lambda adapter, credentials: adapter.delete(credentials, "sandbox-p"),
+    "stats": lambda adapter, credentials: adapter.stats(credentials, "sandbox-p"),
+}
+
+
+def connected(adapter: SandboxAdapter) -> Credentials:
+    query = approve(adapter, "verifier")
+    return adapter.exchange_code(
+        code=query["code"][0], redirect_uri=REDIRECT, code_verifier="verifier"
+    ).credentials
+
+
+class TestTokens:
+    """A token the sandbox revoked or replaced is refused, as a platform
+    would; one it never issued (a test's own) still works."""
+
+    @pytest.mark.parametrize("call", SIGNED_IN_CALLS)
+    def test_a_revoked_token_is_signed_out(
+        self, youtube: SandboxAdapter, call: str
+    ) -> None:
+        credentials = connected(youtube)
+        youtube.revoke(credentials)
+
+        with pytest.raises(PlatformError) as refused:
+            SIGNED_IN_CALLS[call](youtube, credentials)
+
+        assert refused.value.reason == TargetFailureReason.SIGN_IN_EXPIRED
+
+    def test_refreshing_replaces_both_old_tokens(self, youtube: SandboxAdapter) -> None:
+        old = connected(youtube)
+        new = youtube.refresh(old)
+
+        with pytest.raises(PlatformError) as publishing:
+            youtube.publish(old, request())
+        with pytest.raises(PlatformError) as refreshing:
+            youtube.refresh(old)
+
+        assert publishing.value.reason == TargetFailureReason.SIGN_IN_EXPIRED
+        assert refreshing.value.reason == TargetFailureReason.SIGN_IN_EXPIRED
+        assert youtube.publish(new, request()).status == RemoteStatus.PROCESSING
+
+    def test_revoking_twice_is_harmless(self, youtube: SandboxAdapter) -> None:
+        credentials = connected(youtube)
+        youtube.revoke(credentials)
+
+        youtube.revoke(credentials)
+
+    def test_a_token_it_never_issued_works(self, youtube: SandboxAdapter) -> None:
+        assert youtube.publish(CREDENTIALS, request()).status == RemoteStatus.PROCESSING
 
 
 class TestPublish:
