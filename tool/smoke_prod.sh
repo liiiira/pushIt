@@ -34,6 +34,10 @@ HTTPS_PORT=$https_port
 POSTGRES_PASSWORD=$(secret)
 DJANGO_SECRET_KEY=$(secret)
 FIELD_ENCRYPTION_KEYS=$(fernet_key)
+# Never called: the checks below don't touch storage.
+S3_ENDPOINT_URL=https://smoke.r2.cloudflarestorage.com
+S3_ACCESS_KEY_ID=smoke
+S3_SECRET_ACCESS_KEY=smoke
 S3_BACKUP_BUCKET=pushit-backups
 EOF
 

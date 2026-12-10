@@ -1,5 +1,6 @@
 import urllib.request
 import uuid
+from pathlib import Path
 from typing import Any
 
 from pushit.core.storage import ensure_bucket, storage_bucket, storage_client
@@ -44,6 +45,35 @@ def test_ensure_bucket_creates_a_missing_bucket(settings: Any) -> None:
         client.head_bucket(Bucket=settings.S3_BUCKET)
     finally:
         client.delete_bucket(Bucket=settings.S3_BUCKET)
+
+
+def test_the_server_s_uploads_send_no_sdk_checksum(tmp_path: Path) -> None:
+    """botocore 1.36 and later stream uploads as aws-chunked with a CRC32
+    trailer, and ask for CRC32 on multipart; R2 does not implement every
+    checksum mode, so the backups upload as before."""
+    ensure_bucket()
+    client = storage_client()
+    sent: list[dict[str, str]] = []
+
+    def record(request: Any, **_: Any) -> None:
+        sent.append(
+            {name.lower(): str(value) for name, value in request.headers.items()}
+        )
+
+    dump = tmp_path / "dump"
+    dump.write_bytes(b"0123456789")
+    client.meta.events.register("before-send", record)
+    try:
+        client.upload_file(str(dump), storage_bucket(), "tests/dump")
+        client.create_multipart_upload(Bucket=storage_bucket(), Key="tests/clip.mp4")
+    finally:
+        client.meta.events.unregister("before-send", record)
+
+    assert len(sent) == 2
+    for headers in sent:
+        assert "x-amz-sdk-checksum-algorithm" not in headers
+        assert "x-amz-checksum-algorithm" not in headers
+        assert "aws-chunked" not in headers.get("content-encoding", "")
 
 
 def test_every_call_shares_one_client() -> None:

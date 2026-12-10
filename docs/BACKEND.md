@@ -265,6 +265,17 @@ One server runs `backend/compose.prod.yaml`:
 
 Videos live in Cloudflare R2, not on the server.
 
+**Storage (Cloudflare R2):**
+1. In the Cloudflare dashboard, under R2, create two buckets: `pushit-videos` (`S3_BUCKET`) and `pushit-backups` (`S3_BACKUP_BUCKET`). Keep both private: no public access and no custom domain, as signed links work only on the S3 API endpoint.
+2. Create an R2 API token with **Object Read & Write**, limited to those two buckets. Its Access Key ID and Secret Access Key, shown once, are `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
+3. Set `S3_ENDPOINT_URL` to the account's S3 API endpoint, `https://<account id>.r2.cloudflarestorage.com`, or `https://<account id>.eu.r2.cloudflarestorage.com` for buckets in the EU jurisdiction. `S3_REGION` stays `auto`, its default.
+
+Production refuses to start without the endpoint and the key pair. Then:
+- **No CORS rule:** no browser reaches the buckets. The app uploads with Android's HTTP client; the server probes each video and hands platforms signed links.
+- **No lifecycle rule:** the server aborts uploads left unfinished for 24 hours, deletes a video 7 days after its last publish, and keeps 14 backups.
+- **Uploads:** the app's parts are 8 MiB, all the same size but the last; R2 needs at least 5 MiB for every part but the last. Each part's link signs its length and lasts an hour.
+- **Checksums:** botocore 1.36 and later add CRC32 checksums to uploads by default, in forms R2 does not all implement. So the client sends one only when an operation requires it (`pushit/core/storage.py`); SigV4's signed SHA-256 still guards each body. Signed links never carry one.
+
 **Deploying:**
 1. Copy `backend/.env.prod.example` to `backend/.env.prod` on the server and fill it in. `.env.prod` is git-ignored.
 2. Point `DOMAIN`'s DNS at the server and open ports 80 and 443.

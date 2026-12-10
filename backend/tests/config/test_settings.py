@@ -77,7 +77,15 @@ def test_production_starts_with_every_secret_set() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["DJANGO_SECRET_KEY", "FIELD_ENCRYPTION_KEYS", "DJANGO_ALLOWED_HOSTS"]
+    "name",
+    [
+        "DJANGO_SECRET_KEY",
+        "FIELD_ENCRYPTION_KEYS",
+        "DJANGO_ALLOWED_HOSTS",
+        "S3_ENDPOINT_URL",
+        "S3_ACCESS_KEY_ID",
+        "S3_SECRET_ACCESS_KEY",
+    ],
 )
 def test_production_refuses_to_start_without(name: str) -> None:
     result = start_production(**{name: None})

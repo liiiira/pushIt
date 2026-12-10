@@ -1,8 +1,10 @@
 """The S3 client for video storage: Cloudflare R2 in production, moto locally.
 
 Videos never pass through the API: the app uploads with presigned URLs
-(docs/BACKEND.md §5). Bucket lifecycle and CORS on R2 are set up by hand.
-Uploads must send the video's Content-Type: moto drops a form-urlencoded body.
+(docs/BACKEND.md §5). The buckets need no CORS rule, as no browser reaches
+them, and no lifecycle rule, as the server deletes what it no longer needs
+(docs/BACKEND.md §8). Uploads must send the video's Content-Type: moto drops
+a form-urlencoded body.
 """
 
 import functools
@@ -23,7 +25,16 @@ def storage_client() -> BaseClient:
         region_name=settings.S3_REGION,
         aws_access_key_id=settings.S3_ACCESS_KEY_ID,
         aws_secret_access_key=settings.S3_SECRET_ACCESS_KEY,
-        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+        config=Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "path"},
+            # botocore 1.36 and later add CRC32 checksums to uploads (aws-chunked
+            # with a trailer, CRC32 on multipart); R2 does not implement every
+            # checksum mode, so only operations that require one send it. The
+            # signed SHA-256 of each body still guards it.
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        ),
     )
 
 
