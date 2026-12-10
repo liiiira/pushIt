@@ -8,6 +8,9 @@ READY = {
     "DJANGO_SECRET_KEY": "x" * 50,
     "FIELD_ENCRYPTION_KEYS": "y3JSXq4wUiWs86pDWq8a_1f5Ps1fQjp8avdYbsLkPss=",
     "DJANGO_ALLOWED_HOSTS": "api.pushit.app",
+    "S3_ENDPOINT_URL": "https://0123456789abcdef.r2.cloudflarestorage.com",
+    "S3_ACCESS_KEY_ID": "r2-key-id",
+    "S3_SECRET_ACCESS_KEY": "r2-secret",
     "S3_BACKUP_BUCKET": "pushit-backups",
 }
 _SANDBOXES = ("BILLING_SANDBOX", "PLATFORMS_SANDBOX")

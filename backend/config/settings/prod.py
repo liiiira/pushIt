@@ -18,6 +18,13 @@ if PLATFORMS_SANDBOX:
 if PUSH_SENDER.endswith(".FcmSender") and not FCM_CREDENTIALS_FILE:
     message = "FCM_CREDENTIALS_FILE is required when PUSH_SENDER is FcmSender."
     raise ImproperlyConfigured(message)
+# Cloudflare R2 (docs/BACKEND.md §8): without it boto3 would call Amazon S3.
+if not S3_ENDPOINT_URL:
+    raise ImproperlyConfigured("S3_ENDPOINT_URL is required in production.")
+if not S3_ACCESS_KEY_ID:
+    raise ImproperlyConfigured("S3_ACCESS_KEY_ID is required in production.")
+if not S3_SECRET_ACCESS_KEY:
+    raise ImproperlyConfigured("S3_SECRET_ACCESS_KEY is required in production.")
 if not S3_BACKUP_BUCKET:
     raise ImproperlyConfigured("S3_BACKUP_BUCKET is required in production.")
 
