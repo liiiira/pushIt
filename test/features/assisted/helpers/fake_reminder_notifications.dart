@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/features/assisted/assisted.dart';
-import 'package:pushit/features/assisted/domain/assisted_reminders.dart';
 
 /// Records what G1 shows and lets a test answer like the device.
 final class FakeReminderNotifications implements ReminderNotifications {

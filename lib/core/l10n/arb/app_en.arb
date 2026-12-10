@@ -2894,6 +2894,32 @@
   "@plansYearly": {
     "description": "H2: shows yearly prices."
   },
+  "pushChannel": "Post updates",
+  "@pushChannel": {
+    "description": "Android notification channel for pushes about posts (published, failed, reconnect, confirmed), shown in system settings."
+  },
+  "pushPublishedBody": "{count, plural, =1{Live on 1 platform.} other{Live on {count} platforms.}}",
+  "@pushPublishedBody": {
+    "description": "Push notification body: the post is published; its title is the notification title.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "pushFailedBody": "Open it to see why, then retry.",
+  "@pushFailedBody": {
+    "description": "Push notification body: the post failed on a platform."
+  },
+  "pushReconnectBody": "Reconnect it before your next post.",
+  "@pushReconnectBody": {
+    "description": "Push notification body: a connected account was signed out."
+  },
+  "pushAssistedConfirmedBody": "Marked as posted.",
+  "@pushAssistedConfirmedBody": {
+    "description": "Push notification body: the creator confirmed an assisted post."
+  },
   "settingsAppearance": "Appearance",
   "@settingsAppearance": {
     "description": "H1: opens the theme choice (a deviation: not on the PDF)."

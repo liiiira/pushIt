@@ -45,4 +45,26 @@ void main() {
     expect(await unavailable.opened.isEmpty, isTrue);
     expect(await unavailable.tokenChanges.isEmpty, isTrue);
   });
+
+  test('a push travels in a notification payload and comes back whole', () {
+    const data = {'kind': 'failed', 'post_id': 'p1', 'platform': 'tiktok'};
+
+    final payload = pushPayloadOf(data);
+
+    expect(payload, startsWith('push:'));
+    expect(
+      pushMessageFromPayload(payload),
+      const PushMessage(
+        kind: ActivityKind.failed,
+        postId: 'p1',
+        platform: PlatformId.tiktok,
+      ),
+    );
+  });
+
+  test('a payload that is not a push is not one', () {
+    expect(pushMessageFromPayload(null), isNull);
+    expect(pushMessageFromPayload('post-1|tiktok'), isNull);
+    expect(pushMessageFromPayload('push:not json'), isNull);
+  });
 }
