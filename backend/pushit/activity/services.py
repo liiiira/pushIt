@@ -79,7 +79,8 @@ def notify(
         "platform_count": platform_count,
     }
     data = {key: str(value) for key, value in fields.items() if value not in (None, "")}
-    push.send_push.delay(tokens, data)
+    for token in tokens:
+        push.send_push.delay(token, data)
 
 
 def record_and_notify(

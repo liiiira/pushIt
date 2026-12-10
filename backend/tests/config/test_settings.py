@@ -86,6 +86,24 @@ def test_production_refuses_to_start_without(name: str) -> None:
     assert f"{name} is required in production" in result.stderr
 
 
+def test_production_refuses_fcm_without_its_service_account_file() -> None:
+    result = start_production(
+        PUSH_SENDER="pushit.activity.push.FcmSender", FCM_CREDENTIALS_FILE=None
+    )
+
+    assert result.returncode != 0
+    assert "FCM_CREDENTIALS_FILE is required" in result.stderr
+
+
+def test_production_starts_with_fcm_and_its_file() -> None:
+    result = start_production(
+        PUSH_SENDER="pushit.activity.push.FcmSender",
+        FCM_CREDENTIALS_FILE="/run/secrets/firebase-service-account.json",
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
 def test_the_email_settings_leave_no_stray_setting_behind() -> None:
     assert not hasattr(base, "EMAIL_CONFIG")
     assert base.EMAIL_BACKEND

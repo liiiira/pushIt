@@ -222,9 +222,12 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
   | `reconnectNeeded` | Accounts, `/accounts` |
   | `assistedReminder` | G2, `/assisted/<post_id>/<platform>` |
 
-- **Not in v1:**
-  - The weekly plan push. The switch is stored, but nothing sends it.
-  - Real delivery, which waits for a Firebase project (Phase 3). Until then the server's sender writes each push to the log.
+- **Delivery:** `PUSH_SENDER` picks the sender. `FcmSender` sends with Firebase Cloud Messaging (HTTP v1), signed in with the service account in `FCM_CREDENTIALS_FILE`; `LogSender`, the default, writes each push to the log.
+  - Each device gets its own task, so a retry never repeats another device's push.
+  - FCM busy or unreachable (429, 5xx, no connection): tried again with backoff.
+  - A token FCM no longer knows (`UNREGISTERED`): its device is removed.
+  - Any other refusal (a bad payload, wrong credentials) fails the task and is logged; the device stays.
+- **Not in v1:** the weekly plan push. The switch is stored, but nothing sends it.
 
 ### 4.5 Media (B, `MediaRepository`)
 

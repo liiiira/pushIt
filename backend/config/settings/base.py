@@ -189,9 +189,11 @@ S3_BUCKET = env.str("S3_BUCKET", default="pushit-videos")
 S3_BACKUP_BUCKET = env.str("S3_BACKUP_BUCKET", default="")
 BACKUPS_KEPT = 14
 
-# The push sender class (pushit/activity/push.py). The log sender until
-# Firebase Cloud Messaging is set up (Phase 3).
+# The push sender class (pushit/activity/push.py): LogSender writes pushes
+# to the log; FcmSender sends them with Firebase Cloud Messaging.
 PUSH_SENDER = env.str("PUSH_SENDER", default="pushit.activity.push.LogSender")
+# The service-account JSON FcmSender signs in with; outside the repository.
+FCM_CREDENTIALS_FILE = env.str("FCM_CREDENTIALS_FILE", default="")
 
 # Accepts "sandbox-" purchase tokens without Google Play (docs/API.md §4.3).
 # Off unless set; production refuses to start with it on.

@@ -15,6 +15,9 @@ if BILLING_SANDBOX:
     raise ImproperlyConfigured("BILLING_SANDBOX must be off in production.")
 if PLATFORMS_SANDBOX:
     raise ImproperlyConfigured("PLATFORMS_SANDBOX must be off in production.")
+if PUSH_SENDER.endswith(".FcmSender") and not FCM_CREDENTIALS_FILE:
+    message = "FCM_CREDENTIALS_FILE is required when PUSH_SENDER is FcmSender."
+    raise ImproperlyConfigured(message)
 if not S3_BACKUP_BUCKET:
     raise ImproperlyConfigured("S3_BACKUP_BUCKET is required in production.")
 
