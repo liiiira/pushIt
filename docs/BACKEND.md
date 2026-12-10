@@ -287,6 +287,21 @@ Production refuses to start without the endpoint and the key pair. Then:
 
 `DOMAIN` sets the allowed host and `PUBLIC_BASE_URL`, so the links in emails use it.
 
+**Email** (verification, password reset, alerts):
+1. With any provider that offers SMTP, verify the domain you send from (its SPF and DKIM records), and get an SMTP user and password.
+2. Set, in `.env.prod`:
+
+   ```sh
+   EMAIL_URL=smtp+tls://<user>:<password>@<smtp host>:587
+   DEFAULT_FROM_EMAIL=pushIt <no-reply@example.com>
+   ```
+
+- `smtp+tls://` is STARTTLS, on port 587; `smtp+ssl://` is TLS from the first byte, on port 465. `smtps://` is STARTTLS too, despite its name.
+- Percent-encode the user and the password: `@` is `%40`, `/` is `%2F`, `:` is `%3A`.
+- Production refuses to start with `EMAIL_URL` set and no `DEFAULT_FROM_EMAIL`. Alerts and server errors come from the same address.
+- The two emails go out while the request waits, with a 10-second network timeout (`EMAIL_TIMEOUT`). A provider that fails is logged, not raised: registering still succeeds, and the creator can resend the verification or ask for another reset.
+- Until `EMAIL_URL` is set, every email goes to the API's and the worker's logs.
+
 **Before deploying a change to the stack,** run `tool/smoke_prod.sh`. It builds the stack locally with throwaway secrets, behind Caddy on ports 8080 and 8443 with Caddy's local certificate. It then checks:
 - health, the HTTP redirect, HSTS, the admin page and its static files
 - that migrations ran, `pg_dump` in the worker reaches the database, and the worker answers
