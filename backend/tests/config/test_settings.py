@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from config.settings import base
-from tests.production import start_production
+from tests.production import production_settings, start_production
 
 _LOG_FROM_A_DJANGO_PROCESS = """
 import logging
@@ -115,3 +115,65 @@ def test_production_starts_with_fcm_and_its_file() -> None:
 def test_the_email_settings_leave_no_stray_setting_behind() -> None:
     assert not hasattr(base, "EMAIL_CONFIG")
     assert base.EMAIL_BACKEND
+
+
+def test_an_email_provider_never_holds_a_worker_for_long() -> None:
+    """Emails go out while the request waits (registering, a reset)."""
+    assert 0 < base.EMAIL_TIMEOUT <= 30
+
+
+_EMAIL = (
+    "EMAIL_BACKEND",
+    "EMAIL_HOST",
+    "EMAIL_PORT",
+    "EMAIL_USE_TLS",
+    "EMAIL_USE_SSL",
+    "EMAIL_HOST_USER",
+    "EMAIL_HOST_PASSWORD",
+)
+_SMTP = "django.core.mail.backends.smtp.EmailBackend"
+
+
+@pytest.mark.parametrize(
+    ("url", "port", "tls", "ssl"),
+    [
+        # STARTTLS on 587, as most providers document it.
+        ("smtp+tls://apikey:p%40ss%2Fword@smtp.example.com:587", 587, True, None),
+        # TLS from the first byte on 465.
+        ("smtp+ssl://apikey:p%40ss%2Fword@smtp.example.com:465", 465, None, True),
+    ],
+)
+def test_production_sends_through_the_provider_in_email_url(
+    url: str, port: int, tls: bool | None, ssl: bool | None
+) -> None:
+    found = production_settings(
+        *_EMAIL, EMAIL_URL=url, DEFAULT_FROM_EMAIL="pushIt <hello@pushit.example>"
+    )
+
+    assert found == {
+        "EMAIL_BACKEND": _SMTP,
+        "EMAIL_HOST": "smtp.example.com",
+        "EMAIL_PORT": port,
+        "EMAIL_USE_TLS": tls,
+        "EMAIL_USE_SSL": ssl,
+        "EMAIL_HOST_USER": "apikey",
+        # Percent-encoded in the URL.
+        "EMAIL_HOST_PASSWORD": "p@ss/word",
+    }
+
+
+def test_production_needs_a_sender_once_it_sends_email() -> None:
+    result = start_production(
+        EMAIL_URL="smtp+tls://apikey:secret@smtp.example.com:587",
+        DEFAULT_FROM_EMAIL=None,
+    )
+
+    assert result.returncode != 0
+    assert "DEFAULT_FROM_EMAIL is required in production" in result.stderr
+
+
+def test_production_without_email_needs_no_sender() -> None:
+    """Until EMAIL_URL is set, emails go to the log (docs/BACKEND.md §8)."""
+    result = start_production(EMAIL_URL=None, DEFAULT_FROM_EMAIL=None)
+
+    assert result.returncode == 0, result.stderr

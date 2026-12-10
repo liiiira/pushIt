@@ -27,6 +27,13 @@ if not S3_SECRET_ACCESS_KEY:
     raise ImproperlyConfigured("S3_SECRET_ACCESS_KEY is required in production.")
 if not S3_BACKUP_BUCKET:
     raise ImproperlyConfigured("S3_BACKUP_BUCKET is required in production.")
+# A provider sends only from an address on a domain it verified.
+if EMAIL_BACKEND.endswith(".smtp.EmailBackend") and not env.str(
+    "DEFAULT_FROM_EMAIL", default=""
+):
+    raise ImproperlyConfigured(
+        "DEFAULT_FROM_EMAIL is required in production once EMAIL_URL is set."
+    )
 
 CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

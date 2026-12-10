@@ -62,6 +62,19 @@ def test_register_rejects_bad_fields(api_client, overrides, field) -> None:
 
 
 @pytest.mark.django_db
+def test_registering_works_while_the_email_provider_is_down(
+    api_client: APIClient, settings
+) -> None:
+    """A 500 would leave the account made, and trying again `taken`."""
+    settings.EMAIL_BACKEND = "tests.users.refusing_mail.RefusingBackend"
+
+    response = register(api_client)
+
+    assert response.status_code == 201
+    assert User.objects.filter(email="lyes@example.com").exists()
+
+
+@pytest.mark.django_db
 def test_an_email_registers_once_whatever_its_case(api_client) -> None:
     register(api_client)
 
