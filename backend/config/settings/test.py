@@ -15,5 +15,10 @@ CELERY_TASK_EAGER_PROPAGATES = True
 BILLING_SANDBOX = True
 PLATFORMS_SANDBOX = True
 
+# Never a real push, whatever a developer's .env switches on for the dev
+# server; tests that check what is sent set their own recording sender.
+PUSH_SENDER = "pushit.activity.push.LogSender"
+FCM_CREDENTIALS_FILE = ""
+
 # One process, and nothing kept between runs.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
