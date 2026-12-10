@@ -122,4 +122,14 @@ void main() {
     expect: () => const [RegisterState(isSubmitting: true), RegisterState()],
     verify: (_) => verify(auth.signInWithGoogle).called(1),
   );
+
+  blocTest<RegisterCubit, RegisterState>(
+    "shows nothing when the creator closes Google's account chooser",
+    setUp: () =>
+        when(auth.signInWithGoogle)
+            .thenAnswer((_) async => throw const CanceledFailure()),
+    build: () => RegisterCubit(auth: auth),
+    act: (cubit) => cubit.googleTapped(),
+    expect: () => const [RegisterState(isSubmitting: true), RegisterState()],
+  );
 }

@@ -16,6 +16,7 @@ import 'package:pushit/data/fake/fake_subscription_repository.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/data/remote/device_connectivity_repository.dart';
 import 'package:pushit/data/remote/device_time_zone.dart';
+import 'package:pushit/data/remote/google_id_token_source.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
 import 'package:pushit/data/remote/http/session_store.dart';
@@ -96,13 +97,14 @@ final class Dependencies {
   ///
   /// Debug builds buy plans with sandbox tokens, which only a dev server
   /// with `BILLING_SANDBOX` accepts; release builds wait for Google Play
-  /// billing.
+  /// billing. [google] gives "Continue with Google" its ID tokens.
   factory remote({
     required String apiBaseUrl,
     required Clock clock,
     required RefreshBus refreshBus,
     required PushMessages push,
     SessionStore? session,
+    GoogleIdTokenSource google = const GoogleSignInUnavailable(),
   }) {
     final store = session ?? SecureSessionStore();
     final api = ApiClient(baseUrl: apiBaseUrl, session: store);
@@ -111,6 +113,7 @@ final class Dependencies {
       session: store,
       refreshBus: refreshBus,
       timeZone: deviceTimeZone,
+      google: google,
       pushToken: push.token,
     );
     return Dependencies(

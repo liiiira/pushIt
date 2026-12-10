@@ -123,8 +123,9 @@ SPECTACULAR_SETTINGS = {
     },
 }
 
-# OAuth client ids whose Google ID tokens we accept (web, and Android if used as
-# audience). Empty turns "Continue with Google" off.
+# The audiences of the Google ID tokens we accept: the Web OAuth client id the
+# app asks Google for (its GOOGLE_SERVER_CLIENT_ID; the Android client is only
+# the token's azp). Empty turns "Continue with Google" off.
 GOOGLE_CLIENT_IDS = env.list("GOOGLE_CLIENT_IDS", default=[])
 
 # Links in emails point here (verify-email, reset-password pages).

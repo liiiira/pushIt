@@ -40,6 +40,17 @@ The app runs on the backend in `backend/` with `--dart-define=DATA_SOURCE=remote
 
 Without the Firebase values the app runs as before, with no push. Messages are data-only: in the background the app writes and shows the notification itself; in the foreground it refreshes, and G1 handles a waiting assisted post.
 
+## On the API, with Google sign-in
+
+"Continue with Google" needs the Web OAuth client id that the server lists in `GOOGLE_CLIENT_IDS`. `docs/BACKEND.md` §6 says how to create it and the Android clients:
+
+```sh
+flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://localhost:8000 \
+  --dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>
+```
+
+It can go with the Firebase values above. Without it, Google sign-in on the API fails at once; the fakes need nothing.
+
 ## Fake-data scenarios
 
 The app starts on a scenario chosen at build time:

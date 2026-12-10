@@ -108,6 +108,16 @@ void main() {
     verify: (_) => verify(auth.signInWithGoogle).called(1),
   );
 
+  blocTest<SignInCubit, SignInState>(
+    "shows nothing when the creator closes Google's account chooser",
+    setUp: () =>
+        when(auth.signInWithGoogle)
+            .thenAnswer((_) async => throw const CanceledFailure()),
+    build: () => SignInCubit(auth: auth),
+    act: (cubit) => cubit.googleTapped(),
+    expect: () => const [SignInState(isSubmitting: true), SignInState()],
+  );
+
   test('ignores taps while signing in, and the result once closed', () async {
     final pending = Completer<void>();
     when(auth.signInWithGoogle).thenAnswer((_) => pending.future);
