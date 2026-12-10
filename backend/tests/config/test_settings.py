@@ -88,7 +88,7 @@ def test_production_starts_with_every_secret_set() -> None:
     ],
 )
 def test_production_refuses_to_start_without(name: str) -> None:
-    result = start_production(**{name: None})
+    result = start_production(**{name: ""})
 
     assert result.returncode != 0
     assert f"{name} is required in production" in result.stderr
@@ -96,7 +96,7 @@ def test_production_refuses_to_start_without(name: str) -> None:
 
 def test_production_refuses_fcm_without_its_service_account_file() -> None:
     result = start_production(
-        PUSH_SENDER="pushit.activity.push.FcmSender", FCM_CREDENTIALS_FILE=None
+        PUSH_SENDER="pushit.activity.push.FcmSender", FCM_CREDENTIALS_FILE=""
     )
 
     assert result.returncode != 0
@@ -190,7 +190,7 @@ def test_production_sends_through_the_provider_in_email_url(
 def test_production_needs_a_sender_once_it_sends_email() -> None:
     result = start_production(
         EMAIL_URL="smtp+tls://apikey:secret@smtp.example.com:587",
-        DEFAULT_FROM_EMAIL=None,
+        DEFAULT_FROM_EMAIL="",
     )
 
     assert result.returncode != 0
@@ -199,6 +199,6 @@ def test_production_needs_a_sender_once_it_sends_email() -> None:
 
 def test_production_without_email_needs_no_sender() -> None:
     """Until EMAIL_URL is set, emails go to the log (docs/BACKEND.md §8)."""
-    result = start_production(EMAIL_URL=None, DEFAULT_FROM_EMAIL=None)
+    result = start_production(EMAIL_URL=None, DEFAULT_FROM_EMAIL="")
 
     assert result.returncode == 0, result.stderr
