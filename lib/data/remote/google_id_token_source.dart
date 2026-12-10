@@ -7,7 +7,7 @@ import 'package:pushit/core/failures.dart';
 abstract interface class GoogleIdTokenSource {
   /// Google sign-in for the API whose Web OAuth client is [serverClientId]
   /// (`--dart-define=GOOGLE_SERVER_CLIENT_ID`), or [GoogleSignInUnavailable]
-  /// when it is empty, as in CI and fake builds.
+  /// without one, as in CI and fake builds.
   factory forServer(String serverClientId) => serverClientId.isEmpty
       ? const GoogleSignInUnavailable()
       : GoogleSignInIdTokens(serverClientId: serverClientId);

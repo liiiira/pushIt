@@ -5,6 +5,7 @@ import 'package:pushit/app/push/push_notifications.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/preferences/app_preferences.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/remote/google_id_token_source.dart';
 
 /// The fake-data scenario: `--dart-define=SCENARIO=<name>`, one of
 /// populated (default), firstUse, freeLimit, offline, error or slow.
@@ -23,6 +24,11 @@ const apiBaseUrl = String.fromEnvironment(
   defaultValue: defaultApiBaseUrl,
 );
 
+/// `--dart-define=GOOGLE_SERVER_CLIENT_ID=...`: the Web OAuth client id the
+/// API lists in `GOOGLE_CLIENT_IDS`. Empty (the default) leaves "Continue
+/// with Google" off on the API (docs/BACKEND.md §6).
+const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final isRemote = DataSource.fromName(dataSourceName) == DataSource.remote;
@@ -35,6 +41,9 @@ Future<void> main() async {
       // On the API only, with the Firebase dart-defines (README).
       push: isRemote
           ? await startFirebasePush(options: firebaseOptions())
+          : null,
+      google: isRemote
+          ? GoogleIdTokenSource.forServer(googleServerClientId)
           : null,
     ),
   );

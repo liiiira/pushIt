@@ -17,6 +17,7 @@ import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_posts_repository.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/remote/google_id_token_source.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
 import 'package:pushit/data/remote/push_messages.dart';
 import 'package:pushit/domain/domain.dart';
@@ -34,6 +35,7 @@ class AppRoot extends StatefulWidget {
     required this.initialScenario,
     this.remoteApiBaseUrl,
     this.push,
+    this.google,
     super.key,
   });
 
@@ -47,6 +49,10 @@ class AppRoot extends StatefulWidget {
   /// Push on the device (`startFirebasePush`); none on the fakes, or when
   /// Firebase is not set up.
   final PushMessages? push;
+
+  /// "Continue with Google" on the device (`GoogleIdTokenSource.forServer`);
+  /// unavailable without it.
+  final GoogleIdTokenSource? google;
 
   @override
   State<AppRoot> createState() => _AppRootState();
@@ -138,6 +144,7 @@ final class _Session {
       clock: root.clock,
       refreshBus: refreshBus,
       push: push,
+      google: root.google ?? const GoogleSignInUnavailable(),
     );
     final cleanUps = <void Function()>[
       onResume.dispose,
