@@ -19,7 +19,7 @@ abstract interface class GoogleIdTokenSource {
 
 /// Android's Sign in with Google (Credential Manager), through
 /// google_sign_in. The ID token's audience is the Web OAuth client the API
-/// lists in `GOOGLE_CLIENT_IDS` (README, Google sign-in).
+/// lists in `GOOGLE_CLIENT_IDS` (docs/BACKEND.md §6).
 ///
 /// A wrong package name or signing certificate on the Android OAuth client
 /// also arrives as a cancel: Credential Manager can't tell them apart.

@@ -242,6 +242,22 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 - **Plain HTTP** is allowed only in debug builds, and only to `10.0.2.2` and `localhost` (`android/app/src/debug/res/xml/network_security_config.xml`). Release builds need HTTPS.
 - **Emails** (verification, password reset) are printed in the `runserver` terminal; open their links in a browser.
 
+**Google sign-in** ("Continue with Google", A5 and A6) needs one Google Cloud project with two OAuth clients, and the same Web client id on both sides. The Firebase project's (README) will do:
+1. In the Google Cloud console, under Google Auth Platform, fill in the branding (app name, support email) and the audience. Sign-in asks only for the `openid`, email and profile scopes, which need no review.
+2. Create a client of type **Web application**, for example "pushIt API". Its client id (`<number>-<id>.apps.googleusercontent.com`) is the one both sides use; it needs no redirect URI, and its secret is not used.
+3. Create a client of type **Android**, with the package name `app.pushit.pushit` and the SHA-1 of the key that signs the build. Make one per key: the debug key (`keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`), the upload key, and Google Play's app signing key (Play Console, App integrity).
+4. The server accepts ID tokens whose audience is that Web client: `GOOGLE_CLIENT_IDS=<web client id>` in `backend/.env` (or `.env.prod`). Empty turns Google sign-in off.
+5. The app asks Google for a token for that Web client:
+
+   ```sh
+   flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://10.0.2.2:8000 \
+     --dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>
+   ```
+
+- Without `GOOGLE_SERVER_CLIENT_ID`, as in CI, "Continue with Google" on the API fails at once with the generic error. The fakes ignore it.
+- The device needs Google Play services and a Google account: on the emulator, a system image with Google Play or Google APIs.
+- Android's Credential Manager reports a missing or wrong Android client (package name, SHA-1) as a cancel: the chooser closes and nothing happens. Check the client first when that happens.
+
 ## 7. Testing
 
 - **TDD**, as in `docs/CONVENTIONS.md` §7: write the failing test first.
