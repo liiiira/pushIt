@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:equatable/equatable.dart';
 import 'package:pushit/domain/domain.dart';
 
@@ -37,6 +39,24 @@ PushMessage? pushMessageFromData(Map<String, Object?> data) {
     platform: platform,
     platformCount: count is String ? int.tryParse(count) : null,
   );
+}
+
+const String _pushPayloadPrefix = 'push:';
+
+/// A push's data, as the payload of the notification that shows it.
+String pushPayloadOf(Map<String, String> data) =>
+    '$_pushPayloadPrefix${jsonEncode(data)}';
+
+/// The push a notification [payload] carries; `null` for any other payload
+/// (G1's reminders) or one this version does not know.
+PushMessage? pushMessageFromPayload(String? payload) {
+  if (payload == null || !payload.startsWith(_pushPayloadPrefix)) return null;
+  try {
+    final data = jsonDecode(payload.substring(_pushPayloadPrefix.length));
+    return data is Map<String, Object?> ? pushMessageFromData(data) : null;
+  } on FormatException {
+    return null;
+  }
 }
 
 /// Firebase Cloud Messaging on the device. `PushCoordinator` registers the

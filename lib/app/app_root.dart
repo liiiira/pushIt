@@ -33,6 +33,7 @@ class AppRoot extends StatefulWidget {
     required this.clock,
     required this.initialScenario,
     this.remoteApiBaseUrl,
+    this.push,
     super.key,
   });
 
@@ -42,6 +43,10 @@ class AppRoot extends StatefulWidget {
 
   /// The API's address (`API_BASE_URL`), or `null` for the fakes.
   final String? remoteApiBaseUrl;
+
+  /// Push on the device (`startFirebasePush`); none on the fakes, or when
+  /// Firebase is not set up.
+  final PushMessages? push;
 
   @override
   State<AppRoot> createState() => _AppRootState();
@@ -127,8 +132,7 @@ final class _Session {
   factory remote(String apiBaseUrl, AppRoot root) {
     final refreshBus = RefreshBus();
     final onResume = refreshOnResume(refreshBus);
-    // Firebase Cloud Messaging arrives with a Firebase project (Phase 3).
-    const PushMessages push = PushUnavailable();
+    final push = root.push ?? const PushUnavailable();
     final dependencies = Dependencies.remote(
       apiBaseUrl: apiBaseUrl,
       clock: root.clock,

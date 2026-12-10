@@ -18,7 +18,6 @@ import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/assisted/assisted.dart';
-import 'package:pushit/features/assisted/domain/assisted_reminders.dart';
 import 'package:pushit/features/onboarding/presentation/pages/splash_page.dart';
 
 import '../helpers/helpers.dart';

@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pushit/core/notifications/notification_taps.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/assisted/assisted.dart';
-import 'package:pushit/features/assisted/domain/assisted_reminders.dart';
 
 const _channel = MethodChannel('dexterous.com/flutter/local_notifications');
 
@@ -107,6 +107,20 @@ void main() {
         action: ReminderAction.remind,
       ),
     ]);
+  });
+
+  test('every tap also reaches NotificationTaps, pushes included', () async {
+    final taps = <String?>[];
+    final subscription = NotificationTaps.payloads.listen(taps.add);
+    addTearDown(subscription.cancel);
+    await notifications.initialize(onResponse: responses.add);
+
+    await respond();
+    await respond(payload: 'push:{"kind":"published"}');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(taps, [_reminder.payload, 'push:{"kind":"published"}']);
+    expect(responses, hasLength(1));
   });
 
   test('asks for the Android permission', () async {

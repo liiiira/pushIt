@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app_root.dart';
 import 'package:pushit/app/data_source.dart';
+import 'package:pushit/app/push/push_notifications.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/preferences/app_preferences.dart';
 import 'package:pushit/data/fake/scenario.dart';
@@ -24,13 +25,16 @@ const apiBaseUrl = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final isRemote = DataSource.fromName(dataSourceName) == DataSource.remote;
   runApp(
     AppRoot(
       preferences: await SharedAppPreferences.load(),
       clock: const SystemClock(),
       initialScenario: Scenario.fromName(scenarioName),
-      remoteApiBaseUrl: DataSource.fromName(dataSourceName) == DataSource.remote
-          ? apiBaseUrl
+      remoteApiBaseUrl: isRemote ? apiBaseUrl : null,
+      // On the API only, with the Firebase dart-defines (README).
+      push: isRemote
+          ? await startFirebasePush(options: firebaseOptions())
           : null,
     ),
   );

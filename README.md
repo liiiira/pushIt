@@ -22,6 +22,24 @@ flutter gen-l10n
 flutter run
 ```
 
+## On the API, with push notifications
+
+The app runs on the backend in `backend/` with `--dart-define=DATA_SOURCE=remote` (see CLAUDE.md for the server). Push notifications need a Firebase project:
+
+1. In the Firebase console, add an Android app with the package `app.pushit.pushit` and download its `google-services.json`.
+2. Turn it into the app's Firebase values, in the git-ignored `secrets/` folder:
+   ```sh
+   mkdir -p secrets && tool/firebase_defines.sh path/to/google-services.json > secrets/firebase.json
+   ```
+3. Run or build with them:
+   ```sh
+   flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://localhost:8000 \
+     --dart-define-from-file=secrets/firebase.json
+   ```
+4. On the server, set `PUSH_SENDER=pushit.activity.push.FcmSender` and `FCM_CREDENTIALS_FILE` to the project's service-account key (`backend/.env.example`).
+
+Without the Firebase values the app runs as before, with no push. Messages are data-only: in the background the app writes and shows the notification itself; in the foreground it refreshes, and G1 handles a waiting assisted post.
+
 ## Fake-data scenarios
 
 The app starts on a scenario chosen at build time:
