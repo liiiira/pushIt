@@ -1,5 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pushit/core/notifications/notification_taps.dart';
 import 'package:pushit/features/assisted/domain/assisted_reminders.dart';
 import 'package:pushit/features/assisted/presentation/widgets/reminder_notifications.dart';
 
@@ -30,6 +31,8 @@ final class LocalReminderNotifications implements ReminderNotifications {
         android: AndroidInitializationSettings(_icon),
       ),
       onDidReceiveNotificationResponse: (response) {
+        // The app's one tap callback: push notifications hear theirs there.
+        NotificationTaps.add(response.payload);
         if (_responseOf(response) case final reminder?) onResponse(reminder);
       },
     ),
