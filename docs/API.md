@@ -76,7 +76,7 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 
 | Method and path | Body or result | Notes |
 |---|---|---|
-| `POST auth/register` | `{name, email, password, time_zone, referral_code?}` → `201` tokens + user | Validation: empty name, invalid email, password under 8 characters, unknown IANA time zone, email taken (in any case). Sends the verification email. `referral_code`: see §4.3, Referral. |
+| `POST auth/register` | `{name, email, password, time_zone, referral_code?}` → `201` tokens + user | Validation: empty name, invalid email, password under 8 characters, unknown IANA time zone, email taken (in any case). Sends the verification email; an email provider that fails doesn't fail the request (the app offers resend). `referral_code`: see §4.3, Referral. |
 | `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation`, field `password`, code `mismatch`, whichever of the two is wrong. |
 | `POST auth/token/refresh` | `{refresh}` → `{access, refresh}` | Rotates: the used refresh token then answers `401`. Access tokens last 15 minutes, refresh tokens 30 days. |
 | `POST auth/google` | `{id_token, time_zone, referral_code?}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password and is signed out everywhere. Otherwise → `validation`: field `id_token` (`invalid`, `unverified_email`, `deactivated`, or `unavailable` when the server has no client ids), or field `time_zone` for a new account. `referral_code` counts only when this sign-in creates the account (§4.3). |
