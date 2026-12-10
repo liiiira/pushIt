@@ -14,6 +14,13 @@ void main() {
     );
   });
 
+  test('a cancel is no failure: the creator backed out', () async {
+    expect(
+      await attemptAuth(() async => throw const CanceledFailure()),
+      isNull,
+    );
+  });
+
   test(
     'turns any other error into UnknownFailure, so the form recovers',
     () async {
