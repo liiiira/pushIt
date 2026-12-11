@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/app_repositories.dart';
 import 'package:pushit/app/router/route_paths.dart';
+import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
@@ -27,6 +28,10 @@ Future<MockGoRouter> _pump(
   await tester.pump();
   return router;
 }
+
+/// The C2 row of [platform].
+Finder _row(String platform) =>
+    find.ancestor(of: find.text(platform), matching: find.byType(AppListRow));
 
 const _platforms = {
   'YouTube': 'Channel',
@@ -54,6 +59,44 @@ void main() {
     }
     expect(find.text('Account'), findsNWidgets(3));
     expect(find.byIcon(LucideIcons.lock), findsNothing);
+  });
+
+  testAcrossLayouts('C2: a platform already connected says so', (
+    tester,
+    layout,
+  ) async {
+    await _pump(tester, testDependencies(), layout: layout);
+
+    // YouTube, Instagram, Facebook, and TikTok: its sign-in expired, but it
+    // is connected, and C4 signs in again.
+    await tester.scrollUntilVisible(find.text('TikTok'), 100);
+    expect(find.text('Connected'), findsNWidgets(4));
+    expect(
+      find.descendant(
+        of: _row('YouTube'),
+        matching: find.byIcon(LucideIcons.chevronRight),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: _row('Threads'),
+        matching: find.byIcon(LucideIcons.chevronRight),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a platform already connected does nothing on a tap', (
+    tester,
+  ) async {
+    final router = await _pump(tester, testDependencies());
+
+    await tester.tap(find.text('YouTube'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connect YouTube'), findsNothing);
+    verifyNever(router.pop);
   });
 
   testAcrossLayouts('C2 on Free: X needs a paid plan', (tester, layout) async {

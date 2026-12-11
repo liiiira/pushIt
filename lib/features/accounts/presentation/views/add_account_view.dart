@@ -30,7 +30,8 @@ const List<PlatformId> _order = [
 ];
 
 /// C2: every platform and what it connects. A platform opens C3 (or C6 for
-/// X on plans without it); once connected, the screen closes.
+/// X on plans without it); once connected, the screen closes. A platform
+/// already connected says so and cannot be tapped.
 class AddAccountView extends StatelessWidget {
   const new({super.key});
 
@@ -82,6 +83,7 @@ class AddAccountView extends StatelessWidget {
                       _PlatformRow(
                         platform: platform,
                         isLocked: state.isLocked(platform),
+                        isConnected: state.isConnected(platform),
                         isEnabled: state.connecting == null,
                       ),
                   ],
@@ -104,11 +106,13 @@ class _PlatformRow extends StatelessWidget {
   const new({
     required this.platform,
     required this.isLocked,
+    required this.isConnected,
     required this.isEnabled,
   });
 
   final PlatformId platform;
   final bool isLocked;
+  final bool isConnected;
   final bool isEnabled;
 
   @override
@@ -122,17 +126,26 @@ class _PlatformRow extends StatelessWidget {
         size: PlatformLogoSize.small,
       ),
       title: l10n.platformName(platform),
-      subtitle: isLocked ? l10n.accountsPaidPlans : _kindOf(l10n),
-      hasChevron: !isLocked,
-      trailing: isLocked
-          ? Icon(
-              LucideIcons.lock,
-              size: AppSizes.iconSmall,
-              color: context.colors.text,
-              semanticLabel: l10n.accountsLocked,
-            )
-          : null,
-      onTap: isEnabled ? () => _open(context) : null,
+      subtitle: isLocked && !isConnected
+          ? l10n.accountsPaidPlans
+          : _kindOf(l10n),
+      value: isConnected ? l10n.accountsConnected : null,
+      hasChevron: !isLocked && !isConnected,
+      trailing: switch ((isConnected, isLocked)) {
+        (true, _) => Icon(
+          LucideIcons.check,
+          size: AppSizes.iconSmall,
+          color: context.colors.text,
+        ),
+        (false, true) => Icon(
+          LucideIcons.lock,
+          size: AppSizes.iconSmall,
+          color: context.colors.text,
+          semanticLabel: l10n.accountsLocked,
+        ),
+        (false, false) => null,
+      },
+      onTap: isEnabled && !isConnected ? () => _open(context) : null,
     );
   }
 

@@ -18,7 +18,7 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 10 | B2 | Home, first use | `/home, firstUse state` | A | F13, F17 | Three-step checklist | 10 / 64 |
 | 11 | B3 | Activity | `/home/activity` | A | F9, F20 | Grouped by day; retry action; 30 days | 11 / 65 |
 | 12 | C1 | Accounts | `/accounts (tab)` | A | F2 | Mode, health; Reconnect; Add account | 12 / 66 |
-| 13 | C2 | Add account | `/accounts/add` | A | F2, F14, F15 | 8 platforms; X locked on Free | 13 / 67 |
+| 13 | C2 | Add account | `/accounts/add` | A | F2, F14, F15 | 8 platforms; X locked on Free; a platform already connected shows Connected and cannot be tapped | 13 / 67 |
 | 14 | C3 | Connect, choose mode | Bottom sheet on C2 | A | F2 | Sign in vs Assisted without sign-in | 14 / 68 |
 | 15 | C4 | Account detail | `/accounts/:accountId` | A | F2 | Mode, health, expiry, delete method; Reconnect, Disconnect | 15 / 69 |
 | 16 | C5 | Reconnect prompt | Dialog (exported showReconnectDialog) | A | F2, F9 | Used by C1, B1 and F4 | 16 / 70 |
