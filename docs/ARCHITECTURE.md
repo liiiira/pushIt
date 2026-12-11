@@ -135,7 +135,8 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 ## Navigation
 
 - `go_router`, built in `app_router.dart` by Agent A.
-- A `StatefulShellRoute.indexedStack` holds 4 branches: Home `/home`, Calendar `/calendar`, Library `/library`, Accounts `/accounts`.
+- A `StatefulShellRoute` holds 4 branches: Home `/home`, Calendar `/calendar`, Library `/library`, Accounts `/accounts`. `FadeThroughBranches` (`tab_transitions.dart`) shows them: the chosen tab fades through the last, each keeps its state, and hidden ones stay offstage.
+- Pages come and go with `AppPageTransitionsBuilder`, set in the theme for every platform (docs/DESIGN_TOKENS.md, Motion).
 - The centre create button pushes `/compose` on the root navigator (full screen, no bottom nav).
 - Redirects:
   - `/` → `/splash`
