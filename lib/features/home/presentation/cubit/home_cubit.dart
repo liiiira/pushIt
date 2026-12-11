@@ -95,6 +95,7 @@ class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
     emit(
       state.copyWith(
         status: ViewStatus.ready,
+        failure: () => null,
         dashboard: () => _build(
           posts: posts,
           accounts: accounts,
@@ -105,8 +106,9 @@ class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
     );
   }
 
+  /// Keeps listening: a refresh (the app resumed, the connection came back)
+  /// brings what failed, and Home shows it.
   void _failed(Object error) {
-    cancelSubscriptions();
     emit(
       state.copyWith(
         status: ViewStatus.failure,

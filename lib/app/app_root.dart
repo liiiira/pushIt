@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app.dart';
 import 'package:pushit/app/push/push_coordinator.dart';
+import 'package:pushit/app/refresh_on_reconnect.dart';
 import 'package:pushit/app/refresh_on_resume.dart';
 import 'package:pushit/app/router/app_access_notifier.dart';
 import 'package:pushit/app/router/app_router.dart';
@@ -146,8 +147,13 @@ final class _Session {
       push: push,
       google: root.google ?? const GoogleSignInUnavailable(),
     );
+    final onReconnect = refreshOnReconnect(
+      refreshBus,
+      dependencies.connectivity.watchOnline(),
+    );
     final cleanUps = <void Function()>[
       onResume.dispose,
+      () => unawaited(onReconnect.cancel()),
       () => unawaited(refreshBus.dispose()),
     ];
     final session = _Session.around(

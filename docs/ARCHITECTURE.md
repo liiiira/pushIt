@@ -110,7 +110,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - `ApiClient` (dio): base URL, bearer token, one refresh on a 401, the error envelope mapped to `AppFailure` (`docs/API.md` §2)
 - the token store (secure storage)
 - JSON helpers: UTC to local times, milliseconds to `Duration`, enums by name
-- `RefreshBus`: app foreground and push signals. A repository that waits for the server (a post being published, a deletion running) polls on its own timer.
+- `RefreshBus`: app foreground, push and reconnection signals (`refreshOnReconnect`: the connection came back). A repository that waits for the server (a post being published, a deletion running) polls on its own timer.
 - a refresh refused by the server ends the session (`ApiClient.sessionEnded`); `watchUser` then emits `null`
 - `RemoteCache<T>`: the cache behind a simple `watch…` stream. Watchers that start together share one fetch. A refresh after a change starts a new fetch, and an older answer never overwrites a newer one. It is emptied when another user signs in.
 

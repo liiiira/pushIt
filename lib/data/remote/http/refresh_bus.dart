@@ -7,6 +7,9 @@ enum RefreshReason {
 
   /// A push message said something changed on the server.
   pushed,
+
+  /// The connection came back.
+  reconnected,
 }
 
 /// Tells remote repositories to fetch again (docs/ARCHITECTURE.md, "Remote
