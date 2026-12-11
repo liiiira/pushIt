@@ -141,9 +141,10 @@ final class Dependencies {
         api: api,
         refreshBus: refreshBus,
         users: auth.watchUser(),
-        purchases: kDebugMode
-            ? const SandboxPurchases()
-            : const PurchasesUnavailable(),
+        purchases: purchaseTokenSourceFor(
+          isDebug: kDebugMode,
+          isDemo: const bool.fromEnvironment('SANDBOX_PURCHASES'),
+        ),
       ),
       notificationSettings: RemoteNotificationSettingsRepository(api),
       referral: RemoteReferralRepository(api),

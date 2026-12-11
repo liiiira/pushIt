@@ -100,6 +100,20 @@ The APK is written to `build/app/outputs/flutter-apk/app-release.apk`, and the b
 
 Both are signed with the debug key for now (`android/app/build.gradle.kts`). Before the first Google Play upload, create an upload key and give the release build its own signing config.
 
+### The demo APK (a public demo server)
+
+Against a server on `config.settings.demo` (sandbox platforms and purchases, `backend/.env.prod.example`):
+
+```sh
+flutter build apk --release \
+  --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=https://<demo host> \
+  --dart-define-from-file=secrets/firebase.json \
+  --dart-define=GOOGLE_SERVER_CLIENT_ID=<Web OAuth client id> \
+  --dart-define=SANDBOX_PURCHASES=true
+```
+
+`SANDBOX_PURCHASES` makes plan purchases sandbox ones, as debug builds do; a real release leaves it out until Google Play billing exists.
+
 ## Project layout
 
 ```
