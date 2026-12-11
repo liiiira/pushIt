@@ -112,6 +112,31 @@ def test_production_starts_with_fcm_and_its_file() -> None:
     assert result.returncode == 0, result.stderr
 
 
+def test_tests_never_send_real_pushes_whatever_the_env_says() -> None:
+    """A developer's .env may switch FCM on for the dev server; the tests
+    read the same file and must still never reach a phone."""
+    env = os.environ | {
+        "PUSH_SENDER": "pushit.activity.push.FcmSender",
+        "FCM_CREDENTIALS_FILE": "/home/someone/firebase-service-account.json",
+    }
+    code = (
+        "import config.settings.test as s; "
+        "print(s.PUSH_SENDER, repr(s.FCM_CREDENTIALS_FILE))"
+    )
+
+    result = subprocess.run(  # noqa: S603 (fixed arguments, no shell)
+        [sys.executable, "-c", code],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.stdout.split() == ["pushit.activity.push.LogSender", "''"], (
+        result.stderr
+    )
+
+
 def test_the_email_settings_leave_no_stray_setting_behind() -> None:
     assert not hasattr(base, "EMAIL_CONFIG")
     assert base.EMAIL_BACKEND
