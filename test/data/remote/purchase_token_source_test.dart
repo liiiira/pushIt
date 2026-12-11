@@ -20,4 +20,19 @@ void main() {
       throwsA(isA<UnknownFailure>()),
     );
   });
+
+  test('debug builds and demo builds buy in the sandbox; others cannot', () {
+    expect(
+      purchaseTokenSourceFor(isDebug: true, isDemo: false),
+      isA<SandboxPurchases>(),
+    );
+    expect(
+      purchaseTokenSourceFor(isDebug: false, isDemo: true),
+      isA<SandboxPurchases>(),
+    );
+    expect(
+      purchaseTokenSourceFor(isDebug: false, isDemo: false),
+      isA<PurchasesUnavailable>(),
+    );
+  });
 }

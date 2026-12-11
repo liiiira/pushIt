@@ -12,8 +12,18 @@ x-app: &app
   env_file:
     - path: ${ENV_FILE:-.env.prod}
       required: true
+  # Keys the app reads from files (the Firebase service account): put them
+  # in backend/secrets/ on the server, never in the repository.
+  volumes:
+    - type: bind
+      source: ./secrets
+      target: /run/secrets
+      read_only: true
+      bind:
+        create_host_path: true
   environment:
-    DJANGO_SETTINGS_MODULE: config.settings.prod
+    # config.settings.demo for a public demo server (sandboxes on).
+    DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.prod}
     DJANGO_ALLOWED_HOSTS: ${DOMAIN:?set DOMAIN in .env.prod}
     PUBLIC_BASE_URL: https://${DOMAIN}
     DATABASE_URL: postgres://pushit:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}@db:5432/pushit

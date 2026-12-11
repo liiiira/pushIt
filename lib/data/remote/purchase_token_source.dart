@@ -36,3 +36,12 @@ final class PurchasesUnavailable implements PurchaseTokenSource {
   Future<String> purchaseToken(String productId) async =>
       throw const UnknownFailure('Google Play billing is not set up yet');
 }
+
+/// The purchases a remote build makes: in the sandbox for a debug build or a
+/// demo build (`--dart-define=SANDBOX_PURCHASES=true`, against a demo server
+/// with BILLING_SANDBOX on); none otherwise, until Google Play billing.
+PurchaseTokenSource purchaseTokenSourceFor({
+  required bool isDebug,
+  required bool isDemo,
+}) =>
+    isDebug || isDemo ? const SandboxPurchases() : const PurchasesUnavailable();
