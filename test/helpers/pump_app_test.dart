@@ -27,6 +27,37 @@ void main() {
     expect(appName, 'pushIt');
   });
 
+  testWidgets('localizes in English unless given a locale', (tester) async {
+    Locale? locale;
+
+    await tester.pumpApp(
+      Builder(
+        builder: (context) {
+          locale = Localizations.localeOf(context);
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+
+    expect(locale, const Locale('en'));
+  });
+
+  testWidgets('localizes in the given locale', (tester) async {
+    Locale? locale;
+
+    await tester.pumpApp(
+      Builder(
+        builder: (context) {
+          locale = Localizations.localeOf(context);
+          return const SizedBox.shrink();
+        },
+      ),
+      locale: const Locale('fr'),
+    );
+
+    expect(locale, const Locale('fr'));
+  });
+
   testWidgets('provides the given repositories', (tester) async {
     const repository = _Repository();
     _Repository? found;

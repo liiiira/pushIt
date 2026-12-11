@@ -15,16 +15,19 @@ extension PumpApp on WidgetTester {
   ///   `testAcrossLayouts`). Defaults to light at scale 1.
   /// - [router]: a `MockGoRouter`, to verify `context.go` and friends.
   /// - [repositories]: what pages read with `context.read<XRepository>()`.
+  /// - [locale]: the app's language. Defaults to English.
   Future<void> pumpApp(
     Widget widget, {
     TestLayout? layout,
     GoRouter? router,
     List<RepositoryProvider<Object?>> repositories = const [],
+    Locale? locale,
   }) {
     final brightness = layout?.brightness ?? Brightness.light;
     final textScale = layout?.textScale ?? 1;
     final app = MaterialApp(
       theme: brightness == Brightness.dark ? AppTheme.dark() : AppTheme.light(),
+      locale: locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => MediaQuery(
