@@ -49,11 +49,14 @@ void main() {
       );
 
   group('D5 text per platform', () {
-    testAcrossLayouts('YouTube: title and description', (tester, layout) async {
+    testAcrossLayouts('YouTube: its description; the title is on D4', (
+      tester,
+      layout,
+    ) async {
       await pump(tester, const CaptionsView(), layout: layout);
       expect(find.text('Text per platform'), findsOneWidget);
-      expect(find.text('YouTube title'), findsOneWidget);
-      expect(find.text('Studio tour, part 2'), findsOneWidget);
+      expect(find.text('YouTube title'), findsNothing);
+      expect(find.text('Studio tour, part 2'), findsNothing);
       expect(find.text('YouTube description'), findsOneWidget);
       expect(find.text('Changed from the main caption'), findsOneWidget);
       expect(find.text('Reset'), findsOneWidget);
@@ -76,13 +79,38 @@ void main() {
           .called(1);
     });
 
-    testWidgets('editing the title and resetting', (tester) async {
+    testWidgets('editing the description and resetting', (tester) async {
       await pump(tester, const CaptionsView());
-      await tester.enterText(find.byType(EditableText).first, 'New title');
-      verify(() => composer.copyChanged(PlatformId.youtube, title: 'New title'))
-          .called(1);
+      await tester.enterText(find.byType(EditableText), 'New description');
+      verify(
+        () => composer.copyChanged(PlatformId.youtube, text: 'New description'),
+      ).called(1);
       await tester.tap(find.text('Reset'));
       verify(() => composer.copyReset(PlatformId.youtube)).called(1);
+    });
+
+    testWidgets('a title alone is no change from the main caption', (
+      tester,
+    ) async {
+      when(() => composer.state).thenReturn(
+        const ComposerState(
+          draft: PostDraft(
+            caption: 'Second half of the studio tour.',
+            platforms: {PlatformId.youtube},
+            copies: [
+              PlatformCopy(
+                platform: PlatformId.youtube,
+                title: 'Studio tour, part 2',
+                text: 'Second half of the studio tour.',
+              ),
+            ],
+          ),
+        ),
+      );
+      await pump(tester, const CaptionsView());
+
+      expect(find.text('Changed from the main caption'), findsNothing);
+      expect(find.text('Reset'), findsNothing);
     });
   });
 

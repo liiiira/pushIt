@@ -51,3 +51,26 @@ bool isAssistedOn(PlatformId platform, List<ConnectedAccount> accounts) =>
     (accounts.where((a) => a.platform == platform).firstOrNull?.mode ??
         capabilityOf(platform).publishMethod) ==
     AccountMode.assisted;
+
+/// The most a YouTube title holds.
+const maxTitleLength = 100;
+
+/// The post's title (D4): YouTube's own, kept in its copy as `Post.title`
+/// reads it; empty without one.
+String titleOf(PostDraft draft) =>
+    draft.copies
+        .where((copy) => copy.platform == PlatformId.youtube)
+        .firstOrNull
+        ?.title ??
+    '';
+
+/// Whether D4 still needs a title: YouTube is selected and it has none.
+/// Schedule waits until it has.
+bool needsTitle(PostDraft draft) =>
+    draft.platforms.contains(PlatformId.youtube) &&
+    titleOf(draft).trim().isEmpty;
+
+/// How many platforms have their own text (D4's "Text per platform" row).
+/// A copy that only holds YouTube's title is not one.
+int ownTexts(PostDraft draft) =>
+    draft.copies.where((copy) => copy.text != draft.caption).length;

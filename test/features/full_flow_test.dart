@@ -38,14 +38,21 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Compose: pick the first video, upload it, write a caption.
+    // Compose: pick the first video, upload it, name it and write a caption.
     router.go(RoutePaths.compose);
     await tester.pumpAndSettle();
     await tap('Choose a video');
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     await tap('Continue');
-    await tester.enterText(find.byType(EditableText).first, 'QA flow post');
+    await tester.enterText(
+      find.byKey(const Key('composer-title')),
+      'QA flow post',
+    );
+    await tester.enterText(
+      find.byKey(const Key('composer-caption')),
+      'Made in the QA flow.',
+    );
     await tester.pumpAndSettle();
 
     // Schedule: the check keeps YouTube and Instagram, then a time.
@@ -66,7 +73,7 @@ void main() {
     await tap('QA flow post');
     expect(find.text('Post'), findsOneWidget);
     await tap('Edit everywhere');
-    await tester.enterText(find.byType(EditableText).last, 'QA flow edited');
+    await tester.enterText(find.byType(EditableText).first, 'QA flow edited');
     await tester.pumpAndSettle();
     await tap('Apply to 2 platforms');
     expect(find.text('Updated on 2 platforms'), findsOneWidget);

@@ -83,6 +83,49 @@ void main() {
     );
 
     blocTest<ComposerCubit, ComposerState>(
+      "titleChanged sets YouTube's title; its text keeps following the caption",
+      build: build,
+      seed: () => _base,
+      act: (cubit) => cubit
+        ..titleChanged('Studio tour')
+        ..captionChanged('New main caption'),
+      verify: (cubit) => expect(cubit.state.draft.copies, const [
+        PlatformCopy(
+          platform: PlatformId.youtube,
+          title: 'Studio tour',
+          text: 'New main caption',
+        ),
+      ]),
+    );
+
+    blocTest<ComposerCubit, ComposerState>(
+      'a title cleared again leaves no copy',
+      build: build,
+      seed: () => _base,
+      act: (cubit) => cubit
+        ..titleChanged('Studio tour')
+        ..titleChanged(''),
+      verify: (cubit) => expect(cubit.state.draft.copies, isEmpty),
+    );
+
+    blocTest<ComposerCubit, ComposerState>(
+      'copyReset puts the main caption back and keeps the title',
+      build: build,
+      seed: () => _base,
+      act: (cubit) => cubit
+        ..titleChanged('Studio tour')
+        ..copyChanged(PlatformId.youtube, text: 'Own description')
+        ..copyReset(PlatformId.youtube),
+      verify: (cubit) => expect(cubit.state.draft.copies, const [
+        PlatformCopy(
+          platform: PlatformId.youtube,
+          title: 'Studio tour',
+          text: 'Main caption',
+        ),
+      ]),
+    );
+
+    blocTest<ComposerCubit, ComposerState>(
       'copyReset goes back to the main caption',
       build: build,
       seed: () => _base,

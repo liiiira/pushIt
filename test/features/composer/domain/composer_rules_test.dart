@@ -119,4 +119,47 @@ void main() {
       expect(isAssistedOn(PlatformId.youtube, const []), isFalse);
     });
   });
+
+  group('the title (D4)', () {
+    const draft = PostDraft(
+      caption: 'Main',
+      platforms: {PlatformId.youtube, PlatformId.tiktok},
+    );
+    PostDraft titled(String title) => draft.copyWith(
+      copies: [
+        PlatformCopy(platform: PlatformId.youtube, title: title, text: 'Main'),
+      ],
+    );
+
+    test("is YouTube's own title, empty without one", () {
+      expect(titleOf(draft), '');
+      expect(titleOf(titled('Studio tour')), 'Studio tour');
+    });
+
+    test('is needed while YouTube is selected and it is blank', () {
+      expect(needsTitle(draft), isTrue);
+      expect(needsTitle(titled('   ')), isTrue);
+      expect(needsTitle(titled('Studio tour')), isFalse);
+      expect(
+        needsTitle(draft.copyWith(platforms: {PlatformId.tiktok})),
+        isFalse,
+      );
+    });
+
+    test('holds at most what YouTube takes', () {
+      expect(maxTitleLength, 100);
+    });
+  });
+
+  test('ownTexts: platforms with their own text; a title alone is none', () {
+    const draft = PostDraft(
+      caption: 'Main',
+      copies: [
+        PlatformCopy(platform: PlatformId.youtube, title: 'T', text: 'Main'),
+        PlatformCopy(platform: PlatformId.tiktok, text: 'POV'),
+      ],
+    );
+    expect(ownTexts(draft), 1);
+    expect(ownTexts(const PostDraft()), 0);
+  });
 }

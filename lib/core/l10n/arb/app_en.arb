@@ -1212,9 +1212,17 @@
   "@composerCaptionField": {
     "description": "D4: label of the main caption."
   },
-  "composerCaptionHint": "Say what the video is about",
+  "composerCaptionHint": "Description, posted with the video",
   "@composerCaptionHint": {
-    "description": "D4: placeholder of the empty caption."
+    "description": "D4: placeholder of the empty caption, the text every platform gets (YouTube's description)."
+  },
+  "composerTitleField": "Title",
+  "@composerTitleField": {
+    "description": "D4: label of the title, YouTube's own; shown while YouTube is selected."
+  },
+  "composerTitleHint": "Title (required for YouTube)",
+  "@composerTitleHint": {
+    "description": "D4: placeholder of the empty title. Schedule waits until there is one."
   },
   "composerChangedFromMain": "Changed from the main caption",
   "@composerChangedFromMain": {
@@ -1940,10 +1948,6 @@
   "composerYouTubeDescription": "YouTube description",
   "@composerYouTubeDescription": {
     "description": "D5: label of YouTube's description."
-  },
-  "composerYouTubeTitle": "YouTube title",
-  "@composerYouTubeTitle": {
-    "description": "D5: label of YouTube's title."
   },
   "devComponentsButtons": "Buttons",
   "@devComponentsButtons": {
