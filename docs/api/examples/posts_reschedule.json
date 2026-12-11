@@ -6,7 +6,33 @@
     "duration_ms": 102000,
     "size_bytes": 300000000,
     "width": 1080,
-    "height": 1920
+    "height": 1920,
+    "frames": [
+      {
+        "at_ms": 0,
+        "url": "https://storage.example.com/frames/c2a4b6d8-1111-4a2b-8c3d-9e8f7a6b5c4d/0.jpg?signature=example"
+      },
+      {
+        "at_ms": 17000,
+        "url": "https://storage.example.com/frames/c2a4b6d8-1111-4a2b-8c3d-9e8f7a6b5c4d/17000.jpg?signature=example"
+      },
+      {
+        "at_ms": 34000,
+        "url": "https://storage.example.com/frames/c2a4b6d8-1111-4a2b-8c3d-9e8f7a6b5c4d/34000.jpg?signature=example"
+      },
+      {
+        "at_ms": 51000,
+        "url": "https://storage.example.com/frames/c2a4b6d8-1111-4a2b-8c3d-9e8f7a6b5c4d/51000.jpg?signature=example"
+      },
+      {
+        "at_ms": 68000,
+        "url": "https://storage.example.com/frames/c2a4b6d8-1111-4a2b-8c3d-9e8f7a6b5c4d/68000.jpg?signature=example"
+      },
+      {
+        "at_ms": 85000,
+        "url": "https://storage.example.com/frames/c2a4b6d8-1111-4a2b-8c3d-9e8f7a6b5c4d/85000.jpg?signature=example"
+      }
+    ]
   },
   "caption": "The second half of the studio.",
   "copies": [

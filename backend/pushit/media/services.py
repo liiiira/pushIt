@@ -1,10 +1,11 @@
 """Uploads (docs/API.md §4.5) and the videos they become."""
 
 import datetime as dt
+import logging
 import uuid
 from dataclasses import dataclass
 
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils import timezone
@@ -12,12 +13,18 @@ from django.utils import timezone
 from pushit.core.errors import NotFound, ValidationFailed
 from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.media import storage
+from pushit.media.frames import cover_frames, cut_frames, frame_key
 from pushit.media.models import Upload, VideoAsset
 from pushit.media.probe import ProbedVideo, probe
 from pushit.users.models import User
 
+logger = logging.getLogger(__name__)
+
 PART_SIZE_BYTES = 8 * 1024 * 1024
 UNFINISHED_KEPT_FOR = dt.timedelta(hours=24)
+# The longest a signed link may last. The app keeps posts, with their links,
+# between fetches.
+FRAME_LINK_SECONDS = 7 * 24 * 60 * 60
 
 _PART_URL_SECONDS = 60 * 60
 _PROBE_URL_SECONDS = 5 * 60
@@ -91,11 +98,12 @@ def stored_parts(upload: Upload) -> list[StoredPart]:
 
 
 def complete_upload(user: User, upload_id: uuid.UUID) -> VideoAsset:
-    """Joins the parts and reads the video. Repeating it gives the same video.
+    """Joins the parts, reads the video and stores its frames. Repeating it
+    gives the same video.
 
-    Storage and ffprobe, which may take a minute, run with no transaction
-    open. Of two calls at once, the first to save the video wins and the
-    other gives it; a cancel meanwhile wins too: not found.
+    Storage, ffprobe and ffmpeg, which may take a minute, run with no
+    transaction open. Of two calls at once, the first to save the video wins
+    and the other gives it; a cancel meanwhile wins too: not found.
     """
     upload = _find(Upload.objects.all(), user, upload_id)
     if upload.video_id:
@@ -106,7 +114,12 @@ def complete_upload(user: User, upload_id: uuid.UUID) -> VideoAsset:
         # A cancel meanwhile deleted the parts or the file: not found.
         _find(Upload.objects.all(), user, upload_id)
         raise
-    return _save_video(user, upload_id, found)
+    frames_ms = _store_frames(upload, found)
+    try:
+        return _save_video(user, upload_id, found, frames_ms)
+    except NotFound:
+        _forget_frames(upload, frames_ms)
+        raise
 
 
 def _join_and_probe(upload: Upload) -> ProbedVideo:
@@ -121,19 +134,45 @@ def _join_and_probe(upload: Upload) -> ProbedVideo:
     return probe(storage.download_url(upload.storage_key, seconds=_PROBE_URL_SECONDS))
 
 
+def _store_frames(upload: Upload, found: ProbedVideo) -> list[int]:
+    """The times of the frames stored. One that storage refuses is left out."""
+    url = storage.download_url(upload.storage_key, seconds=_PROBE_URL_SECONDS)
+    stored = []
+    for at_ms, jpeg in cut_frames(url, cover_frames(found.duration_ms)).items():
+        try:
+            storage.put(frame_key(upload.storage_key, at_ms), jpeg, "image/jpeg")
+        except (BotoCoreError, ClientError):
+            logger.warning("Could not store the frame at %d ms.", at_ms, exc_info=True)
+        else:
+            stored.append(at_ms)
+    return stored
+
+
+def _forget_frames(upload: Upload, frames_ms: list[int]) -> None:
+    """No video owns them, so no signal deletes them."""
+    for at_ms in frames_ms:
+        try:
+            storage.delete(frame_key(upload.storage_key, at_ms))
+        except (BotoCoreError, ClientError):
+            logger.warning("Could not delete the frame at %d ms.", at_ms, exc_info=True)
+
+
 @transaction.atomic
-def _save_video(user: User, upload_id: uuid.UUID, found: ProbedVideo) -> VideoAsset:
+def _save_video(
+    user: User, upload_id: uuid.UUID, found: ProbedVideo, frames_ms: list[int]
+) -> VideoAsset:
     upload = _find(_locked(), user, upload_id)
     if upload.video_id:
         return upload.video
     upload.video = VideoAsset.objects.create(
         user=user,
         file_name=upload.file_name,
-        duration_ms=found.duration // dt.timedelta(milliseconds=1),
+        duration_ms=found.duration_ms,
         size_bytes=upload.size_bytes,
         width=found.width,
         height=found.height,
         storage_key=upload.storage_key,
+        frames_ms=frames_ms,
     )
     upload.save(update_fields=["video"])
     return upload.video
