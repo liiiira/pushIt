@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/core/failures.dart';
+import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/accounts/presentation/cubit/add_account_cubit.dart';
@@ -41,6 +42,36 @@ void main() {
     expect(free.state.plan, freePlan);
   });
 
+  test('knows the platforms already connected, expired ones too', () async {
+    final cubit = build()..started();
+    addTearDown(cubit.close);
+    await pumpEventQueue();
+
+    for (final platform in [
+      PlatformId.youtube,
+      PlatformId.instagram,
+      PlatformId.facebook,
+      PlatformId.tiktok,
+    ]) {
+      expect(cubit.state.isConnected(platform), isTrue, reason: '$platform');
+    }
+    expect(cubit.state.isConnected(PlatformId.threads), isFalse);
+  });
+
+  test('never connects a platform again', () async {
+    final accounts = _MockAccounts();
+    when(accounts.watchAccounts)
+        .thenAnswer((_) => Stream.value([fixtureAccounts(testNow).first]));
+    final cubit = build(accounts: accounts)..started();
+    addTearDown(cubit.close);
+    await pumpEventQueue();
+
+    await cubit.connectTapped(PlatformId.youtube, AccountMode.automatic);
+
+    verifyNever(() => accounts.connect(any(), any()));
+    expect(cubit.state.connecting, isNull);
+  });
+
   test('connects in the chosen mode, then is done', () async {
     final cubit = build(scenario: Scenario.firstUse)..started();
     addTearDown(cubit.close);
@@ -73,6 +104,7 @@ void main() {
     final pending = Completer<ConnectedAccount>();
     when(() => accounts.connect(any(), any()))
         .thenAnswer((_) => pending.future);
+    when(accounts.watchAccounts).thenAnswer((_) => const Stream.empty());
     final cubit = build(accounts: accounts)..started();
     addTearDown(cubit.close);
 
@@ -87,6 +119,7 @@ void main() {
     final accounts = _MockAccounts();
     when(() => accounts.connect(any(), any()))
         .thenThrow(const CanceledFailure());
+    when(accounts.watchAccounts).thenAnswer((_) => const Stream.empty());
     final cubit = build(accounts: accounts)..started();
     addTearDown(cubit.close);
     await pumpEventQueue();
