@@ -128,6 +128,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - **Snooze:** it goes back to `scheduled`, `delay_ms` from now, and reminds again then.
 - Retry, confirm and snooze lock the post, then the target. A draft, or a platform the post is not on, is `not_found`.
 - **Statistics (spec F12):** every hour, beat runs `publishing.refresh_all_stats`.
+  - **First numbers:** a minute after a platform publishes a target (`stats.FIRST_AFTER`). The task that saw it go live queues `refresh_stats` itself, so a creator doesn't wait for the next hourly run.
   - A target a platform published gets its numbers every 4 hours in its first week, then daily. A run takes up to 500, never-asked first, then oldest.
   - Each refresh asks `status` first. A post the platform no longer has (deleted there directly) becomes `removed` (spec F8).
   - A platform that can't answer is asked again next hour.

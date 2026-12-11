@@ -23,6 +23,9 @@ EARLY_EVERY = dt.timedelta(hours=4)
 LATER_EVERY = dt.timedelta(days=1)
 # Targets one hourly run asks about; the rest wait an hour, oldest first.
 BATCH = 500
+# A post's first numbers come this long after it goes live, not at the next
+# hourly run.
+FIRST_AFTER = dt.timedelta(minutes=1)
 
 
 def stats_due() -> list[uuid.UUID]:
@@ -50,6 +53,17 @@ def stats_due() -> list[uuid.UUID]:
         .exclude(remote_id="")
         .order_by(F("stats_refreshed_at").asc(nulls_first=True))
         .values_list("pk", flat=True)[:BATCH]
+    )
+
+
+def first_stats_due(target_id: uuid.UUID) -> bool:
+    """A target the platform has published whose numbers were never asked."""
+    return (
+        PostTarget.objects.filter(
+            pk=target_id, status=TargetStatus.PUBLISHED, stats_refreshed_at__isnull=True
+        )
+        .exclude(remote_id="")
+        .exists()
     )
 
 

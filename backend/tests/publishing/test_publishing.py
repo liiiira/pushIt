@@ -14,7 +14,7 @@ from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget
-from pushit.publishing import pipeline
+from pushit.publishing import pipeline, tasks
 from pushit.publishing.calls import MAX_ATTEMPTS
 from pushit.publishing.tasks import publish_target, tick
 from tests.activity.recording_sender import RecordingSender
@@ -331,6 +331,63 @@ class TestProcessing:
 
         assert fresh(target).status == TargetStatus.PROCESSING
         assert fresh(target).failure_reason == ""
+
+
+class TestFirstStatistics:
+    """The first numbers come a minute after the post goes live, not at the
+    next hourly run (W1 of the demo check)."""
+
+    @pytest.fixture
+    def queued(self, monkeypatch: pytest.MonkeyPatch) -> list:
+        asked: list = []
+        monkeypatch.setattr(
+            tasks.refresh_stats,
+            "apply_async",
+            lambda args, countdown: asked.append((args, countdown)),
+        )
+        return asked
+
+    def test_are_asked_for_a_minute_after_it_goes_live(self, run, queued) -> None:
+        target = TargetFactory()
+
+        run()
+        assert queued == []
+
+        run()
+        assert queued == [((str(target.pk),), 60)]
+
+    def test_are_asked_for_once(self, run, queued) -> None:
+        TargetFactory()
+
+        run()
+        run()
+        run()
+
+        assert len(queued) == 1
+
+    def test_a_failed_target_has_none_to_ask_for(
+        self, run, queued, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv(FAILURES_VARIABLE, "youtube:publish:rejectedByPlatform")
+        TargetFactory()
+
+        run()
+        run()
+
+        assert queued == []
+
+    def test_are_there_once_the_worker_ran(self, run) -> None:
+        target = TargetFactory()
+
+        run()
+        run()
+
+        published = fresh(target)
+        expected = SandboxAdapter(Platform.YOUTUBE).stats(
+            Credentials("access", None, None), published.remote_id
+        )
+        assert published.stats_refreshed_at is not None
+        assert (published.views, published.likes) == (expected.views, expected.likes)
 
 
 class TestActivity:
