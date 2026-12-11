@@ -9,6 +9,7 @@ import 'package:pushit/app/router/app_redirect.dart';
 import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/open_from_outside.dart';
 import 'package:pushit/app/router/route_paths.dart';
+import 'package:pushit/app/router/tab_transitions.dart';
 import 'package:pushit/core/design_system/widgets/app_bottom_nav.dart';
 import 'package:pushit/core/design_system/widgets/offline_banner.dart';
 import 'package:pushit/core/l10n/l10n.dart';
@@ -184,6 +185,30 @@ void main() {
     router.go(RoutePaths.devComponents);
     await tester.pumpAndSettle();
     expect(find.byType(ComponentsPage), findsOneWidget);
+  });
+
+  testWidgets('the tabs fade through each other, and keep their place', (
+    tester,
+  ) async {
+    final router = await _pumpRouter(tester, access: ValueNotifier(_signedIn));
+    router.go(RoutePaths.home);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FadeThroughBranches), findsOneWidget);
+    router.go(RoutePaths.library);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.byType(FadeTransition, skipOffstage: false).evaluate().where((
+        element,
+      ) {
+        final opacity = (element.widget as FadeTransition).opacity.value;
+        return opacity > 0 && opacity < 1;
+      }),
+      isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    _expectAt(router, RoutePaths.library, 'F1');
   });
 
   testWidgets('serves verify email while the email is not verified', (

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pushit/core/design_system/theme/app_page_transitions.dart';
 import 'package:pushit/core/design_system/tokens/app_colors.dart';
 import 'package:pushit/core/design_system/tokens/app_radii.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
@@ -83,6 +84,12 @@ abstract final class AppTheme {
 
     return ThemeData(
       brightness: brightness,
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const AppPageTransitionsBuilder(),
+        },
+      ),
       colorScheme: scheme,
       scaffoldBackgroundColor: colors.bg,
       canvasColor: colors.bg,

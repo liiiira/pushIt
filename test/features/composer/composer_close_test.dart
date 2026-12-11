@@ -7,6 +7,7 @@ import 'package:pushit/app/app.dart';
 import 'package:pushit/app/router/app_redirect.dart';
 import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
+import 'package:pushit/core/design_system/tokens/app_durations.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -47,6 +48,8 @@ void main() {
     await tester.tap(find.text('Choose a video'));
     await tester.pump();
     await tester.pump();
+    // D2 slides in, uploading meanwhile.
+    await tester.pump(AppDurations.slow);
     expect(find.text('Uploading your video'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Close').last);

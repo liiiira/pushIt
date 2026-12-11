@@ -113,3 +113,9 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 | `fast` | 150 ms |
 | `normal` | 250 ms |
 | `slow` | 400 ms |
+
+## Motion
+
+- **Pages** (`AppPageTransitionsBuilder`, every platform): the new page slides in from the end edge over the one it covers, which drifts back by 30 % of its width; `slow`, ease-out cubic. Back plays it in reverse.
+- **Tabs** (`FadeThroughBranches`): Material's fade through. The last tab fades out in the first 35 % of `slow`, then the chosen one fades in and grows from 92 % to full size. Each tab keeps its state.
+- With the phone's animations off (`MediaQuery.disableAnimations`), both change at once.
