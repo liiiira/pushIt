@@ -39,7 +39,11 @@ class LibraryPostTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const VideoThumbnail(width: thumbnailWidth, isSmall: true),
+            VideoThumbnail(
+              width: thumbnailWidth,
+              image: frameImage(post.coverFrame),
+              isSmall: true,
+            ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(

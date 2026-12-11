@@ -27,6 +27,30 @@ void main() {
     expect(tiktok.stats, isNull);
   });
 
+  test('posts_get.json: the video has its frames, in time order', () {
+    final video = postFromJson(contractExample('posts_get.json')).video;
+
+    expect(video.frames.map((frame) => frame.at.inSeconds), [
+      0,
+      6,
+      12,
+      19,
+      25,
+      31,
+    ]);
+    expect(
+      video.frames.first.url,
+      'https://storage.example.com/frames/d3b5c7e9-5555-4e6f-8a7b-5c4d3e2f1a0b/0.jpg?signature=example',
+    );
+  });
+
+  test('a post cached before videos had frames has none', () {
+    final json = contractExample('posts_get.json');
+    final video = {...json['video']! as JsonMap}..remove('frames');
+
+    expect(postFromJson({...json, 'video': video}).video.frames, isEmpty);
+  });
+
   test('posts_schedule.json: a scheduled post', () {
     final post = postFromJson(contractExample('posts_schedule.json'));
 

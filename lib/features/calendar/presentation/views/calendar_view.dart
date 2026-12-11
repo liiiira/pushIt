@@ -280,7 +280,11 @@ class _EntryRow extends StatelessWidget {
               onTap: () => _open(context, entry.post),
               child: Row(
                 children: [
-                  const VideoThumbnail(width: _thumbnailWidth, isSmall: true),
+                  VideoThumbnail(
+                    width: _thumbnailWidth,
+                    image: frameImage(entry.post.coverFrame),
+                    isSmall: true,
+                  ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Column(

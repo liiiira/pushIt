@@ -34,6 +34,7 @@ class NextPostCard extends StatelessWidget {
         children: [
           VideoThumbnail(
             width: thumbnailWidth,
+            image: frameImage(post.coverFrame),
             isSmall: true,
             duration: post.video.duration,
           ),

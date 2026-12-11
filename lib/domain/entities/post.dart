@@ -77,6 +77,9 @@ final class Post extends Equatable {
     return caption.split('\n').first.trim();
   }
 
+  /// The picture of the chosen cover, which lists and pages show.
+  VideoFrame? get coverFrame => video.frameAt(coverAt);
+
   PlatformCopy? copyFor(PlatformId platform) =>
       _copies.where((c) => c.platform == platform).firstOrNull;
 

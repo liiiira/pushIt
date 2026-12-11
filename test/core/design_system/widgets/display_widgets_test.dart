@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,7 @@ import 'package:pushit/core/design_system/widgets/initials_avatar.dart';
 import 'package:pushit/core/design_system/widgets/page_indicator.dart';
 import 'package:pushit/core/design_system/widgets/stat_tile.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
+import 'package:pushit/domain/domain.dart';
 
 import '../../../helpers/helpers.dart';
 
@@ -16,6 +19,20 @@ AppColors _colorsOf(TestLayout layout) =>
 
 Color? _textColor(WidgetTester tester, String text) =>
     tester.renderObject<RenderParagraph>(find.text(text)).text.style?.color;
+
+BoxDecoration _decoration(WidgetTester tester) =>
+    tester.widget<Container>(find.byKey(VideoThumbnail.frameKey)).decoration!
+        as BoxDecoration;
+
+Border? _ring(WidgetTester tester) =>
+    (tester
+                    .widget<Container>(find.byKey(VideoThumbnail.frameKey))
+                    .foregroundDecoration
+                as BoxDecoration?)
+            ?.border
+        as Border?;
+
+final _still = MemoryImage(Uint8List.fromList([0, 1, 2]));
 
 Widget _frame(Widget child) => Scaffold(
   body: Padding(padding: const EdgeInsets.all(24), child: child),
@@ -43,16 +60,80 @@ void main() {
 
       final colors = _colorsOf(layout);
       expect(tester.getSize(find.byType(VideoThumbnail)), const Size(126, 224));
-      final box =
-          tester
-                  .widget<Container>(find.byKey(VideoThumbnail.frameKey))
-                  .decoration!
-              as BoxDecoration;
-      expect(box.color, colors.block);
-      expect(box.border, isNull);
+      expect(_decoration(tester).color, colors.block);
+      expect(_ring(tester), isNull);
+      expect(find.byKey(VideoThumbnail.imageKey), findsNothing);
       expect(find.text('1:42'), findsOneWidget);
       expect(_textColor(tester, '1:42'), colors.text);
       expect(find.byKey(VideoThumbnail.playKey), findsOneWidget);
+    });
+
+    testAcrossLayouts('draws a frame of the video over the block', (
+      tester,
+      layout,
+    ) async {
+      await tester.pumpApp(
+        _frame(
+          Align(
+            alignment: Alignment.topLeft,
+            child: VideoThumbnail(
+              width: 126,
+              image: _still,
+              duration: const Duration(minutes: 1, seconds: 42),
+              hasPlayIcon: true,
+              isSelected: true,
+            ),
+          ),
+        ),
+        layout: layout,
+      );
+
+      final colors = _colorsOf(layout);
+      final image = tester.widget<Image>(find.byKey(VideoThumbnail.imageKey));
+      expect(image.image, _still);
+      expect(image.fit, BoxFit.cover);
+      expect(image.excludeFromSemantics, isTrue);
+      // Grey while it loads, and if it fails.
+      expect(_decoration(tester).color, colors.block);
+      expect(
+        tester
+            .widget<Container>(find.byKey(VideoThumbnail.frameKey))
+            .clipBehavior,
+        Clip.antiAlias,
+      );
+      // The ring and the labels stay above the picture, on the accent.
+      expect(
+        _ring(tester),
+        Border.all(color: colors.text, width: AppSizes.selectionRingWidth),
+      );
+      expect(_textColor(tester, '1:42'), colors.onAccent);
+      expect(
+        tester.getRect(find.byKey(VideoThumbnail.imageKey)),
+        tester.getRect(find.byKey(VideoThumbnail.frameKey)),
+      );
+      expect(find.byKey(VideoThumbnail.playKey), findsOneWidget);
+    });
+
+    testWidgets('a frame that fails to load leaves the grey block', (
+      tester,
+    ) async {
+      await tester.pumpApp(_frame(VideoThumbnail(width: 126, image: _still)));
+
+      final image = tester.widget<Image>(find.byKey(VideoThumbnail.imageKey));
+      final fallback = image.errorBuilder!(
+        tester.element(find.byKey(VideoThumbnail.imageKey)),
+        Exception('expired link'),
+        null,
+      );
+      expect(fallback, isA<SizedBox>());
+      expect(_decoration(tester).color, AppColors.light.block);
+    });
+
+    test('frameImage loads the frame from its link', () {
+      const frame = VideoFrame(at: Duration.zero, url: 'https://f/0.jpg');
+
+      expect(frameImage(frame), const NetworkImage('https://f/0.jpg'));
+      expect(frameImage(null), isNull);
     });
 
     testAcrossLayouts('shows a ring when selected and is tappable', (
@@ -76,13 +157,8 @@ void main() {
       );
 
       final colors = _colorsOf(layout);
-      final box =
-          tester
-                  .widget<Container>(find.byKey(VideoThumbnail.frameKey))
-                  .decoration!
-              as BoxDecoration;
       expect(
-        box.border,
+        _ring(tester),
         Border.all(color: colors.text, width: AppSizes.selectionRingWidth),
       );
       expect(find.byKey(VideoThumbnail.playKey), findsNothing);

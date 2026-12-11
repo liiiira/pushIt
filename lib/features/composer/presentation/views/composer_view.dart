@@ -85,6 +85,7 @@ class _Content extends StatelessWidget {
         Center(
           child: VideoThumbnail(
             width: AppSizes.composerPreview.width,
+            image: frameImage(video?.frameAt(draft.coverAt)),
             duration: video?.duration ?? state.uploadItem?.duration,
             hasPlayIcon: true,
           ),

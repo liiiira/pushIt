@@ -85,8 +85,9 @@ class _DraftRow extends StatelessWidget {
         horizontal: AppSpacing.screenMargin,
         vertical: AppSpacing.xs,
       ),
-      leading: const VideoThumbnail(
+      leading: VideoThumbnail(
         width: DraftsList.thumbnailWidth,
+        image: frameImage(draft.coverFrame),
         isSmall: true,
       ),
       title: draft.title,
