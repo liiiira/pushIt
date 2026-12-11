@@ -36,13 +36,34 @@ User _user({bool verified = true, String name = 'Lyes B.'}) => User(
   isEmailVerified: verified,
 );
 
+/// The phone's Keystore refusing to delete: seen on some devices after an
+/// update or a reinstall.
+final class _BrokenKeystore implements SessionStore {
+  final MemorySessionStore _memory = MemorySessionStore();
+
+  @override
+  Future<AuthTokens?> readTokens() => _memory.readTokens();
+
+  @override
+  Future<void> writeTokens(AuthTokens tokens) => _memory.writeTokens(tokens);
+
+  @override
+  Future<Map<String, Object?>?> readUser() => _memory.readUser();
+
+  @override
+  Future<void> writeUser(Map<String, Object?> json) => _memory.writeUser(json);
+
+  @override
+  Future<void> clear() => throw Exception('Keystore refused');
+}
+
 final class _Google implements GoogleIdTokenSource {
   @override
   Future<String> idToken() async => 'google-id-token';
 }
 
 void main() {
-  late MemorySessionStore session;
+  late SessionStore session;
   late FakeServer server;
   late ApiClient api;
   late RefreshBus bus;
@@ -277,6 +298,46 @@ void main() {
         expect(await repository.watchUser().first, isNull);
       },
     );
+
+    test(
+      'is signed out before the push token or the server is asked',
+      () async {
+        User? whenAsked = _user();
+        repository = build(
+          pushToken: () async {
+            whenAsked = await repository.watchUser().first;
+            return 'phone-token';
+          },
+        );
+        await signedInAs(_userJson());
+        server.handle = (_) => (204, null);
+
+        await repository.signOut();
+
+        expect(whenAsked, isNull);
+        expect(server.to('auth/sign-out'), hasLength(1));
+      },
+    );
+
+    test(
+      'reaches sign-in even when the phone cannot delete the session',
+      () async {
+        session = _BrokenKeystore();
+        api = ApiClient(
+          baseUrl: 'http://api',
+          session: session,
+          adapter: server,
+        );
+        repository = build(pushToken: () => throw Exception('no Firebase'));
+        await signedInAs(_userJson());
+        expect(await repository.watchUser().first, isNotNull);
+        server.handle = (_) => (204, null);
+
+        await repository.signOut();
+
+        expect(await repository.watchUser().first, isNull);
+      },
+    );
   });
 
   group('deleteAccount', () {
@@ -290,6 +351,25 @@ void main() {
       expect(await session.readTokens(), isNull);
       expect(await repository.watchUser().first, isNull);
     });
+
+    test(
+      'reaches sign-in even when the phone cannot delete the session',
+      () async {
+        session = _BrokenKeystore();
+        api = ApiClient(
+          baseUrl: 'http://api',
+          session: session,
+          adapter: server,
+        );
+        repository = build();
+        await signedInAs(_userJson());
+        server.handle = (_) => (204, null);
+
+        await repository.deleteAccount();
+
+        expect(await repository.watchUser().first, isNull);
+      },
+    );
 
     test('keeps the session when the server could not delete', () async {
       await signedInAs(_userJson());

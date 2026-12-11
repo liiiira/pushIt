@@ -95,8 +95,10 @@ final class ApiClient {
 
     final tokens = authenticated ? await _session.readTokens() : null;
     var response = await send(tokens);
-    if (response.statusCode == HttpStatus.unauthorized && tokens != null) {
-      final renewed = await _renew(tokens);
+    if (response.statusCode == HttpStatus.unauthorized && authenticated) {
+      // Without tokens the session is over already (signed out halfway):
+      // the app goes to sign-in instead of showing errors.
+      final renewed = tokens == null ? _ended() : await _renew(tokens);
       if (renewed != null) response = await send(renewed);
     }
     final status = response.statusCode ?? 0;
@@ -157,12 +159,21 @@ final class ApiClient {
         await _session.writeTokens(renewed);
         return renewed;
       case (HttpStatus.unauthorized || HttpStatus.badRequest, _):
-        await _session.clear();
-        _sessionEnded.add(null);
-        return null;
+        try {
+          await _session.clear();
+        } on Object {
+          // Over anyway: the server refused the refresh token.
+        }
+        return _ended();
       default:
         throw failureForResponse(response.statusCode ?? 0, body);
     }
+  }
+
+  /// Tells the app the session is over; no tokens to repeat the request.
+  AuthTokens? _ended() {
+    _sessionEnded.add(null);
+    return null;
   }
 
   static Object? _bodyOf(Response<Object?> response) {
