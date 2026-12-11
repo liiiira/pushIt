@@ -9,6 +9,7 @@ import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/tokens/app_colors.dart';
+import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/core/preferences/app_preferences.dart';
 import 'package:pushit/core/theme_mode/theme_mode_cubit.dart';
 import 'package:pushit/data/dependencies.dart';
@@ -66,6 +67,37 @@ void main() {
     final title = tester.widget<Title>(find.byType(Title));
     expect(title.title, 'pushIt');
   });
+
+  for (final (device, expected) in const [
+    (Locale('fr', 'FR'), Locale('fr')),
+    (Locale('fr', 'CA'), Locale('fr')),
+    (Locale('en', 'GB'), Locale('en')),
+    (Locale('de', 'DE'), Locale('en')),
+  ]) {
+    testWidgets('speaks $expected on a $device phone', (tester) async {
+      tester.platformDispatcher.localesTestValue = [device];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final router = buildAppRouter(
+        access: ValueNotifier(
+          const AppAccess(isOnboarded: false, isSignedIn: false),
+        ),
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        PushItApp(
+          dependencies: testDependencies(),
+          preferences: InMemoryAppPreferences(),
+          router: router,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(expected);
+      expect(find.text(l10n.onboardingPage1Title), findsOneWidget);
+      expect(find.text(l10n.onboardingNext), findsOneWidget);
+    });
+  }
 
   testWidgets('shows the splash until the sign-in state is known', (
     tester,
