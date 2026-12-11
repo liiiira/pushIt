@@ -8,7 +8,12 @@ from typing import Any
 import pytest
 
 from config.settings import base
-from tests.production import production_settings, start_production
+from tests.production import (
+    demo_settings,
+    production_settings,
+    start_demo,
+    start_production,
+)
 
 _LOG_FROM_A_DJANGO_PROCESS = """
 import logging
@@ -135,6 +140,37 @@ def test_tests_never_send_real_pushes_whatever_the_env_says() -> None:
     assert result.stdout.split() == ["pushit.activity.push.LogSender", "''"], (
         result.stderr
     )
+
+
+def test_the_demo_server_is_production_with_the_sandboxes_on() -> None:
+    """The hand-in server: no real platform adapter or Google Play billing
+    exists yet, so graders connect and pay in the sandboxes."""
+    assert demo_settings(
+        "DEBUG",
+        "SESSION_COOKIE_SECURE",
+        "PLATFORMS_SANDBOX",
+        "BILLING_SANDBOX",
+        PLATFORMS_SANDBOX="true",
+    ) == {
+        "DEBUG": False,
+        "SESSION_COOKIE_SECURE": True,
+        "PLATFORMS_SANDBOX": True,
+        "BILLING_SANDBOX": True,
+    }
+
+
+def test_the_demo_server_still_needs_every_secret() -> None:
+    result = start_demo(DJANGO_SECRET_KEY="")
+
+    assert result.returncode != 0
+    assert "DJANGO_SECRET_KEY is required in production" in result.stderr
+
+
+def test_production_still_refuses_the_sandboxes() -> None:
+    result = start_production(PLATFORMS_SANDBOX="true")
+
+    assert result.returncode != 0
+    assert "PLATFORMS_SANDBOX must be off in production" in result.stderr
 
 
 def test_the_email_settings_leave_no_stray_setting_behind() -> None:

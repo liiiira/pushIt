@@ -39,6 +39,22 @@ def production_settings(*names: str, **changes: str | None) -> dict[str, Any]:
     return json.loads(result.stdout)
 
 
+def start_demo(**changes: str | None) -> subprocess.CompletedProcess[str]:
+    """Imports config.settings.demo, as start_production does prod."""
+    return _run("import config.settings.demo", changes)
+
+
+def demo_settings(*names: str, **changes: str | None) -> dict[str, Any]:
+    """The named settings the demo server starts with."""
+    code = (
+        "import json, config.settings.demo as s; "
+        f"print(json.dumps({{n: getattr(s, n, None) for n in {names!r}}}))"
+    )
+    result = _run(code, changes)
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
 def _run(code: str, changes: dict[str, str | None]) -> subprocess.CompletedProcess[str]:
     env = {k: v for k, v in os.environ.items() if k not in _SANDBOXES} | READY
     for name, value in changes.items():
