@@ -21,7 +21,8 @@ import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
 import 'package:pushit/features/composer/presentation/widgets/caption_variants_sheet.dart';
 
-/// D5: Text per platform (and YouTube's title).
+/// D5: Text per platform. YouTube's title is on D4, the one place to edit
+/// it.
 ///
 /// The selected platform tab is view state; the texts live in the
 /// composer. Text controllers are kept per platform so Reset can put the
@@ -36,11 +37,10 @@ class CaptionsView extends StatefulWidget {
 class _CaptionsViewState extends State<CaptionsView> {
   PlatformId? _selected;
   final Map<PlatformId, TextEditingController> _texts = {};
-  final Map<PlatformId, TextEditingController> _titles = {};
 
   @override
   void dispose() {
-    for (final controller in [..._texts.values, ..._titles.values]) {
+    for (final controller in _texts.values) {
       controller.dispose();
     }
     super.dispose();
@@ -54,12 +54,6 @@ class _CaptionsViewState extends State<CaptionsView> {
         ),
       );
 
-  TextEditingController _titleOf(PostDraft draft, PlatformId platform) =>
-      _titles.putIfAbsent(
-        platform,
-        () => TextEditingController(text: _copyOf(draft, platform)?.title),
-      );
-
   PlatformCopy? _copyOf(PostDraft draft, PlatformId platform) =>
       draft.copies.where((c) => c.platform == platform).firstOrNull;
 
@@ -70,10 +64,6 @@ class _CaptionsViewState extends State<CaptionsView> {
     for (final MapEntry(key: platform, value: field) in _texts.entries) {
       final text = _copyOf(draft, platform)?.text ?? draft.caption;
       if (field.text != text) field.text = text;
-    }
-    for (final MapEntry(key: platform, value: field) in _titles.entries) {
-      final title = _copyOf(draft, platform)?.title ?? '';
-      if (field.text != title) field.text = title;
     }
   }
 
@@ -121,17 +111,6 @@ class _CaptionsViewState extends State<CaptionsView> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   if (selected != null) ...[
-                    if (selected == PlatformId.youtube) ...[
-                      AppTextField(
-                        key: const ValueKey('youtube-title'),
-                        label: l10n.composerYouTubeTitle,
-                        controller: _titleOf(draft, selected),
-                        onChanged: (title) =>
-                            cubit.copyChanged(selected, title: title),
-                        textInputAction: TextInputAction.next,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
                     AppTextField(
                       key: ValueKey('${selected.name}-text'),
                       label: selected == PlatformId.youtube
@@ -144,7 +123,8 @@ class _CaptionsViewState extends State<CaptionsView> {
                           cubit.copyChanged(selected, text: text),
                       isMultiline: true,
                     ),
-                    if (_copyOf(draft, selected) != null) ...[
+                    if ((_copyOf(draft, selected)?.text ?? draft.caption) !=
+                        draft.caption) ...[
                       const SizedBox(height: AppSpacing.sm),
                       Row(
                         children: [

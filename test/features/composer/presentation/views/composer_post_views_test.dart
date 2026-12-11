@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
+import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_media.dart';
@@ -31,7 +32,11 @@ final ComposerState _studioTour = ComposerState(
       PlatformId.tiktok,
     },
     copies: const [
-      PlatformCopy(platform: PlatformId.youtube, title: 'T', text: 'x'),
+      PlatformCopy(
+        platform: PlatformId.youtube,
+        title: 'Studio tour, part 2',
+        text: 'x',
+      ),
     ],
     coverAt: const Duration(seconds: 4),
   ),
@@ -40,6 +45,9 @@ final ComposerState _studioTour = ComposerState(
   plan: proPlan,
   hasPlatformChoice: true,
 );
+
+const Key _title = Key('composer-title');
+const Key _caption = Key('composer-caption');
 
 /// The studio tour with the frames the server cut at 0:00, 0:04 and 0:09.
 final ComposerState _withFrames = _studioTour.copyWith(
@@ -104,6 +112,7 @@ void main() {
       await pump(tester, const ComposerView(), _studioTour, layout: layout);
       expect(find.text('New post'), findsOneWidget);
       expect(find.text('Drafts'), findsOneWidget);
+      expect(find.text('Studio tour, part 2'), findsOneWidget);
       expect(find.text('Second half of the studio tour.'), findsOneWidget);
       expect(
         find.text('Facebook Reels: 90 s at most. This video is 1:42.'),
@@ -136,12 +145,98 @@ void main() {
       );
     });
 
-    testWidgets('the caption is text on the page, not a box', (tester) async {
+    testWidgets('the title and caption are text on the page, not boxes', (
+      tester,
+    ) async {
       await pump(tester, const ComposerView(), _studioTour);
 
-      final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.decoration?.filled, isNot(true));
-      expect(field.minLines, 1);
+      for (final key in [_title, _caption]) {
+        final field = tester.widget<TextField>(
+          find.descendant(
+            of: find.byKey(key),
+            matching: find.byType(TextField),
+          ),
+        );
+        expect(field.decoration?.filled, isNot(true));
+      }
+    });
+
+    testWidgets('with YouTube, the title comes above the caption', (
+      tester,
+    ) async {
+      await pump(tester, const ComposerView(), _studioTour);
+
+      expect(
+        tester.getRect(find.byKey(_title)).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byKey(_caption)).top),
+      );
+      await tester.enterText(find.byKey(_title), 'Studio tour');
+      verify(() => composer.titleChanged('Studio tour')).called(1);
+    });
+
+    testWidgets('the title holds at most what YouTube takes', (tester) async {
+      await pump(tester, const ComposerView(), _studioTour);
+
+      await tester.enterText(find.byKey(_title), 'a' * 120);
+      verify(() => composer.titleChanged('a' * 100)).called(1);
+    });
+
+    testWidgets('without YouTube there is no title', (tester) async {
+      await pump(
+        tester,
+        const ComposerView(),
+        _studioTour.copyWith(
+          draft: _studioTour.draft.copyWith(platforms: {PlatformId.tiktok}),
+        ),
+      );
+      expect(find.byKey(_title), findsNothing);
+      expect(find.byKey(_caption), findsOneWidget);
+    });
+
+    testWidgets('without a title, YouTube asks for one and Schedule waits', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const ComposerView(),
+        _studioTour.copyWith(draft: _studioTour.draft.copyWith(copies: [])),
+      );
+
+      expect(find.text('Title (required for YouTube)'), findsOneWidget);
+      final schedule = tester.widget<PrimaryButton>(
+        find.widgetWithText(PrimaryButton, 'Schedule'),
+      );
+      expect(schedule.onPressed, isNull);
+    });
+
+    testWidgets('an empty caption says it is the description', (tester) async {
+      await pump(
+        tester,
+        const ComposerView(),
+        _studioTour.copyWith(draft: _studioTour.draft.copyWith(caption: '')),
+      );
+      expect(find.text('Description, posted with the video'), findsOneWidget);
+    });
+
+    testWidgets('a title alone is no change to the text per platform', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const ComposerView(),
+        _studioTour.copyWith(
+          draft: _studioTour.draft.copyWith(
+            copies: const [
+              PlatformCopy(
+                platform: PlatformId.youtube,
+                title: 'Studio tour, part 2',
+                text: 'Second half of the studio tour.',
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('None'), findsOneWidget);
     });
 
     testWidgets('an unset TikTok choice is underlined, as D4 draws it', (
@@ -184,7 +279,7 @@ void main() {
 
     testWidgets('typing updates the caption', (tester) async {
       await pump(tester, const ComposerView(), _studioTour);
-      await tester.enterText(find.byType(EditableText), 'New');
+      await tester.enterText(find.byKey(_caption), 'New');
       verify(() => composer.captionChanged('New')).called(1);
     });
 

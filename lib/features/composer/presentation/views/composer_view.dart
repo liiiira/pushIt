@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -77,7 +78,7 @@ class _Content extends StatelessWidget {
     return FooterPageBody(
       footer: PrimaryButton(
         label: l10n.composerSchedule,
-        onPressed: video == null || draft.platforms.isEmpty
+        onPressed: video == null || draft.platforms.isEmpty || needsTitle(draft)
             ? null
             : () => push(RoutePaths.composePostCheck),
       ),
@@ -91,7 +92,21 @@ class _Content extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        _CaptionText(
+        if (draft.platforms.contains(PlatformId.youtube)) ...[
+          _PageText(
+            key: const Key('composer-title'),
+            label: l10n.composerTitleField,
+            hint: l10n.composerTitleHint,
+            initialValue: titleOf(draft),
+            onChanged: cubit.titleChanged,
+            isTitle: true,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
+        _PageText(
+          key: const Key('composer-caption'),
+          label: l10n.composerCaptionField,
+          hint: l10n.composerCaptionHint,
           initialValue: draft.caption,
           onChanged: cubit.captionChanged,
         ),
@@ -118,7 +133,7 @@ class _Content extends StatelessWidget {
         AppListRow(
           title: l10n.composerRowCaptions,
           isTitleMuted: true,
-          value: l10n.composerRowCaptionsValue(draft.copies.length),
+          value: l10n.composerRowCaptionsValue(ownTexts(draft)),
           hasChevron: true,
           padding: EdgeInsets.zero,
           onTap: () => push(RoutePaths.composePostCaptions),
@@ -198,38 +213,55 @@ class _PlatformToggle extends StatelessWidget {
   }
 }
 
-/// D4's caption: text on the page, as the design draws it, growing with
-/// what is written, so the rows under it stay in view. Screen readers hear
-/// it as the caption field.
-class _CaptionText extends StatelessWidget {
-  const new({required this.initialValue, required this.onChanged});
+/// D4's title and caption: text on the page, as the design draws the
+/// caption, the caption growing with what is written, so the rows under it
+/// stay in view. Screen readers hear each by its [label].
+class _PageText extends StatelessWidget {
+  const new({
+    required this.label,
+    required this.hint,
+    required this.initialValue,
+    required this.onChanged,
+    this.isTitle = false,
+    super.key,
+  });
 
+  final String label;
+  final String hint;
   final String initialValue;
   final ValueChanged<String> onChanged;
+
+  /// One line in the strong body style, at most [maxTitleLength].
+  final bool isTitle;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final styles = context.textStyles;
+    final style = isTitle ? styles.bodyStrong : styles.body;
     return Semantics(
-      label: context.l10n.composerCaptionField,
+      label: label,
       // One line of text, but a whole tap target.
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
         child: TextFormField(
           initialValue: initialValue,
           onChanged: onChanged,
-          keyboardType: TextInputType.multiline,
+          keyboardType: isTitle ? TextInputType.text : TextInputType.multiline,
+          textInputAction: isTitle ? TextInputAction.next : null,
+          inputFormatters: [
+            if (isTitle) LengthLimitingTextInputFormatter(maxTitleLength),
+          ],
           minLines: 1,
-          maxLines: null,
-          style: styles.body.copyWith(color: colors.text),
+          maxLines: isTitle ? 1 : null,
+          style: style.copyWith(color: colors.text),
           cursorColor: colors.text,
           decoration: InputDecoration(
             isDense: true,
             border: InputBorder.none,
             contentPadding: EdgeInsets.zero,
-            hintText: context.l10n.composerCaptionHint,
-            hintStyle: styles.body.copyWith(color: colors.sub),
+            hintText: hint,
+            hintStyle: style.copyWith(color: colors.sub),
           ),
         ),
       ),

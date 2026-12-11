@@ -192,14 +192,33 @@ class ComposerCubit extends Cubit<ComposerState>
     );
   }
 
-  /// [platform] goes back to the main caption.
-  void copyReset(PlatformId platform) => emit(
-    state.copyWith(
-      draft: state.draft.copyWith(
-        copies: [...state.draft.copies.where((c) => c.platform != platform)],
+  /// The post's title (D4), YouTube's own.
+  void titleChanged(String title) =>
+      copyChanged(PlatformId.youtube, title: title);
+
+  /// [platform]'s text goes back to the main caption; a title stays.
+  void copyReset(PlatformId platform) {
+    final draft = state.draft;
+    final title = draft.copies
+        .where((c) => c.platform == platform)
+        .firstOrNull
+        ?.title;
+    emit(
+      state.copyWith(
+        draft: draft.copyWith(
+          copies: [
+            ...draft.copies.where((c) => c.platform != platform),
+            if (title != null)
+              PlatformCopy(
+                platform: platform,
+                title: title,
+                text: draft.caption,
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   /// Uses a suggested caption (D11) as [suggestion]'s platform text.
   void suggestionUsed(CaptionSuggestion suggestion) =>

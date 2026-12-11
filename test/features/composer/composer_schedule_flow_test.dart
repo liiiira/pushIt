@@ -10,7 +10,8 @@ import '../../helpers/helpers.dart';
 
 const _signedIn = AppAccess(isOnboarded: true, isSignedIn: true);
 
-/// Opens the composer, uploads the first gallery video and goes to D8.
+/// Opens the composer, uploads the first gallery video, names it for
+/// YouTube and goes to D8.
 Future<void> _toCheck(
   WidgetTester tester, {
   Scenario scenario = Scenario.populated,
@@ -31,6 +32,8 @@ Future<void> _toCheck(
   await tester.pump(const Duration(seconds: 2));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Continue'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('composer-title')), 'Studio');
   await tester.pumpAndSettle();
   await tester.tap(find.text('Schedule'));
   await tester.pumpAndSettle();
