@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/failures.dart';
+import 'package:pushit/data/local/post_cache.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/json.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
@@ -87,6 +88,72 @@ void main() {
     api.close();
     await bus.dispose();
     await users.close();
+  });
+
+  group('the local cache', () {
+    late _MemoryPostCache cache; // fresh for each test
+
+    setUp(() {
+      cache = _MemoryPostCache();
+      repository = RemotePostsRepository(
+        api: api,
+        refreshBus: bus,
+        clock: FixedClock(_now),
+        users: users.stream,
+        cache: cache,
+      );
+    });
+
+    test('keeps what it loaded, for the next start', () async {
+      users.add(_user('u1'));
+
+      await repository.watchPosts().first;
+      await pumpEventQueue();
+
+      expect([for (final post in cache.saved['u1']!) post['id']], _ids);
+    });
+
+    test('with no network after a restart, shows the cached posts', () async {
+      cache.saved['u1'] = (_list['posts']! as List<Object?>).cast<JsonMap>();
+      server.handle = (request) => throw noConnection(request);
+      final events = <Object>[];
+      users.add(_user('u1'));
+
+      final subscription = repository.watchPosts().listen(
+        (posts) => events.add(posts.map((p) => p.id).toList()),
+        onError: events.add,
+      );
+      await pumpEventQueue();
+
+      expect(events, [_ids]);
+      await subscription.cancel();
+    });
+
+    test('a cache that fails never stops the posts', () async {
+      repository = RemotePostsRepository(
+        api: api,
+        refreshBus: bus,
+        clock: FixedClock(_now),
+        users: users.stream,
+        cache: _BrokenPostCache(),
+      );
+      users.add(_user('u1'));
+
+      expect((await repository.watchPosts().first).map((p) => p.id), _ids);
+      users.add(null);
+      await pumpEventQueue();
+    });
+
+    test('signing out forgets what it kept', () async {
+      users.add(_user('u1'));
+      await repository.watchPosts().first;
+      await pumpEventQueue();
+
+      users.add(null);
+      await pumpEventQueue();
+
+      expect(cache.saved, isNot(contains('u1')));
+    });
   });
 
   group('watchPosts', () {
@@ -522,4 +589,30 @@ final class _DelayedServer implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+final class _MemoryPostCache implements PostCache {
+  final Map<String, List<JsonMap>> saved = {};
+
+  @override
+  Future<List<JsonMap>?> read(String userId) async => saved[userId];
+
+  @override
+  Future<void> write(String userId, List<JsonMap> posts) async =>
+      saved[userId] = posts;
+
+  @override
+  Future<void> forget(String userId) async => saved.remove(userId);
+}
+
+final class _BrokenPostCache implements PostCache {
+  @override
+  Future<List<JsonMap>?> read(String userId) => Future.error(StateError('no'));
+
+  @override
+  Future<void> write(String userId, List<JsonMap> posts) =>
+      Future.error(StateError('no'));
+
+  @override
+  Future<void> forget(String userId) => Future.error(StateError('no'));
 }
