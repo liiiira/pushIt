@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons_100.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/widgets/page_indicator.dart';
 import 'package:pushit/core/preferences/app_preferences.dart';
 import 'package:pushit/features/onboarding/presentation/pages/onboarding_page.dart';
@@ -69,6 +71,16 @@ void main() {
       _expectPage(tester, index);
     });
   }
+
+  testWidgets('the illustration icon is a 64 dp hairline, as A2 draws it', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    final icon = find.byIcon(LucideIcons100.layers2);
+    expect(icon, findsOneWidget);
+    expect(tester.getSize(icon), const Size.square(AppSizes.illustrationIcon));
+  });
 
   testWidgets('follows a swipe', (tester) async {
     await _pump(tester);

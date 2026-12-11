@@ -67,6 +67,24 @@ void main() {
     expect(tester.getSize(find.byType(AppListRow)).height, AppSizes.listRow);
   });
 
+  testWidgets('a leading icon is 20 dp, as the design draws row icons', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      const Scaffold(
+        body: AppListRow(
+          leading: Icon(LucideIcons.bell),
+          title: 'Notifications',
+        ),
+      ),
+    );
+
+    expect(
+      tester.getSize(find.byIcon(LucideIcons.bell)),
+      const Size.square(AppSizes.iconSmall),
+    );
+  });
+
   testWidgets('a strong title is semibold; the default is regular', (
     tester,
   ) async {

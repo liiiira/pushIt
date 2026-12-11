@@ -33,7 +33,7 @@ class SettingsView extends StatelessWidget {
     final themeMode = context.watch<ThemeModeCubit>().state;
     void push(String path) => context.push(path);
     Widget icon(IconData data) =>
-        Icon(data, size: AppSizes.icon, color: colors.text);
+        Icon(data, size: AppSizes.iconSmall, color: colors.text);
     return BlocListener<SettingsCubit, SettingsState>(
       listenWhen: (previous, current) =>
           current.actionFailure != null &&

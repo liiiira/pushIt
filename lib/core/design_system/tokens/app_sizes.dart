@@ -73,8 +73,9 @@ abstract final class AppSizes {
   /// A round `surface` badge holding an icon (A7: the mail icon).
   static const double iconCircle = 64;
 
-  /// The line icon in an onboarding illustration card (A2–A4).
-  static const double illustrationIcon = 48;
+  /// The line icon in an onboarding illustration card (A2–A4): Lucide's
+  /// hairline weight (`LucideIcons100`), as the design draws it.
+  static const double illustrationIcon = 64;
 
   /// Width over height of an onboarding illustration card (364 × 330).
   static const double illustrationAspectRatio = 364 / 330;

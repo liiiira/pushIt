@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/theme/app_theme.dart';
+import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_bottom_sheet.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
@@ -67,6 +68,7 @@ class _MoreButton extends StatelessWidget {
     final l10n = context.l10n;
     return IconButton(
       icon: const Icon(LucideIcons.ellipsis),
+      iconSize: AppSizes.iconSmall,
       color: context.colors.text,
       tooltip: l10n.libraryDetailMore,
       onPressed: () => unawaited(

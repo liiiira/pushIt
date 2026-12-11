@@ -1,9 +1,12 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
@@ -123,6 +126,33 @@ void main() {
     expect(find.byTooltip('Retry on TikTok'), findsOneWidget);
     expect(find.byTooltip('Open on YouTube'), findsOneWidget);
     expect(find.text('Reconnect and retry'), findsOneWidget);
+  });
+
+  testAcrossLayouts('its icons are 20 dp, as F3 and F4 draw them', (
+    tester,
+    layout,
+  ) async {
+    await pump(
+      tester,
+      layout,
+      PostDetailState(
+        status: ViewStatus.ready,
+        post: _fixture(FixtureIds.micTest),
+        showsStatistics: true,
+      ),
+    );
+
+    for (final icon in [
+      LucideIcons.rotateCw,
+      LucideIcons.link,
+      LucideIcons.ellipsis,
+    ]) {
+      expect(
+        tester.getSize(find.byIcon(icon)),
+        const Size.square(AppSizes.iconSmall),
+        reason: '$icon',
+      );
+    }
   });
 
   testAcrossLayouts('loading', (tester, layout) async {

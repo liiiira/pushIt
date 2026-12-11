@@ -75,7 +75,11 @@ class AppListRow extends StatelessWidget {
             children: [
               if (leading != null) ...[
                 IconTheme.merge(
-                  data: IconThemeData(color: colors.text, size: AppSizes.icon),
+                  // Row icons are 20 dp in the design (H1's Help ring).
+                  data: IconThemeData(
+                    color: colors.text,
+                    size: AppSizes.iconSmall,
+                  ),
                   child: leading,
                 ),
                 const SizedBox(width: AppSpacing.sm),

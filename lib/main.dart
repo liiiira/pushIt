@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app_root.dart';
 import 'package:pushit/app/data_source.dart';
@@ -30,6 +31,9 @@ const apiBaseUrl = String.fromEnvironment(
 const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
 Future<void> main() async {
+  // Release builds subset every Lucide weight font to the glyphs drawn;
+  // without it the unused weights ship whole (about 3 MB).
+  LucideIcons.forceCompileTimeTreeShaking();
   WidgetsFlutterBinding.ensureInitialized();
   final isRemote = DataSource.fromName(dataSourceName) == DataSource.remote;
   runApp(

@@ -96,7 +96,7 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 | `pageDot` / `pageDotActiveWidth` | 8 / 24 (onboarding pager) |
 | `iconBadge` | 40 (round `surface` badge holding a 20 icon in a row, B3) |
 | `iconCircle` | 64 (round `surface` badge holding a 24 icon, A7) |
-| `illustrationIcon` | 48 (line icon of an onboarding illustration card) |
+| `illustrationIcon` | 64 (line icon of an onboarding illustration card, Lucide's hairline weight `LucideIcons100`) |
 | `illustrationAspectRatio` | 364 / 330 (onboarding illustration card, `sheet` radius) |
 
 ## Platform logo states
