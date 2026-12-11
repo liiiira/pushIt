@@ -20,7 +20,11 @@ _SANDBOXES = ("BILLING_SANDBOX", "PLATFORMS_SANDBOX")
 
 def start_production(**changes: str | None) -> subprocess.CompletedProcess[str]:
     """Imports config.settings.prod with every secret set and no sandbox, but
-    for changes: a value replaces, None removes."""
+    for changes: a value replaces, None removes.
+
+    The settings still read backend/.env, which fills in what None removed:
+    give "" for a setting that must be missing (.env.example sets most).
+    """
     return _run("import config.settings.prod", changes)
 
 
