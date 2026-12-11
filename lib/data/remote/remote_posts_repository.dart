@@ -241,7 +241,7 @@ final class RemotePostsRepository implements PostsRepository {
   void _userChanged(User? user) {
     if (user?.id == _userId) return;
     final previous = _userId;
-    if (user == null && previous != null) unawaited(_cache.forget(previous));
+    if (user == null && previous != null) _bestEffort(_cache.forget(previous));
     _userId = user?.id;
     _posts = null;
     _raw = {};
@@ -370,8 +370,12 @@ final class RemotePostsRepository implements PostsRepository {
     final posts = _posts;
     if (userId == null || posts == null) return;
     final kept = [for (final post in posts) ?_raw[post.id]];
-    if (kept.length == posts.length) unawaited(_cache.write(userId, kept));
+    if (kept.length == posts.length) _bestEffort(_cache.write(userId, kept));
   }
+
+  /// The cache only helps: a failure to keep or forget changes nothing else.
+  static void _bestEffort(Future<void> work) =>
+      unawaited(work.catchError((Object _) {}));
 
   static _Page _pageFromJson(JsonMap json) => (
     ids: [

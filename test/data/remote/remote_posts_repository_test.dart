@@ -129,6 +129,21 @@ void main() {
       await subscription.cancel();
     });
 
+    test('a cache that fails never stops the posts', () async {
+      repository = RemotePostsRepository(
+        api: api,
+        refreshBus: bus,
+        clock: FixedClock(_now),
+        users: users.stream,
+        cache: _BrokenPostCache(),
+      );
+      users.add(_user('u1'));
+
+      expect((await repository.watchPosts().first).map((p) => p.id), _ids);
+      users.add(null);
+      await pumpEventQueue();
+    });
+
     test('signing out forgets what it kept', () async {
       users.add(_user('u1'));
       await repository.watchPosts().first;
@@ -588,4 +603,16 @@ final class _MemoryPostCache implements PostCache {
 
   @override
   Future<void> forget(String userId) async => saved.remove(userId);
+}
+
+final class _BrokenPostCache implements PostCache {
+  @override
+  Future<List<JsonMap>?> read(String userId) => Future.error(StateError('no'));
+
+  @override
+  Future<void> write(String userId, List<JsonMap> posts) =>
+      Future.error(StateError('no'));
+
+  @override
+  Future<void> forget(String userId) => Future.error(StateError('no'));
 }

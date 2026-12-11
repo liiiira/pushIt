@@ -32,8 +32,7 @@ final class NoPostCache implements PostCache {
 /// [PostCache] in an SQLite database (sqflite): one row per user.
 final class SqlitePostCache implements PostCache {
   /// The factory and path are for tests; by default the app's database.
-  new({DatabaseFactory? factory, this._path})
-    : _factory = factory ?? databaseFactory;
+  new({this._factory, this._path});
 
   static const String _table = 'post_cache';
   static const String _create =
@@ -42,16 +41,18 @@ final class SqlitePostCache implements PostCache {
       'posts TEXT NOT NULL, '
       'saved_at TEXT NOT NULL)';
 
-  final DatabaseFactory _factory;
+  final DatabaseFactory? _factory;
   final String? _path;
   Future<Database>? _database;
 
   Future<Database> _open() => _database ??= _openFresh();
 
   Future<Database> _openFresh() async {
-    final path =
-        _path ?? '${await _factory.getDatabasesPath()}/pushit_cache.db';
-    return await _factory.openDatabase(
+    // Read only now: without the sqflite plugin (tests) it throws, and the
+    // repository treats the cache as best effort.
+    final factory = _factory ?? databaseFactory;
+    final path = _path ?? '${await factory.getDatabasesPath()}/pushit_cache.db';
+    return await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
         version: 1,
