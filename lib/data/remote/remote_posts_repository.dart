@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/failures.dart';
+import 'package:pushit/data/local/post_cache.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/json.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
@@ -20,6 +21,7 @@ final class RemotePostsRepository implements PostsRepository {
     required this._clock,
     required RefreshBus refreshBus,
     required Stream<User?> users,
+    this._cache = const NoPostCache(),
   }) {
     _subscriptions.addAll([
       refreshBus.signals.listen((_) => _refreshIfWatched()),
@@ -32,10 +34,17 @@ final class RemotePostsRepository implements PostsRepository {
 
   final ApiClient _api;
   final Clock _clock;
+
+  /// The last posts on the phone: shown before the network answers, and
+  /// instead of an error while there is none.
+  final PostCache _cache;
   final List<StreamSubscription<Object?>> _subscriptions = [];
   final StreamController<List<Post>> _changes = StreamController.broadcast();
 
   List<Post>? _posts;
+
+  /// Each post's JSON, as the API sent it: what the cache keeps.
+  Map<String, JsonMap> _raw = {};
   String? _asOf;
   String? _userId;
 
@@ -231,8 +240,11 @@ final class RemotePostsRepository implements PostsRepository {
 
   void _userChanged(User? user) {
     if (user?.id == _userId) return;
+    final previous = _userId;
+    if (user == null && previous != null) unawaited(_cache.forget(previous));
     _userId = user?.id;
     _posts = null;
+    _raw = {};
     _asOf = null;
     _scheduleKeys.clear();
     _revision++;
@@ -245,11 +257,13 @@ final class RemotePostsRepository implements PostsRepository {
     final post = decodeObject(body, postFromJson);
     final others = _without(post.id);
     if (others != null) {
+      if (body is JsonMap) _raw[post.id] = body;
       _posts = List.unmodifiable(
         <Post>[...others, post]
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
       );
       _changes.add(_posts!);
+      _save();
     }
     _changed();
     return post;
@@ -258,8 +272,10 @@ final class RemotePostsRepository implements PostsRepository {
   void _drop(String id) {
     final others = _without(id);
     if (others != null) {
+      _raw.remove(id);
       _posts = others;
       _changes.add(others);
+      _save();
     }
     _changed();
   }
@@ -286,6 +302,7 @@ final class RemotePostsRepository implements PostsRepository {
   /// Never throws: a failure reaches the listeners only while there is
   /// nothing to show.
   Future<void> _load() async {
+    if (_posts == null) await _restore();
     while (true) {
       final revision = _revision;
       try {
@@ -325,8 +342,35 @@ final class RemotePostsRepository implements PostsRepository {
     final posts = _posts = List.unmodifiable([
       for (final id in page.ids) known[id]!,
     ]);
+    final raw = {..._raw, ...page.raw};
+    _raw = {for (final id in page.ids) id: ?raw[id]};
     if (!_changes.isClosed) _changes.add(posts);
+    _save();
     return true;
+  }
+
+  /// The cached posts of this user, until the network answers. A cache that
+  /// cannot be read is skipped: the network decides.
+  Future<void> _restore() async {
+    final userId = _userId;
+    if (userId == null) return;
+    try {
+      final saved = await _cache.read(userId);
+      if (saved == null || _posts != null || userId != _userId) return;
+      final posts = _posts = List.unmodifiable(saved.map(postFromJson));
+      _raw = {for (final json in saved) json.string('id'): json};
+      if (!_changes.isClosed) _changes.add(posts);
+    } on Object {
+      return;
+    }
+  }
+
+  void _save() {
+    final userId = _userId;
+    final posts = _posts;
+    if (userId == null || posts == null) return;
+    final kept = [for (final post in posts) ?_raw[post.id]];
+    if (kept.length == posts.length) unawaited(_cache.write(userId, kept));
   }
 
   static _Page _pageFromJson(JsonMap json) => (
@@ -335,6 +379,7 @@ final class RemotePostsRepository implements PostsRepository {
         if (id is String) id else throw const FormatException('Bad id'),
     ],
     posts: json.objects('posts').map(postFromJson).toList(),
+    raw: {for (final post in json.objects('posts')) post.string('id'): post},
     asOf: json.string('as_of'),
   );
 
@@ -364,4 +409,9 @@ final class RemotePostsRepository implements PostsRepository {
   }
 }
 
-typedef _Page = ({List<String> ids, List<Post> posts, String asOf});
+typedef _Page = ({
+  List<String> ids,
+  List<Post> posts,
+  Map<String, JsonMap> raw,
+  String asOf,
+});

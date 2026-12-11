@@ -14,6 +14,7 @@ import 'package:pushit/data/fake/fake_push_token_repository.dart';
 import 'package:pushit/data/fake/fake_referral_repository.dart';
 import 'package:pushit/data/fake/fake_subscription_repository.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/local/post_cache.dart';
 import 'package:pushit/data/remote/device_connectivity_repository.dart';
 import 'package:pushit/data/remote/device_time_zone.dart';
 import 'package:pushit/data/remote/google_id_token_source.dart';
@@ -130,6 +131,7 @@ final class Dependencies {
         clock: clock,
         refreshBus: refreshBus,
         users: auth.watchUser(),
+        cache: SqlitePostCache(),
       ),
       captionSuggestions: RemoteCaptionSuggestionsRepository(api: api),
       activity: RemoteActivityRepository(
