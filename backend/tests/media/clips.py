@@ -12,11 +12,11 @@ def ffmpeg(*arguments: str) -> None:
     )
 
 
-def make_clip(path: Path) -> Path:
-    """Two seconds of 320x180 video with sound."""
+def make_clip(path: Path, seconds: int = 2) -> Path:
+    """320x180 video with sound. Its picture changes every frame."""
     ffmpeg(
-        *("-f", "lavfi", "-i", "testsrc=size=320x180:rate=10:duration=2"),
-        *("-f", "lavfi", "-i", "sine=duration=2"),
+        *("-f", "lavfi", "-i", f"testsrc=size=320x180:rate=10:duration={seconds}"),
+        *("-f", "lavfi", "-i", f"sine=duration={seconds}"),
         *("-c:v", "mpeg4", "-c:a", "aac", str(path)),
     )
     return path

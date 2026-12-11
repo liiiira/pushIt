@@ -1,0 +1,30 @@
+{
+  "description": "The cover choices of D6, which the server cuts as JPEGs when an upload completes. The sources are coverFrames in lib/features/composer/domain/composer_rules.dart and cover_frames in backend/pushit/media/frames.py: six frames spread evenly from the start, in whole seconds (the duration's seconds * i // 6), without repeats.",
+  "cases": [
+    {
+      "name": "8 s",
+      "duration_ms": 8000,
+      "frames_ms": [0, 1000, 2000, 4000, 5000, 6000]
+    },
+    {
+      "name": "3.5 s: repeats removed",
+      "duration_ms": 3500,
+      "frames_ms": [0, 1000, 2000]
+    },
+    {
+      "name": "2 s",
+      "duration_ms": 2000,
+      "frames_ms": [0, 1000]
+    },
+    {
+      "name": "under 1 s: the first frame only",
+      "duration_ms": 800,
+      "frames_ms": [0]
+    },
+    {
+      "name": "102 s",
+      "duration_ms": 102000,
+      "frames_ms": [0, 17000, 34000, 51000, 68000, 85000]
+    }
+  ]
+}

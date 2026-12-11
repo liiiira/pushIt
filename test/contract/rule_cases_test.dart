@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/domain/domain.dart';
+import 'package:pushit/features/composer/domain/composer_rules.dart';
 
 typedef _Json = Map<String, dynamic>;
 
@@ -160,6 +161,14 @@ void main() {
     expect(
       maxDurationFor(_platform(json['name'])).inMilliseconds,
       json['max_duration_ms'],
+    );
+  });
+
+  _forEachCase('cover_frames', (json) {
+    expect(
+      coverFrames(Duration(milliseconds: json['duration_ms'] as int))
+          .map((at) => at.inMilliseconds),
+      json['frames_ms'],
     );
   });
 

@@ -52,6 +52,13 @@ def join_parts(key: str, multipart_id: str, parts: list[dict]) -> None:
     )
 
 
+def put(key: str, data: bytes, content_type: str) -> None:
+    """For small files the server makes itself, such as frames."""
+    storage_client().put_object(
+        Bucket=storage_bucket(), Key=key, Body=data, ContentType=content_type
+    )
+
+
 def exists(key: str) -> bool:
     try:
         storage_client().head_object(Bucket=storage_bucket(), Key=key)

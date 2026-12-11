@@ -1,8 +1,10 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from pushit.media import storage
+from pushit.media.frames import frame_key
 from pushit.media.models import Upload, VideoAsset
-from pushit.media.services import PART_SIZE_BYTES, part_count
+from pushit.media.services import FRAME_LINK_SECONDS, PART_SIZE_BYTES, part_count
 
 
 class StartUploadSerializer(serializers.Serializer):
@@ -63,9 +65,32 @@ class PartUrlsSerializer(serializers.Serializer):
     parts = PartUrlSerializer(many=True)
 
 
+class VideoFrameSerializer(serializers.Serializer):
+    at_ms = serializers.IntegerField()
+    url = serializers.URLField()
+
+
 class VideoAssetSerializer(serializers.ModelSerializer):
     """docs/api/examples/uploads_complete.json."""
 
+    frames = serializers.SerializerMethodField()
+
     class Meta:
         model = VideoAsset
-        fields = ("id", "file_name", "duration_ms", "size_bytes", "width", "height")
+        fields = (
+            *("id", "file_name", "duration_ms", "size_bytes", "width", "height"),
+            "frames",
+        )
+
+    @extend_schema_field(VideoFrameSerializer(many=True))
+    def get_frames(self, video: VideoAsset) -> list[dict]:
+        """Signing a link needs no call to storage."""
+        return [
+            {
+                "at_ms": at_ms,
+                "url": storage.download_url(
+                    frame_key(video.storage_key, at_ms), seconds=FRAME_LINK_SECONDS
+                ),
+            }
+            for at_ms in video.frames_ms
+        ]

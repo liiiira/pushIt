@@ -17,6 +17,9 @@ class VideoAsset(BaseModel):
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()
     storage_key = models.CharField(max_length=255, unique=True)
+    # The times, in ms, of the frames stored for it (media.frames): the cover
+    # choices of D6. Fewer, or none, when cutting them failed.
+    frames_ms = models.JSONField(default=list, blank=True)
 
     def __str__(self) -> str:
         return self.file_name

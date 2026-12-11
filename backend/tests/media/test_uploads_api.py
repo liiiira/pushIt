@@ -74,6 +74,20 @@ def is_stored(key: str) -> bool:
     return True
 
 
+def stored_frames(upload_id: str) -> list[str]:
+    """The frames storage keeps for that upload's video."""
+    found = storage_client().list_objects_v2(
+        Bucket=storage_bucket(), Prefix=f"frames/{upload_id}/"
+    )
+    return sorted(item["Key"] for item in found.get("Contents", []))
+
+
+def unsigned(video: dict) -> dict:
+    """The answer without the signatures of its links, which carry the time."""
+    frames = [{**frame, "url": frame["url"].split("?")[0]} for frame in video["frames"]]
+    return {**video, "frames": frames}
+
+
 def is_open(upload: Upload) -> bool:
     """Whether storage still keeps the parts of an unfinished upload."""
     found = storage_client().list_multipart_uploads(Bucket=storage_bucket())
@@ -229,6 +243,45 @@ class TestComplete:
         assert str(saved.pk) == video["id"]
         assert is_stored(saved.storage_key)
 
+    def test_gives_the_cover_choices_as_jpegs(self, client, clip: bytes) -> None:
+        """Two seconds give two (docs/api/cases/cover_frames.json)."""
+        upload_id = uploaded(client, clip)
+
+        video = complete(client, upload_id).json()
+
+        assert [frame["at_ms"] for frame in video["frames"]] == [0, 1000]
+        for frame in video["frames"]:
+            with urllib.request.urlopen(frame["url"]) as answer:  # noqa: S310
+                assert answer.headers["Content-Type"] == "image/jpeg"
+                assert answer.read().startswith(b"\xff\xd8")
+        assert len(stored_frames(upload_id)) == 2
+
+    def test_a_video_whose_frames_could_not_be_cut_has_none(
+        self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("pushit.media.services.cut_frames", lambda *_: {})
+
+        response = complete(client, uploaded(client, clip))
+
+        assert (response.status_code, response.json()["frames"]) == (201, [])
+
+    def test_a_frame_that_storage_refuses_is_left_out(
+        self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = _real("pushit.media.storage.put")
+
+        def refuse_the_first(key: str, data: bytes, content_type: str) -> None:
+            if key.endswith("/0.jpg"):
+                raise ClientError({"Error": {"Code": "500"}}, "PutObject")
+            real(key, data, content_type)
+
+        monkeypatch.setattr("pushit.media.storage.put", refuse_the_first)
+
+        response = complete(client, uploaded(client, clip))
+
+        assert response.status_code == 201
+        assert [frame["at_ms"] for frame in response.json()["frames"]] == [1000]
+
     def test_joins_several_parts_in_order(self, client, clip: bytes) -> None:
         # An MP4 can end with a "free" box of any size: it makes a second part.
         padding = PART_SIZE_BYTES
@@ -265,7 +318,8 @@ class TestComplete:
 
         second = complete(client, upload_id)
 
-        assert (second.status_code, second.json()) == (201, first.json())
+        assert second.status_code == 201
+        assert unsigned(second.json()) == unsigned(first.json())
         assert VideoAsset.objects.count() == 1
 
     def test_goes_on_after_a_crash_between_joining_and_saving(
@@ -287,12 +341,19 @@ class TestComplete:
         for name, target in [
             ("join", "pushit.media.storage.join_parts"),
             ("probe", "pushit.media.services.probe"),
+            ("cut", "pushit.media.services.cut_frames"),
+            ("put", "pushit.media.storage.put"),
         ]:
             monkeypatch.setattr(target, _noting(name, open_during, target))
 
         assert complete(client, upload_id).status_code == 201
 
-        assert open_during == {"join": False, "probe": False}
+        assert open_during == {
+            "join": False,
+            "probe": False,
+            "cut": False,
+            "put": False,
+        }
 
     def test_two_calls_at_once_give_one_video(
         self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch
@@ -313,8 +374,9 @@ class TestComplete:
         first = complete(client, upload_id)
 
         assert (first.status_code, second[0].status_code) == (201, 201)
-        assert first.json() == second[0].json()
+        assert unsigned(first.json()) == unsigned(second[0].json())
         assert VideoAsset.objects.count() == 1
+        assert len(stored_frames(upload_id)) == 2
 
     def test_parts_another_call_joined_meanwhile_are_taken(
         self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch
@@ -368,6 +430,23 @@ class TestComplete:
 
         assert complete(client, upload_id).status_code == 404
         assert not VideoAsset.objects.exists()
+
+    def test_a_cancel_while_cutting_the_frames_wins_and_leaves_none(
+        self, client, clip: bytes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        upload_id = uploaded(client, clip)
+        real = _real("pushit.media.services.cut_frames")
+
+        def cut_then_cancelled(*args):
+            frames = real(*args)
+            assert client.delete(f"{UPLOADS}/{upload_id}").status_code == 204
+            return frames
+
+        monkeypatch.setattr("pushit.media.services.cut_frames", cut_then_cancelled)
+
+        assert complete(client, upload_id).status_code == 404
+        assert not VideoAsset.objects.exists()
+        assert stored_frames(upload_id) == []
 
     def test_a_missing_part_is_refused_and_can_still_be_sent(
         self, client, clip: bytes
@@ -501,11 +580,14 @@ class TestUnfinishedUploads:
 
 
 def test_deleting_the_user_deletes_the_stored_files(client, user, clip: bytes) -> None:
-    complete(client, uploaded(client, clip))
+    upload_id = uploaded(client, clip)
+    complete(client, upload_id)
     unfinished = Upload.objects.get(pk=start(client, 5))
     key = VideoAsset.objects.get().storage_key
+    assert len(stored_frames(upload_id)) == 2
 
     user.delete()
 
     assert not is_stored(key)
     assert not is_open(unfinished)
+    assert stored_frames(upload_id) == []

@@ -1906,13 +1906,30 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        frames:
+          type: array
+          items:
+            $ref: '#/components/schemas/VideoFrame'
+          readOnly: true
       required:
       - duration_ms
       - file_name
+      - frames
       - height
       - id
       - size_bytes
       - width
+    VideoFrame:
+      type: object
+      properties:
+        at_ms:
+          type: integer
+        url:
+          type: string
+          format: uri
+      required:
+      - at_ms
+      - url
   securitySchemes:
     jwtAuth:
       type: http

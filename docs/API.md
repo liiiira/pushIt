@@ -242,7 +242,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 | `POST uploads` | `{file_name, size_bytes}` | `201` upload: `{id, part_size_bytes, part_count}` | `validation`: empty name; size 0 or less, or over 300,000,000 (`cases/video_limits.json`): field `size_bytes`, code `out_of_range` | `uploads_create` |
 | `POST uploads/{id}/parts` | `{numbers: [1, 2]}` | `200` `{parts: [{number, url, expires_at}]}` | `validation`: no number, or a number outside 1 to `part_count`: field `numbers`, code `out_of_range` | `uploads_parts` |
 | `GET uploads/{id}` | — | `200` `{id, part_size_bytes, part_count, stored_parts: [{number, size_bytes}]}` | — | `uploads_get` |
-| `POST uploads/{id}/complete` | — | `201` `VideoAsset`: `{id, file_name, duration_ms, size_bytes, width, height}` | `validation`: a part is missing or the stored size differs from `size_bytes` (field `parts`, code `mismatch`); the file is not a readable video (field `file`, code `not_a_video`) | `uploads_complete` |
+| `POST uploads/{id}/complete` | — | `201` `VideoAsset`: `{id, file_name, duration_ms, size_bytes, width, height, frames: [{at_ms, url}]}` | `validation`: a part is missing or the stored size differs from `size_bytes` (field `parts`, code `mismatch`); the file is not a readable video (field `file`, code `not_a_video`) | `uploads_complete` |
 | `DELETE uploads/{id}` | — | `204` | — | — |
 
 - **Parts** are numbered from 1. Each is `part_size_bytes` long, except the last one.
@@ -253,6 +253,9 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 - **`DELETE` after `complete`** forgets the upload and keeps the video, since a post may already use it.
 - **A part's `url`** accepts exactly that part's length, for one hour.
 - **After an unreadable file,** `complete` gives `validation` each time. The app starts a new upload; the server deletes the file after 24 hours.
+- **`frames`** are the cover choices of D6 (`cases/cover_frames.json`), cut by `complete`: JPEGs, 360 pixels on the short side, upright, in time order. The app shows them as the video's thumbnails and in the cover picker.
+  - A frame that could not be cut or stored is left out, so a video may have fewer frames, or none: the app then draws its grey block.
+  - Each `url` is a signed link that lasts 7 days, without the bearer token. Every answer that carries the video signs them again.
 
 ### 4.6 Posts (B, `PostsRepository`)
 
@@ -357,7 +360,7 @@ Then:
 | Folder | Content | Read by |
 |---|---|---|
 | `examples/<endpoint>.json` | One real response per endpoint | Backend serializer tests (exact output) and Dart decoder tests |
-| `cases/<rule>.json` | Inputs and expected results for every rule both sides implement: plan limits, platform check, schedule check, post status, capabilities, video limits | pytest and `flutter test` |
+| `cases/<rule>.json` | Inputs and expected results for every rule both sides implement: plan limits, platform check, schedule check, post status, capabilities, video limits, cover frames | pytest and `flutter test` |
 
 A rule or JSON shape that drifts on one side fails that side's tests. Each file belongs to the owner of its domain.
 

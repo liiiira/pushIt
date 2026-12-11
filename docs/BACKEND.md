@@ -60,7 +60,7 @@ backend/
                      push sender, feedback
     platforms/   (B) PlatformAdapter protocol, capabilities and video limits (server twins),
                      sandbox adapter, registry
-    media/       (B) VideoAsset, multipart upload sessions, metadata probe (ffprobe), cleanup
+    media/       (B) VideoAsset, multipart upload sessions, metadata probe (ffprobe), cover frames (ffmpeg), cleanup
     posts/       (B) Post, PostTarget, PlatformCopy, TikTokSettings, drafts, schedule, edit,
                      deletion job, assisted confirm and snooze
     publishing/  (B) Beat tick, due-target locking, per-target state machine, idempotent
@@ -142,6 +142,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   4. complete
 - Pause stops after the current part. Resume asks the server which parts are done. Cancel aborts the session.
 - **Completion:** the server checks the size against the limit and probes the duration and dimensions with `ffprobe` over a signed GET. It then creates the `VideoAsset` in a short locked transaction; joining and probing, which may take a minute, run with none open.
+- **Frames (`media/frames.py`):** between probing and saving, still with no transaction open, `ffmpeg` cuts the cover choices of D6 (`cases/cover_frames.json`) over the same signed GET, one at a time, with one 12-second budget for all of them: `complete` is a request, and the app gives up after 30 seconds. They are stored as `frames/<upload id>/<ms>.jpg`, and the `VideoAsset` lists the times stored. A frame that fails is skipped. Deleting the video deletes every frame it may have; a cancel that wins during cutting deletes the frames just stored.
 - **Cleanup:** sessions left unfinished for 24 hours are aborted. Videos are deleted 7 days after their last publish.
 
 **Edit everywhere (spec F11, `publishing/editing.py`)**

@@ -7,7 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 
-# ffprobe (from ffmpeg) reads the duration and size of uploaded videos;
+# ffprobe (from ffmpeg) reads the duration and size of uploaded videos, and ffmpeg
+# cuts their cover frames;
 # pg_dump (postgresql-client, 17 on Debian 13 like the server) backs up the database.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg postgresql-client \
