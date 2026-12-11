@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/data/remote/google_id_token_source.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
+import 'package:pushit/data/remote/http/auth_tokens.dart';
 import 'package:pushit/data/remote/http/json.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
 import 'package:pushit/data/remote/http/session_store.dart';
@@ -101,23 +102,27 @@ final class RemoteAuthRepository implements AuthRepository {
     );
   }
 
-  /// Signs out on the device whatever the server answers.
+  /// Signs out on the device first, so the app reaches sign-in at once
+  /// whatever the network or the phone's storage do; then tells the server.
   @override
   Future<void> signOut() async {
-    final tokens = await _session.readTokens();
+    AuthTokens? tokens;
     try {
-      if (tokens != null) {
-        final pushToken = await _pushToken();
-        await _api.post(
-          'auth/sign-out',
-          body: {'refresh': tokens.refresh, 'fcm_token': ?pushToken},
-          authenticated: false,
-        );
-      }
-    } on AppFailure {
-      // The refresh token expires on its own; the device forgets it now.
-    } finally {
-      await _forget();
+      tokens = await _session.readTokens();
+    } on Object {
+      // Storage refused: there is nothing to tell the server.
+    }
+    await _forget();
+    if (tokens == null) return;
+    try {
+      final pushToken = await _pushToken();
+      await _api.post(
+        'auth/sign-out',
+        body: {'refresh': tokens.refresh, 'fcm_token': ?pushToken},
+        authenticated: false,
+      );
+    } on Object {
+      // The refresh token expires on its own; the device forgot it already.
     }
   }
 
@@ -163,9 +168,16 @@ final class RemoteAuthRepository implements AuthRepository {
     }
   }
 
+  /// Signed out even if the phone's storage refuses to delete the session:
+  /// a token left behind is refused by the server once it ends.
   Future<void> _forget() async {
-    await _session.clear();
-    _set(null);
+    try {
+      await _session.clear();
+    } on Object {
+      // Signing out must not depend on the Keystore.
+    } finally {
+      _set(null);
+    }
   }
 
   void _set(User? user) {

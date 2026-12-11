@@ -49,7 +49,7 @@ The app maps it to `AppFailure`. `AppFailure` has no payload, so `message` and `
 | `404`, code `not_found` | `NotFoundFailure` |
 | `403`, code `limit_reached`: account limit, videos this month, or a plan feature (X, caption variants) | `LimitReachedFailure` |
 | `400`, code `validation` | `ValidationFailure` |
-| `401` | Refresh the access token once and repeat the request. If the refresh fails, clear the tokens; `watchUser` emits `null`. |
+| `401` | Refresh the access token once and repeat the request. If the refresh fails, or there are no tokens left to refresh, clear the tokens; `watchUser` emits `null`. |
 | `429`, code `throttled`: `auth/verification/resend` again within 60 s, or an 11th `feedback` within an hour | `UnknownFailure`; the app's own 60 s cooldown keeps the first from happening |
 | `5xx` or anything else | `UnknownFailure(cause)` |
 
@@ -80,7 +80,7 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 | `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation`, field `password`, code `mismatch`, whichever of the two is wrong. |
 | `POST auth/token/refresh` | `{refresh}` → `{access, refresh}` | Rotates: the used refresh token then answers `401`. Access tokens last 15 minutes, refresh tokens 30 days. |
 | `POST auth/google` | `{id_token, time_zone, referral_code?}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password and is signed out everywhere. Otherwise → `validation`: field `id_token` (`invalid`, `unverified_email`, `deactivated`, or `unavailable` when the server has no client ids), or field `time_zone` for a new account. `referral_code` counts only when this sign-in creates the account (§4.3). |
-| `POST auth/sign-out` | `{refresh, fcm_token?}` → `204` | No access token needed: the refresh token is the credential (refreshing first would rotate it). Blacklists it; an invalid one is ignored. With `fcm_token`, the refresh token's owner stops getting pushes on this device (§4.4, Push). |
+| `POST auth/sign-out` | `{refresh, fcm_token?}` → `204` | No access token needed: the refresh token is the credential (refreshing first would rotate it). Blacklists it; an invalid one is ignored. The app signs out on the device first and sends this after, so neither the network nor the phone's storage keeps it signed in. With `fcm_token`, the refresh token's owner stops getting pushes on this device (§4.4, Push). |
 | `POST auth/verification/resend` | — → `204` | Sends nothing once verified. Again within 60 s → `429 throttled`; the app waits 60 s too. |
 | `POST auth/password-reset` | `{email}` → `204` | Always `204`, whether or not the email exists. At most one email per address per minute. |
 | `GET me` | → user `{id, name, email, is_email_verified}` | |

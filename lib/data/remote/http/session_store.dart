@@ -59,10 +59,24 @@ final class SecureSessionStore implements SessionStore {
   Future<void> writeUser(Map<String, Object?> json) =>
       _storage.write(key: _user, value: jsonEncode(json));
 
+  /// Deletes each key even when another fails, then everything if one did.
+  /// Never throws: some phones' Keystore refuses after an update or a
+  /// reinstall, and signing out must still work.
   @override
   Future<void> clear() async {
+    var failed = false;
     for (final key in const [_access, _refresh, _user]) {
-      await _storage.delete(key: key);
+      try {
+        await _storage.delete(key: key);
+      } on Object {
+        failed = true;
+      }
+    }
+    if (!failed) return;
+    try {
+      await _storage.deleteAll();
+    } on Object {
+      // Nothing more to try: the server refuses the ended tokens anyway.
     }
   }
 }

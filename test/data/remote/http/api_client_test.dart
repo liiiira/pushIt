@@ -14,6 +14,28 @@ Map<String, Object?> _error(String code) => {
   'error': {'code': code, 'message': 'for logs'},
 };
 
+/// Signed in, with a Keystore that refuses to delete.
+final class _BrokenKeystore implements SessionStore {
+  new(this._tokens);
+
+  final AuthTokens _tokens;
+
+  @override
+  Future<AuthTokens?> readTokens() async => _tokens;
+
+  @override
+  Future<void> writeTokens(AuthTokens tokens) async {}
+
+  @override
+  Future<Map<String, Object?>?> readUser() async => null;
+
+  @override
+  Future<void> writeUser(Map<String, Object?> json) async {}
+
+  @override
+  Future<void> clear() => throw Exception('Keystore refused');
+}
+
 void main() {
   late MemorySessionStore session;
   late FakeServer server;
@@ -186,13 +208,44 @@ void main() {
       expect(await session.readTokens(), _old);
     });
 
-    test('without tokens is not refreshed', () async {
+    test('without tokens is not refreshed, and the session is over', () async {
       await session.clear();
       server.handle = (_) => (401, _error('unauthorized'));
+      final ended = expectLater(api.sessionEnded, emits(anything));
 
       await expectLater(api.get('me'), throwsA(isA<UnknownFailure>()));
 
+      await ended;
       expect(server.to('auth/token/refresh'), isEmpty);
+    });
+
+    test('ends the session even when the phone cannot delete it', () async {
+      api.close();
+      api = ApiClient(
+        baseUrl: 'http://10.0.2.2:8000',
+        session: _BrokenKeystore(_old),
+        adapter: server,
+      );
+      server.handle = (_) => (401, _error('unauthorized'));
+      final ended = expectLater(api.sessionEnded, emits(anything));
+
+      await expectLater(api.get('me'), throwsA(isA<UnknownFailure>()));
+
+      await ended;
+    });
+
+    test('an unauthenticated request never ends the session', () async {
+      server.handle = (_) => (401, _error('unauthorized'));
+      var ended = false;
+      api.sessionEnded.listen((_) => ended = true);
+
+      await expectLater(
+        api.post('auth/token', authenticated: false),
+        throwsA(isA<UnknownFailure>()),
+      );
+      await pumpEventQueue();
+
+      expect(ended, isFalse);
     });
   });
 }
