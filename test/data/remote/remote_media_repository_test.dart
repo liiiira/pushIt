@@ -172,13 +172,21 @@ void main() {
       if (request.method == method) request,
   ];
 
-  const uploaded = VideoAsset(
+  final uploaded = VideoAsset(
     id: 'c2a4b6d8-1111-4a2b-8c3d-9e8f7a6b5c4d',
     fileName: 'studio_tour_p2.mp4',
-    duration: Duration(seconds: 102),
+    duration: const Duration(seconds: 102),
     sizeBytes: 300000000,
     width: 1080,
     height: 1920,
+    frames: [
+      for (final seconds in [0, 17, 34, 51, 68, 85])
+        VideoFrame(
+          at: Duration(seconds: seconds),
+          url:
+              'https://storage.example.com/frames/c2a4b6d8-1111-4a2b-8c3d-9e8f7a6b5c4d/${seconds * 1000}.jpg?signature=example',
+        ),
+    ],
   );
 
   group('pickVideo', () {
@@ -212,7 +220,7 @@ void main() {
       final events = await repository.upload(item.id).toList();
 
       expect(events.first, const Uploading(sentBytes: 0, totalBytes: 10));
-      expect(events.last, const Uploaded(uploaded));
+      expect(events.last, Uploaded(uploaded));
       expect(
         events[events.length - 2],
         const Uploading(sentBytes: 10, totalBytes: 10),
@@ -334,7 +342,7 @@ void main() {
 
         expect(requests('GET', 'uploads/$_uploadId'), hasLength(1));
         expect(storage.puts.last.body, [8, 9]);
-        expect(events.last, const Uploaded(uploaded));
+        expect(events.last, Uploaded(uploaded));
       },
     );
 
@@ -372,7 +380,7 @@ void main() {
       await done;
 
       expect(storage.puts.map((put) => put.body.first), [0, 4, 8]);
-      expect(events.last, const Uploaded(uploaded));
+      expect(events.last, Uploaded(uploaded));
     });
 
     test('a pause while resume asks the server holds back complete', () async {
@@ -402,7 +410,7 @@ void main() {
       await repository.resume();
       await done;
 
-      expect(events.last, const Uploaded(uploaded));
+      expect(events.last, Uploaded(uploaded));
     });
 
     test('pausing before the server answers waits there', () async {
@@ -421,7 +429,7 @@ void main() {
       await repository.resume();
       await done;
 
-      expect(events.last, const Uploaded(uploaded));
+      expect(events.last, Uploaded(uploaded));
       expect(requests('POST', 'uploads'), hasLength(1));
     });
   });
@@ -476,7 +484,7 @@ void main() {
       final events = await repository.upload(item.id).toList();
 
       expect(requests('DELETE', 'uploads/$_uploadId'), hasLength(1));
-      expect(events.last, const Uploaded(uploaded));
+      expect(events.last, Uploaded(uploaded));
       await first.cancel();
     });
 

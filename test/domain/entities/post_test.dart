@@ -38,6 +38,23 @@ Post _post({
 );
 
 void main() {
+  test('coverFrame is the frame of the chosen cover, if the video has any', () {
+    final frames = [
+      for (final seconds in [0, 17, 34])
+        VideoFrame(
+          at: Duration(seconds: seconds),
+          url: 'https://f/$seconds',
+        ),
+    ];
+    final post = _post().copyWith(
+      video: _video.copyWith(frames: frames),
+      coverAt: const Duration(seconds: 20),
+    );
+
+    expect(post.coverFrame, frames[1]);
+    expect(_post().coverFrame, isNull);
+  });
+
   group('Post', () {
     test('status is derived from the targets', () {
       final post = _post(

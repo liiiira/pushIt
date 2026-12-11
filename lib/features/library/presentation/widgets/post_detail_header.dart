@@ -21,7 +21,11 @@ class PostDetailHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        VideoThumbnail(width: thumbnailWidth, duration: post.video.duration),
+        VideoThumbnail(
+          width: thumbnailWidth,
+          image: frameImage(post.coverFrame),
+          duration: post.video.duration,
+        ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Padding(

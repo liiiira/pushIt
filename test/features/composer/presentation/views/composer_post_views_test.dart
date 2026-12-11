@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
+import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_media.dart';
 import 'package:pushit/domain/domain.dart';
@@ -39,6 +40,29 @@ final ComposerState _studioTour = ComposerState(
   plan: proPlan,
   hasPlatformChoice: true,
 );
+
+/// The studio tour with the frames the server cut at 0:00, 0:04 and 0:09.
+final ComposerState _withFrames = _studioTour.copyWith(
+  draft: _studioTour.draft.copyWith(
+    video: () => _studio.copyWith(
+      frames: [
+        for (final seconds in [0, 4, 9])
+          VideoFrame(
+            at: Duration(seconds: seconds),
+            url: 'https://f/$seconds.jpg',
+          ),
+      ],
+    ),
+  ),
+);
+
+/// The links of the frames on screen, in order.
+List<String> _shownFrames(WidgetTester tester) => [
+  for (final image in tester.widgetList<Image>(
+    find.byKey(VideoThumbnail.imageKey),
+  ))
+    (image.image as NetworkImage).url,
+];
 
 void main() {
   late _MockComposer composer; // fresh for each test
@@ -198,7 +222,42 @@ void main() {
     });
   });
 
+  testWidgets('D4 previews the chosen cover frame', (tester) async {
+    await pump(tester, const ComposerView(), _withFrames);
+
+    expect(_shownFrames(tester), ['https://f/4.jpg']);
+  });
+
   group('D6 cover', () {
+    testWidgets('shows the frames the server cut, the chosen one large', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester, const CoverView(), _withFrames);
+
+      expect(_shownFrames(tester), [
+        'https://f/4.jpg',
+        'https://f/0.jpg',
+        'https://f/4.jpg',
+        'https://f/9.jpg',
+      ]);
+      final frame = find.bySemanticsLabel('Frame at 0:09');
+      await tester.ensureVisible(frame);
+      await tester.tap(frame);
+      await tester.pump();
+      expect(_shownFrames(tester).first, 'https://f/9.jpg');
+      semantics.dispose();
+    });
+
+    testWidgets('without frames, the blocks stand for the six times', (
+      tester,
+    ) async {
+      await pump(tester, const CoverView(), _studioTour);
+
+      expect(_shownFrames(tester), isEmpty);
+      expect(find.byType(VideoThumbnail), findsNWidgets(7));
+    });
+
     testAcrossLayouts('frames to pick from', (tester, layout) async {
       await pump(tester, const CoverView(), _studioTour, layout: layout);
       expect(find.text('Cover'), findsOneWidget);

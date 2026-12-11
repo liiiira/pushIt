@@ -69,7 +69,7 @@ void main() {
       'Developer',
       'Sign out',
       'Delete account',
-      'pushIt 0.1.0',
+      'pushIt 0.2.0',
     ]) {
       await tester.scrollUntilVisible(find.text(text), 100);
       expect(find.text(text), findsOneWidget, reason: text);

@@ -1,7 +1,8 @@
 import 'package:pushit/data/remote/http/json.dart';
 import 'package:pushit/domain/domain.dart';
 
-/// `docs/api/examples/uploads_complete.json`
+/// `docs/api/examples/uploads_complete.json`. Posts cached by an app
+/// version from before frames existed have no `frames`.
 VideoAsset videoFromJson(JsonMap json) => VideoAsset(
   id: json.string('id'),
   fileName: json.string('file_name'),
@@ -9,6 +10,11 @@ VideoAsset videoFromJson(JsonMap json) => VideoAsset(
   sizeBytes: json.integer('size_bytes'),
   width: json.integer('width'),
   height: json.integer('height'),
+  frames: [
+    if (json.containsKey('frames'))
+      for (final frame in json.objects('frames'))
+        VideoFrame(at: frame.milliseconds('at_ms'), url: frame.string('url')),
+  ],
 );
 
 /// A post or draft (docs/API.md §4.6), `docs/api/examples/posts_get.json`.

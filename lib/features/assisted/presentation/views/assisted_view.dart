@@ -163,6 +163,7 @@ class _Content extends StatelessWidget {
         Center(
           child: VideoThumbnail(
             width: AppSizes.composerPreview.width,
+            image: frameImage(post.coverFrame),
             duration: post.video.duration,
             hasPlayIcon: isPost,
           ),

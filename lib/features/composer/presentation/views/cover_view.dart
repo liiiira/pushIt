@@ -10,6 +10,7 @@ import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/core/formatters.dart';
 import 'package:pushit/core/l10n/l10n.dart';
+import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/domain/composer_rules.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
 
@@ -40,12 +41,13 @@ class _CoverViewState extends State<CoverView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final duration =
-        context.select<ComposerCubit, Duration?>(
-          (cubit) => cubit.state.draft.video?.duration,
-        ) ??
-        Duration.zero;
-    final frames = coverFrames(duration);
+    final video = context.select<ComposerCubit, VideoAsset?>(
+      (cubit) => cubit.state.draft.video,
+    );
+    // The times the server cut frames at; the same rule gives them without.
+    final frames = video == null || video.frames.isEmpty
+        ? coverFrames(video?.duration ?? Duration.zero)
+        : [for (final frame in video.frames) frame.at];
     return Scaffold(
       backgroundColor: context.colors.bg,
       appBar: AppTopBar(title: l10n.composerCoverTitle),
@@ -58,7 +60,12 @@ class _CoverViewState extends State<CoverView> {
           },
         ),
         children: [
-          const Center(child: VideoThumbnail(width: _previewWidth)),
+          Center(
+            child: VideoThumbnail(
+              width: _previewWidth,
+              image: frameImage(video?.frameAt(_chosen)),
+            ),
+          ),
           const SizedBox(height: AppSpacing.md),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -68,6 +75,7 @@ class _CoverViewState extends State<CoverView> {
                   if (i > 0) const SizedBox(width: AppSizes.galleryGap),
                   VideoThumbnail(
                     width: _frameWidth,
+                    image: frameImage(video?.frameAt(frame)),
                     isSmall: true,
                     isSelected: frame == _chosen,
                     semanticLabel: l10n.composerCoverFrame(
