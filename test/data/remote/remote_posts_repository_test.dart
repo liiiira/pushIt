@@ -129,6 +129,27 @@ void main() {
       await subscription.cancel();
     });
 
+    test('a watcher from before the user is known gets them too', () async {
+      // The assisted reminders watch the posts from the app's start; the
+      // stored user is read while that first request is out (W2).
+      cache.saved['u1'] = (_list['posts']! as List<Object?>).cast<JsonMap>();
+      var first = true;
+      server.handle = (request) {
+        if (first) users.add(_user('u1'));
+        first = false;
+        throw noConnection(request);
+      };
+      final events = <Object>[];
+      final subscription = repository.watchPosts().listen(
+        (posts) => events.add(posts.map((p) => p.id).toList()),
+        onError: events.add,
+      );
+      await pumpEventQueue();
+
+      expect(events, [_ids]);
+      await subscription.cancel();
+    });
+
     test('a cache that fails never stops the posts', () async {
       repository = RemotePostsRepository(
         api: api,
