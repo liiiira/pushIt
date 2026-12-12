@@ -28,7 +28,7 @@ final class RemoteFeedbackRepository implements FeedbackRepository {
   }
 }
 
-/// `pushIt 0.3.0 · android AE3A.240806.036`: the app version and the
+/// `pushIt 0.3.1 · android AE3A.240806.036`: the app version and the
 /// system build, which H6's switch promises ("Phone model and app
 /// version"); the model itself needs `device_info_plus` (Phase 3).
 String deviceDetailsLine() {
