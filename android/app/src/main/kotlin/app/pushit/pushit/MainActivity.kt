@@ -42,7 +42,9 @@ class MainActivity : FlutterActivity() {
     private fun shareVideo(file: File, packages: List<String>, caption: String): String {
         if (!file.isFile) return "missing"
         val uri = FileProvider.getUriForFile(this, "$packageName.assisted", file)
-        val mimeType = contentResolver.getType(uri) ?: "video/*"
+        // FileProvider says application/octet-stream for an extension it
+        // does not know; the apps only take a video type.
+        val mimeType = contentResolver.getType(uri)?.takeIf { it.startsWith("video/") } ?: "video/*"
         fun send() = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
