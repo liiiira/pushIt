@@ -105,8 +105,11 @@ void main() {
     ).called(1);
   });
 
-  testWidgets('the other events stay where they are', (tester) async {
+  testWidgets('a published or failed event opens its post (F2)', (
+    tester,
+  ) async {
     final router = MockGoRouter();
+    when(() => router.push<Object?>(any())).thenAnswer((_) async => null);
     await tester.pumpApp(
       const ActivityPage(),
       router: router,
@@ -115,6 +118,28 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Morning b-roll published'));
+    await tester.tap(find.text('Mic test failed on TikTok'));
+
+    verify(
+      () => router.push<Object?>(
+        RoutePaths.libraryPostFor(FixtureIds.morningBroll),
+      ),
+    ).called(1);
+    verify(
+      () => router.push<Object?>(RoutePaths.libraryPostFor(FixtureIds.micTest)),
+    ).called(1);
+  });
+
+  testWidgets('an event without a post stays where it is', (tester) async {
+    final router = MockGoRouter();
+    await tester.pumpApp(
+      const ActivityPage(),
+      router: router,
+      repositories: repositoryProvidersOf(testDependencies()),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('TikTok needs reconnecting'));
 
     verifyNever(() => router.push<Object?>(any()));
   });

@@ -63,8 +63,9 @@ class _ActivityList extends StatelessWidget {
 
   /// Retries; a platform whose sign-in ran out asks to reconnect first
   /// (C5), as F4 does.
-  /// What tapping [item] opens: an assisted reminder's posting steps (G2),
-  /// as its push does. Once posted, G2 says there is nothing left to do.
+  /// What tapping [item] opens, as its push does: an assisted reminder's
+  /// posting steps (G2), and the post (F2) of any other event about one.
+  /// Once posted, G2 says there is nothing left to do.
   VoidCallback? _opening(BuildContext context, ActivityItem item) =>
       switch (item) {
         ActivityItem(
@@ -75,6 +76,13 @@ class _ActivityList extends StatelessWidget {
           () => unawaited(
             context.push(RoutePaths.assistedFor(postId, platform.name)),
           ),
+        ActivityItem(
+          kind: ActivityKind.published ||
+              ActivityKind.failed ||
+              ActivityKind.assistedConfirmed,
+          :final postId?,
+        ) =>
+          () => unawaited(context.push(RoutePaths.libraryPostFor(postId))),
         _ => null,
       };
 
