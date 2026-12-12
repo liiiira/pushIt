@@ -35,6 +35,8 @@ class AccountRow extends StatelessWidget {
         AccountMode.assisted => l10n.accountsModeAssisted,
       },
     };
+    // An assisted account may have no name: its mode alone, then (M1).
+    final name = accountDisplayName(account);
     return AppListRow(
       isTitleStrong: true,
       leading: PlatformLogo(
@@ -42,7 +44,7 @@ class AccountRow extends StatelessWidget {
         size: PlatformLogoSize.small,
       ),
       title: l10n.platformName(account.platform),
-      subtitle: l10n.accountsRowSubtitle(accountDisplayName(account), status),
+      subtitle: name.isEmpty ? status : l10n.accountsRowSubtitle(name, status),
       trailing: canReconnect(account)
           ? PrimaryButton(
               label: l10n.accountsReconnectPrimary,

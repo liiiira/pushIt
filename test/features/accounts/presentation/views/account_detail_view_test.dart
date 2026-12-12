@@ -103,6 +103,42 @@ void main() {
     verify(router.pop).called(1);
   });
 
+  testWidgets('an account without a name goes by its platform (M1)', (
+    tester,
+  ) async {
+    const unnamed = ConnectedAccount(
+      id: 'acc-ig',
+      platform: PlatformId.instagram,
+      handle: '',
+      label: '',
+      accountType: 'personal',
+      mode: AccountMode.assisted,
+      health: AccountHealth.connected,
+    );
+    final accounts = _MockAccounts();
+    when(accounts.watchAccounts)
+        .thenAnswer((_) => Stream.value(const [unnamed]));
+    final router = MockGoRouter();
+    when(router.canPop).thenReturn(true);
+    await tester.pumpApp(
+      const AccountDetailPage(accountId: 'acc-ig'),
+      router: router,
+      repositories: [
+        ...repositoryProvidersOf(testDependencies()),
+        RepositoryProvider<AccountsRepository>.value(value: accounts),
+      ],
+    );
+    await tester.pump();
+
+    expect(find.text('Instagram'), findsWidgets);
+    await tester.tap(find.text('Disconnect'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('pushIt stops posting to Instagram.'),
+      findsOneWidget,
+    );
+  });
+
   group('says which action failed', () {
     Future<void> pumpFailing(WidgetTester tester) async {
       final dependencies = testDependencies();

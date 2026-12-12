@@ -86,6 +86,9 @@ class _Detail extends StatelessWidget {
     final cubit = context.read<AccountDetailCubit>();
     final capability = capabilityOf(account.platform);
     final platform = l10n.platformName(account.platform);
+    // An assisted account may have no name: the platform's stands in.
+    final displayName = accountDisplayName(account);
+    final name = displayName.isEmpty ? platform : displayName;
     final daysLeft = signInDaysLeft(account, now: context.read<Clock>().now());
     String modeName(AccountMode mode) => switch (mode) {
       AccountMode.automatic => l10n.accountsModeAutomatic,
@@ -134,7 +137,7 @@ class _Detail extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          accountDisplayName(account),
+                          name,
                           style: styles.title.copyWith(color: colors.text),
                         ),
                         Text(
@@ -196,9 +199,7 @@ class _Detail extends StatelessWidget {
                   final shouldDisconnect = await showAppDialog<bool>(
                     context: context,
                     title: l10n.accountsDisconnectTitle(platform),
-                    message: l10n.accountsDisconnectMessage(
-                      accountDisplayName(account),
-                    ),
+                    message: l10n.accountsDisconnectMessage(name),
                     actions: [
                       AppDialogAction(
                         label: l10n.accountsDisconnect,
