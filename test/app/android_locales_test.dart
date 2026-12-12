@@ -16,7 +16,7 @@ void main() {
 
   test('the locale config names exactly the languages the app has', () {
     final config = File('$res/res/xml/locales_config.xml').readAsStringSync();
-    final named = RegExp(r'<locale android:name="([^"]+)"')
+    final named = RegExp('<locale android:name="([^"]+)"')
         .allMatches(config)
         .map((m) => m.group(1))
         .toSet();
