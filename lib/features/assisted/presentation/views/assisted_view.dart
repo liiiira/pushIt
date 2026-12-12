@@ -224,14 +224,23 @@ class _TikTokSettingsCard extends StatelessWidget {
     final l10n = context.l10n;
     String onOff(bool on) =>
         on ? l10n.assistedSettingOn : l10n.assistedSettingOff;
+    // The rows bring their own side padding, as in the other cards.
     return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.assistedTikTokSettings,
-            style: context.textStyles.bodyStrong.copyWith(
-              color: context.colors.text,
+          Padding(
+            padding: EdgeInsets.only(
+              left: AppListRow.defaultPadding.left,
+              right: AppListRow.defaultPadding.right,
+              top: AppListRow.defaultPadding.top,
+            ),
+            child: Text(
+              l10n.assistedTikTokSettings,
+              style: context.textStyles.bodyStrong.copyWith(
+                color: context.colors.text,
+              ),
             ),
           ),
           AppListRow(
