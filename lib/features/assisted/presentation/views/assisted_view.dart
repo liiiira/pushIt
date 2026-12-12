@@ -135,7 +135,14 @@ class _Content extends StatelessWidget {
             l10n.assistedOpens(name),
             l10n.assistedPaste,
           ]
-        : [l10n.assistedDeleteOpens(name), l10n.assistedDeleteMenu];
+        : [
+            // Without the video's link, the platform opens on its home.
+            if (post.targetFor(platform)?.url == null)
+              l10n.assistedDeleteOpensProfile(name)
+            else
+              l10n.assistedDeleteOpens(name),
+            l10n.assistedDeleteMenu,
+          ];
 
     return FooterPageBody(
       footer: Column(

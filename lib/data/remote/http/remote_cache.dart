@@ -93,7 +93,13 @@ final class RemoteCache<T> {
     _knowsUser = true;
     _userId = user?.id;
     // The first one is the stored session's user: what was fetched is theirs.
-    if (first) return;
+    // A watcher that came before them still gets what the phone kept.
+    if (first) {
+      if (user != null && !_hasValue && _changes.hasListener) {
+        unawaited(_restore());
+      }
+      return;
+    }
     _newest = _started;
     _inFlight = null;
     _value = null;

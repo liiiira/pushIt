@@ -249,6 +249,26 @@ void main() {
       },
     );
 
+    test(
+      'a watcher that starts before the user is known gets it too',
+      () async {
+        kept['u1'] = 7;
+        answers = [const NetworkFailure()];
+        final events = <Object>[];
+        final subscription = cache.watch().listen(
+          events.add,
+          onError: events.add,
+        );
+        await pumpEventQueue();
+
+        users.add(lyes);
+        await pumpEventQueue();
+        await subscription.cancel();
+
+        expect(events.last, 7);
+      },
+    );
+
     test("keeps each answer for the user, as the API's JSON", () async {
       users.add(lyes);
       answers = [5];

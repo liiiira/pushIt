@@ -21,8 +21,8 @@ const List<({String title, String body, String action})> _pages = [
     title: 'It posts while your phone is off',
     body:
         'At the time you choose, pushIt publishes for you. Where a platform '
-        'does not allow that yet, we remind you and open the app with the '
-        'video ready.',
+        'does not allow that yet, we remind you, copy your caption and open '
+        'the app.',
     action: 'Next',
   ),
   (
