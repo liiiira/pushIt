@@ -277,7 +277,7 @@ One server runs `backend/compose.prod.yaml`:
 |---|---|
 | `caddy` | HTTPS for `DOMAIN`, with automatic certificates; redirects HTTP to HTTPS; sends HSTS; serves the admin's static files (`deploy/Caddyfile`) |
 | `migrate` | Runs once per deploy, before the API: `migrate`, then `collectstatic` into the volume Caddy serves |
-| `api` | gunicorn, the image's command, set in `backend/gunicorn.conf.py`. Healthy once `/api/v1/health` reaches the database. One log line per request: method, path without the query string (OAuth codes travel there), status, size and time; the health check is left out. |
+| `api` | gunicorn, the image's command, set in `backend/gunicorn.conf.py`. Healthy once `/api/v1/health` reaches the database. One log line per request: method, path without the query string (OAuth codes travel there), status, size and time; the health check is left out. An email link's uid and token, which are in its path, show as `…` there and in `django.request`'s warnings (`pushit.core.secret_paths`). |
 | `worker`, `beat` | Celery |
 | `db`, `redis` | Postgres 17 and Redis on the internal network only, with no published port |
 

@@ -159,7 +159,10 @@ EMAIL_SUBJECT_PREFIX = "[pushIt] "
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"}},
+    "filters": {
+        "require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
+        "mask_secret_paths": {"()": "pushit.core.secret_paths.MaskSecretPaths"},
+    },
     "formatters": {
         "plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
     },
@@ -175,7 +178,14 @@ LOGGING = {
     "loggers": {
         "pushit": {"level": "INFO"},
         "django": {"handlers": ["mail_admins"], "level": "WARNING"},
-        "django.server": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        # Both log paths, and an email link's path holds its token.
+        "django.request": {"filters": ["mask_secret_paths"]},
+        "django.server": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+            "filters": ["mask_secret_paths"],
+        },
     },
 }
 
