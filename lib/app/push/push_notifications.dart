@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:pushit/core/app_info.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/core/notifications/notification_taps.dart';
 import 'package:pushit/data/remote/firebase_push_messages.dart';
@@ -102,7 +103,6 @@ Locale _deviceLocale() {
 }
 
 const String _channelId = 'post-updates';
-const String _icon = '@mipmap/ic_launcher';
 
 /// Shows the push [data] as a notification (docs/API.md §4.4, Push).
 ///
@@ -118,7 +118,7 @@ Future<void> showPushNotification(
   if (message == null) return;
   await plugin.initialize(
     settings: const InitializationSettings(
-      android: AndroidInitializationSettings(_icon),
+      android: AndroidInitializationSettings(notificationIcon),
     ),
   );
   final postId = message.postId;

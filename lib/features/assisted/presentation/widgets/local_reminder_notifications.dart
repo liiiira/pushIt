@@ -1,5 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pushit/core/app_info.dart';
 import 'package:pushit/core/notifications/notification_taps.dart';
 import 'package:pushit/features/assisted/domain/assisted_reminders.dart';
 import 'package:pushit/features/assisted/presentation/widgets/reminder_notifications.dart';
@@ -18,7 +19,6 @@ final class LocalReminderNotifications implements ReminderNotifications {
   static const String _channelId = 'assisted-reminders';
   static const String _openAction = 'open';
   static const String _remindAction = 'remind';
-  static const String _icon = '@mipmap/ic_launcher';
 
   final FlutterLocalNotificationsPlugin _plugin;
 
@@ -28,7 +28,7 @@ final class LocalReminderNotifications implements ReminderNotifications {
   }) => _ignoringFailures(
     () => _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings(_icon),
+        android: AndroidInitializationSettings(notificationIcon),
       ),
       onDidReceiveNotificationResponse: (response) {
         // The app's one tap callback: push notifications hear theirs there.
