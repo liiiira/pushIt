@@ -190,7 +190,7 @@ void main() {
     test('the device line names the app and the system, nothing else', () {
       final line = deviceDetailsLine();
 
-      expect(line, startsWith('pushIt 0.3.3 · '));
+      expect(line, startsWith('pushIt 0.3.4 · '));
       expect(line.split(' · '), hasLength(2));
       expect(line.length, lessThanOrEqualTo(500));
     });
