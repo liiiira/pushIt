@@ -44,7 +44,10 @@ class ComposerView extends StatelessWidget {
         trailing: TextActionButton(
           label: l10n.composerDraftsButton,
           size: AppButtonSize.small,
-          onPressed: () => unawaited(context.push(RoutePaths.composeDrafts)),
+          onPressed: () {
+            _letTheKeyboardGo();
+            unawaited(context.push(RoutePaths.composeDrafts));
+          },
         ),
       ),
       body: hasAccounts
@@ -73,7 +76,10 @@ class _Content extends StatelessWidget {
     final warnings = video == null
         ? const <DurationTooLong>[]
         : durationWarnings(state.accounts, video);
-    void push(String path) => unawaited(context.push(path));
+    void push(String path) {
+      _letTheKeyboardGo();
+      unawaited(context.push(path));
+    }
 
     return FooterPageBody(
       footer: PrimaryButton(
@@ -175,8 +181,13 @@ class _Content extends StatelessWidget {
   }
 }
 
+/// Before D4 opens another screen or a sheet: a text field still focused
+/// would take the focus back on return and open the keyboard again (M2).
+void _letTheKeyboardGo() => FocusManager.instance.primaryFocus?.unfocus();
+
 /// D4's When row: opens D9/D10 and keeps the choice.
 Future<void> _chooseWhen(BuildContext context) async {
+  _letTheKeyboardGo();
   final cubit = context.read<ComposerCubit>();
   final draft = cubit.state.draft;
   final choice = await showScheduleSheet(
