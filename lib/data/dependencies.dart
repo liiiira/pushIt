@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/data/fake/fake_accounts_repository.dart';
 import 'package:pushit/data/fake/fake_activity_repository.dart';
+import 'package:pushit/data/fake/fake_assisted_video_repository.dart';
 import 'package:pushit/data/fake/fake_auth_repository.dart';
 import 'package:pushit/data/fake/fake_caption_suggestions_repository.dart';
 import 'package:pushit/data/fake/fake_connectivity_repository.dart';
@@ -14,6 +15,7 @@ import 'package:pushit/data/fake/fake_push_token_repository.dart';
 import 'package:pushit/data/fake/fake_referral_repository.dart';
 import 'package:pushit/data/fake/fake_subscription_repository.dart';
 import 'package:pushit/data/fake/scenario.dart';
+import 'package:pushit/data/local/kept_videos.dart';
 import 'package:pushit/data/local/post_cache.dart';
 import 'package:pushit/data/local/value_cache.dart';
 import 'package:pushit/data/remote/device_connectivity_repository.dart';
@@ -58,6 +60,7 @@ final class Dependencies {
     required this.feedback,
     required this.connectivity,
     required this.pushTokens,
+    required this.assistedVideos,
     this.scenario,
   });
 
@@ -90,6 +93,7 @@ final class Dependencies {
       feedback: FakeFeedbackRepository(database),
       connectivity: FakeConnectivityRepository(database),
       pushTokens: FakePushTokenRepository(database),
+      assistedVideos: FakeAssistedVideoRepository(),
     );
   }
 
@@ -111,6 +115,7 @@ final class Dependencies {
     final store = session ?? SecureSessionStore();
     final api = ApiClient(baseUrl: apiBaseUrl, session: store);
     final kept = SqliteValueCaches();
+    final videos = KeptVideos();
     final auth = RemoteAuthRepository(
       api: api,
       session: store,
@@ -128,7 +133,11 @@ final class Dependencies {
         users: auth.watchUser(),
         keep: kept.named,
       ),
-      media: RemoteMediaRepository(api: api, picker: PhotoPicker()),
+      media: RemoteMediaRepository(
+        api: api,
+        picker: PhotoPicker(),
+        keep: videos.keep,
+      ),
       posts: RemotePostsRepository(
         api: api,
         clock: clock,
@@ -158,6 +167,7 @@ final class Dependencies {
       feedback: RemoteFeedbackRepository(api),
       connectivity: DeviceConnectivityRepository(),
       pushTokens: RemotePushTokenRepository(api),
+      assistedVideos: videos,
     );
   }
 
@@ -177,4 +187,7 @@ final class Dependencies {
   final FeedbackRepository feedback;
   final ConnectivityRepository connectivity;
   final PushTokenRepository pushTokens;
+
+  /// The phone's copies of uploaded videos, for assisted posting (G2).
+  final AssistedVideoRepository assistedVideos;
 }

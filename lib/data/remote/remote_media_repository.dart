@@ -22,6 +22,7 @@ final class RemoteMediaRepository implements MediaRepository {
     required this._api,
     required this._picker,
     HttpClientAdapter? storageAdapter,
+    this._keep = _keepNothing,
   }) : _storage = Dio(
          BaseOptions(
            connectTimeout: const Duration(seconds: 10),
@@ -36,6 +37,12 @@ final class RemoteMediaRepository implements MediaRepository {
 
   final ApiClient _api;
   final VideoPicker _picker;
+
+  /// Keeps the picked file once uploaded, as the video's id, so assisted
+  /// posting can hand it to the platform's app (`AssistedVideoRepository`).
+  final Future<void> Function(String videoId, String path) _keep;
+
+  static Future<void> _keepNothing(String videoId, String path) async {}
 
   /// Storage, without the API's base URL or bearer token: a part's link is
   /// already signed.
@@ -63,7 +70,12 @@ final class RemoteMediaRepository implements MediaRepository {
     final item = _picked[galleryItemId];
     if (item == null) return Stream.error(const NotFoundFailure());
     _upload?.abort();
-    final upload = _upload = _Upload(item, api: _api, storage: _storage);
+    final upload = _upload = _Upload(
+      item,
+      api: _api,
+      storage: _storage,
+      keep: _keep,
+    );
     return upload.stream;
   }
 
@@ -86,7 +98,12 @@ final class _Stopped implements Exception {
 }
 
 final class _Upload {
-  new(this.item, {required this._api, required this._storage}) {
+  new(
+    this.item, {
+    required this._api,
+    required this._storage,
+    required this._keep,
+  }) {
     _events = StreamController(
       onListen: () => unawaited(_run()),
       onCancel: abort,
@@ -96,6 +113,7 @@ final class _Upload {
   final GalleryItem item;
   final ApiClient _api;
   final Dio _storage;
+  final Future<void> Function(String videoId, String path) _keep;
   late final StreamController<UploadProgress> _events;
 
   String? _id;
@@ -182,6 +200,13 @@ final class _Upload {
       decodeObject(await _api.post('uploads/$id/complete'), (json) => json),
     );
     _isUploaded = true;
+    // Best effort, and not waited for: the copy never holds the upload back.
+    unawaited(
+      _keep(
+        video.id,
+        Uri.parse(item.uri).toFilePath(),
+      ).catchError((Object _) {}),
+    );
     _emit(Uploaded(video));
   }
 

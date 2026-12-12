@@ -273,6 +273,35 @@ void main() {
       expect(requests('DELETE', 'uploads/$_uploadId'), isEmpty);
     });
 
+    test('keeps the picked file on the phone, for assisted posting', () async {
+      final kept = <(String, String)>[];
+      repository = RemoteMediaRepository(
+        api: api,
+        picker: picker,
+        storageAdapter: storage,
+        keep: (videoId, path) async => kept.add((videoId, path)),
+      );
+      final item = await picked();
+
+      await repository.upload(item.id).toList();
+
+      expect(kept, [(uploaded.id, video.path)]);
+    });
+
+    test('a copy that fails never fails the upload', () async {
+      repository = RemoteMediaRepository(
+        api: api,
+        picker: picker,
+        storageAdapter: storage,
+        keep: (_, _) => Future.error(StateError('disk full')),
+      );
+      final item = await picked();
+
+      final events = await repository.upload(item.id).toList();
+
+      expect(events.last, Uploaded(uploaded));
+    });
+
     test('a video it never gave is not found', () {
       expect(repository.upload('nothing'), emitsError(isA<NotFoundFailure>()));
     });

@@ -29,4 +29,7 @@ List<RepositoryProvider<Object?>> repositoryProvidersOf(
   RepositoryProvider<ConnectivityRepository>.value(
     value: dependencies.connectivity,
   ),
+  RepositoryProvider<AssistedVideoRepository>.value(
+    value: dependencies.assistedVideos,
+  ),
 ];
