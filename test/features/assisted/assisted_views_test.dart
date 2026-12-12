@@ -150,6 +150,27 @@ void main() {
     }
   });
 
+  testWidgets('the TikTok card lines its heading up with its rows', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      AssistedState(
+        status: ViewStatus.ready,
+        post: _fixture(FixtureIds.studioTour),
+      ),
+      platform: PlatformId.tiktok,
+      mode: AssistedMode.post,
+    );
+    final heading = find.text('Set the same in TikTok');
+    await tester.scrollUntilVisible(heading, 100);
+
+    expect(
+      tester.getTopLeft(heading).dx,
+      tester.getTopLeft(find.text('Who can see this video')).dx,
+    );
+  });
+
   testWidgets('G2 elsewhere has no TikTok settings', (tester) async {
     await pump(
       tester,
