@@ -189,6 +189,36 @@ void main() {
     expect(cubit.state.status, ViewStatus.ready);
   });
 
+  test('comes back on its own once what failed arrives', () async {
+    final cubit = build()..started();
+    addTearDown(cubit.close);
+
+    postsStream.add([_scheduledIn(const Duration(hours: 3))]);
+    accountsStream.addError(const NetworkFailure());
+    await pumpEventQueue();
+    expect(cubit.state.status, ViewStatus.failure);
+
+    accountsStream.add(const [_expired]);
+    subscriptionStream.add(const Subscription(plan: proPlan));
+    await pumpEventQueue();
+
+    expect(cubit.state.status, ViewStatus.ready);
+    expect(cubit.state.failure, isNull);
+    expect(cubit.state.dashboard?.next?.post.id, 'p');
+  });
+
+  test('keeps listening after a failure, so a refresh reaches it', () async {
+    final cubit = build()..started();
+    addTearDown(cubit.close);
+
+    subscriptionStream.addError(const NetworkFailure());
+    await pumpEventQueue();
+
+    expect(postsStream.hasListener, isTrue);
+    expect(accountsStream.hasListener, isTrue);
+    expect(subscriptionStream.hasListener, isTrue);
+  });
+
   test('reconnects an account', () async {
     final cubit = build()..started();
     addTearDown(cubit.close);
