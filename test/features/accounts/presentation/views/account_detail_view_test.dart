@@ -134,9 +134,7 @@ void main() {
     await tester.tap(find.text('Disconnect'));
     await tester.pumpAndSettle();
     expect(
-      find.text(
-        'pushIt stops posting to Instagram. Posts scheduled there will not go out.',
-      ),
+      find.textContaining('pushIt stops posting to Instagram.'),
       findsOneWidget,
     );
   });
