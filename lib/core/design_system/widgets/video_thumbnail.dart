@@ -4,11 +4,13 @@ import 'package:pushit/core/design_system/tokens/app_radii.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/formatters.dart';
+import 'package:pushit/core/images/kept_frame_image.dart';
 import 'package:pushit/domain/domain.dart';
 
-/// The picture of [frame], from its link; null without a frame.
+/// The picture of [frame], from its link and kept on the phone for offline;
+/// null without a frame.
 ImageProvider? frameImage(VideoFrame? frame) =>
-    frame == null ? null : NetworkImage(frame.url);
+    frame == null ? null : KeptFrameImage(frame.url);
 
 /// A 9:16 video in `block`, with an optional frame of it ([image]),
 /// duration, play icon and selection ring. The block shows while the frame

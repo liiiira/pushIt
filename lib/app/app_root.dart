@@ -14,6 +14,7 @@ import 'package:pushit/app/router/open_from_outside.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/dev_tools.dart';
+import 'package:pushit/core/images/kept_frame_image.dart';
 import 'package:pushit/core/preferences/app_preferences.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_posts_repository.dart';
@@ -177,6 +178,12 @@ final class _Session {
       users: dependencies.auth.watchUser(),
     )..start();
     cleanUps.insert(0, videos.dispose);
+    // The kept frames go with the rest of the kept data.
+    final frames = dependencies.auth
+        .watchUser()
+        .where((user) => user == null)
+        .listen((_) => unawaited(clearKeptFrames()));
+    cleanUps.insert(0, () => unawaited(frames.cancel()));
     return session;
   }
 
