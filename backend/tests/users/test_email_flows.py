@@ -1,4 +1,5 @@
 import datetime as dt
+import logging
 import re
 
 import pytest
@@ -183,3 +184,24 @@ def test_the_reset_form_works_with_csrf_checks_on(api_client: APIClient) -> None
     )
 
     assert done.status_code == 200
+
+
+@pytest.mark.django_db
+def test_the_logs_never_hold_the_token_of_an_email_link(
+    api_client: APIClient, browser: Client, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A refused reset form is a 400, which Django logs with its path."""
+    UserFactory(email="lyes@example.com")
+    api_client.post(
+        "/api/v1/auth/password-reset", {"email": "lyes@example.com"}, format="json"
+    )
+    path = path_of(link_in(mail.outbox[0]))
+    uid, token = path.strip("/").split("/")[1:]
+
+    with caplog.at_level(logging.WARNING):
+        refused = browser.post(path, {"password": "short"})
+
+    assert refused.status_code == 400
+    assert "/reset-password/" in caplog.text
+    assert token not in caplog.text
+    assert uid not in caplog.text

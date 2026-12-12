@@ -47,3 +47,14 @@ def test_leaves_out_the_health_check(conf, monkeypatch) -> None:
 def test_is_the_logger(conf) -> None:
     assert conf.logger_class is conf.AccessLogger
     assert (conf.bind, conf.workers) == ("0.0.0.0:8000", 3)
+
+
+def test_masks_the_token_of_an_email_link(conf, monkeypatch) -> None:
+    monkeypatch.setattr(
+        Logger,
+        "atoms",
+        lambda self, resp, req, environ, t: {"U": "/reset-password/MTI/cz8-SECRET/"},
+    )
+    logger = object.__new__(conf.AccessLogger)
+
+    assert logger.atoms(None, None, {}, None)["U"] == "/reset-password/…/"
