@@ -150,6 +150,43 @@ void main() {
       );
     });
 
+    test('totals leave out a target the platform no longer has (M7)', () {
+      final post = _post(
+        targets: [
+          PostTarget(
+            platform: PlatformId.youtube,
+            accountId: 'a1',
+            scheduledAt: _seven,
+            status: TargetStatus.removed,
+            stats: _stats(8000, _seven),
+          ),
+          PostTarget(
+            platform: PlatformId.facebook,
+            accountId: 'a2',
+            scheduledAt: _seven,
+            status: TargetStatus.published,
+            stats: _stats(204, _nine),
+          ),
+        ],
+      );
+      expect(post.totals?.views, 204);
+    });
+
+    test('totals is null when only a removed target has stats', () {
+      final post = _post(
+        targets: [
+          PostTarget(
+            platform: PlatformId.youtube,
+            accountId: 'a1',
+            scheduledAt: _seven,
+            status: TargetStatus.removed,
+            stats: _stats(8000, _seven),
+          ),
+        ],
+      );
+      expect(post.totals, isNull);
+    });
+
     test('totals is null when no target has stats', () {
       expect(_post().totals, isNull);
     });
