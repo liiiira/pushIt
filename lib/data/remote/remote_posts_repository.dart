@@ -305,8 +305,10 @@ final class RemotePostsRepository implements PostsRepository {
   /// Never throws: a failure reaches the listeners only while there is
   /// nothing to show.
   Future<void> _load() async {
-    if (_posts == null) await _restore();
     while (true) {
+      // Again on each round: a load that started before the user was known
+      // goes round once they are, and shows their kept posts.
+      if (_posts == null) await _restore();
       final revision = _revision;
       try {
         final since = _asOf;
