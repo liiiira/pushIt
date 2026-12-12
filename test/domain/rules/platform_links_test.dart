@@ -10,4 +10,14 @@ void main() {
     }
     expect(platformHomeUri(PlatformId.tiktok).host, 'www.tiktok.com');
   });
+
+  test("every platform names its Android app, TikTok's two editions", () {
+    for (final platform in PlatformId.values) {
+      expect(platformAppPackages(platform), isNotEmpty, reason: '$platform');
+    }
+    expect(platformAppPackages(PlatformId.tiktok), [
+      'com.zhiliaoapp.musically',
+      'com.ss.android.ugc.trill',
+    ]);
+  });
 }

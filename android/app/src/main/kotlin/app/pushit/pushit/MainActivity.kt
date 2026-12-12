@@ -1,5 +1,66 @@
 package app.pushit.pushit
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.Intent
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        // Assisted posting (G2) hands a video the phone kept to the
+        // platform's app (lib/data/local/kept_videos.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.pushit/assisted")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "shareVideo") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                try {
+                    result.success(
+                        shareVideo(
+                            File(call.argument<String>("path")!!),
+                            call.argument<List<String>>("packages").orEmpty(),
+                            call.argument<String>("caption").orEmpty(),
+                        ),
+                    )
+                } catch (error: RuntimeException) {
+                    result.error("failed", error.message, null)
+                }
+            }
+    }
+
+    /**
+     * Sends [file] to the first installed app of [packages], or else to
+     * Android's share menu. Answers "app", "shareSheet" or "missing" (no
+     * such file).
+     */
+    private fun shareVideo(file: File, packages: List<String>, caption: String): String {
+        if (!file.isFile) return "missing"
+        val uri = FileProvider.getUriForFile(this, "$packageName.assisted", file)
+        val mimeType = contentResolver.getType(uri) ?: "video/*"
+        fun send() = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            if (caption.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, caption)
+            clipData = ClipData.newRawUri(null, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        for (app in packages) {
+            val intent = send().setPackage(app)
+            if (intent.resolveActivity(packageManager) == null) continue
+            try {
+                startActivity(intent)
+                return "app"
+            } catch (_: ActivityNotFoundException) {
+                // Gone since the check: try the next one.
+            }
+        }
+        startActivity(Intent.createChooser(send(), null))
+        return "shareSheet"
+    }
+}

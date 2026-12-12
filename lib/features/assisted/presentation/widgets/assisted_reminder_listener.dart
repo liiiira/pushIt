@@ -11,7 +11,6 @@ import 'package:pushit/features/assisted/domain/assisted_reminders.dart';
 import 'package:pushit/features/assisted/presentation/cubit/assisted_cubit.dart';
 import 'package:pushit/features/assisted/presentation/pages/assisted_entry.dart';
 import 'package:pushit/features/assisted/presentation/widgets/reminder_notifications.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// G1: shows a notification when an assisted platform starts waiting for
 /// the creator, and handles what they do with it.
@@ -161,9 +160,11 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
     );
     if (!opensApp) return;
     try {
-      await launchUrl(
-        platformHomeUri(platform),
-        mode: LaunchMode.externalApplication,
+      // The app with the video kept on the phone, or the platform's home.
+      await context.read<AssistedVideoRepository>().open(
+        platform,
+        videoId: post?.video.id,
+        caption: post?.captionFor(platform) ?? '',
       );
     } on Object {
       // G2 still offers "Open {platform}".

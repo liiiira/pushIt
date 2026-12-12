@@ -9,7 +9,9 @@ import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
+import 'package:pushit/core/design_system/widgets/app_card.dart';
 import 'package:pushit/core/design_system/widgets/app_checkbox.dart';
+import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
 import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
@@ -105,20 +107,21 @@ class _Content extends StatelessWidget {
   final PlatformId platform;
   final AssistedMode mode;
 
+  /// G2: copies the caption, then the cubit opens the platform's app with
+  /// the video. G3: opens the video's page, or the platform's home.
   Future<void> _open(BuildContext context) async {
     final cubit = context.read<AssistedCubit>();
     if (mode == AssistedMode.post) {
       await Clipboard.setData(ClipboardData(text: post.captionFor(platform)));
+    } else {
+      final uri = post.targetFor(platform)?.url ?? platformHomeUri(platform);
+      try {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } on Object {
+        // The steps stay on screen; the creator can open the app by hand.
+      }
     }
-    final uri = mode == AssistedMode.delete
-        ? post.targetFor(platform)?.url ?? platformHomeUri(platform)
-        : platformHomeUri(platform);
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } on Object {
-      // The steps stay on screen; the creator can open the app by hand.
-    }
-    cubit.openTapped();
+    await cubit.openTapped();
   }
 
   @override
@@ -132,7 +135,10 @@ class _Content extends StatelessWidget {
     final steps = isPost
         ? [
             l10n.assistedCaptionCopied,
-            l10n.assistedOpens(name),
+            if (state.hasVideoOnPhone)
+              l10n.assistedOpensWithVideo(name)
+            else
+              l10n.assistedOpens(name),
             l10n.assistedPaste,
           ]
         : [
@@ -196,7 +202,65 @@ class _Content extends StatelessWidget {
             label: label,
             onChanged: (_) => cubit.stepToggled(index),
           ),
+        if (isPost && platform == PlatformId.tiktok)
+          if (post.tiktok case final settings?) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _TikTokSettingsCard(settings: settings),
+          ],
       ],
+    );
+  }
+}
+
+/// G2 on TikTok: the settings chosen in pushIt, which TikTok does not take
+/// from another app, to set the same there.
+class _TikTokSettingsCard extends StatelessWidget {
+  const new({required this.settings});
+
+  final TikTokSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    String onOff(bool on) =>
+        on ? l10n.assistedSettingOn : l10n.assistedSettingOff;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.assistedTikTokSettings,
+            style: context.textStyles.bodyStrong.copyWith(
+              color: context.colors.text,
+            ),
+          ),
+          AppListRow(
+            title: l10n.composerTikTokWho,
+            value: switch (settings.privacy) {
+              null => l10n.composerChoose,
+              TikTokPrivacy.everyone => l10n.composerTikTokEveryone,
+              TikTokPrivacy.friends => l10n.composerTikTokFriends,
+              TikTokPrivacy.onlyMe => l10n.composerTikTokOnlyMe,
+            },
+          ),
+          AppListRow(
+            title: l10n.composerTikTokComments,
+            value: onOff(settings.allowComments),
+          ),
+          AppListRow(
+            title: l10n.composerTikTokDuet,
+            value: onOff(settings.allowDuet),
+          ),
+          AppListRow(
+            title: l10n.composerTikTokStitch,
+            value: onOff(settings.allowStitch),
+          ),
+          AppListRow(
+            title: l10n.composerTikTokCommercial,
+            value: onOff(settings.isCommercial),
+          ),
+        ],
+      ),
     );
   }
 }

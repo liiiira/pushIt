@@ -32,6 +32,7 @@ export 'enums/delete_method.dart';
 export 'enums/deletion_outcome.dart';
 export 'enums/edit_outcome.dart';
 export 'enums/feedback_kind.dart';
+export 'enums/opened_with.dart';
 export 'enums/plan_tier.dart';
 export 'enums/platform_id.dart';
 export 'enums/post_status.dart';

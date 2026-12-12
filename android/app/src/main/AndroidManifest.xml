@@ -43,6 +43,17 @@
                 <data android:scheme="pushit"/>
             </intent-filter>
         </activity>
+        <!-- Assisted posting (G2): the platform's app reads the video kept on
+             the phone (res/xml/assisted_paths.xml, MainActivity.kt). -->
+        <provider
+            android:name=".AssistedVideoProvider"
+            android:authorities="${applicationId}.assisted"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/assisted_paths"/>
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -58,6 +69,12 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Assisted posting (G2): the apps that take a video, so Android 11+
+             shows MainActivity whether TikTok and the others are installed. -->
+        <intent>
+            <action android:name="android.intent.action.SEND"/>
+            <data android:mimeType="video/*"/>
         </intent>
     </queries>
 </manifest>

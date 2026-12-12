@@ -11,6 +11,8 @@ import 'package:pushit/features/assisted/presentation/pages/assisted_entry.dart'
 
 class _MockPosts extends Mock implements PostsRepository;
 
+class _MockVideos extends Mock implements AssistedVideoRepository;
+
 final Post _post = Post(
   id: 'p1',
   video: const VideoAsset(
@@ -32,19 +34,34 @@ final Post _post = Post(
 
 void main() {
   late _MockPosts posts; // fresh for each test
+  late _MockVideos videos;
+
+  setUpAll(() => registerFallbackValue(PlatformId.instagram));
 
   setUp(() {
     posts = _MockPosts();
+    videos = _MockVideos();
     when(() => posts.watchPost('p1')).thenAnswer((_) => Stream.value(_post));
+    when(() => videos.has(any())).thenAnswer((_) async => false);
+    when(
+      () => videos.open(
+        any(),
+        videoId: any(named: 'videoId'),
+        caption: any(named: 'caption'),
+      ),
+    ).thenAnswer((_) async => OpenedWith.platformHome);
   });
 
-  AssistedCubit build({PlatformId? platform = PlatformId.instagram}) =>
-      AssistedCubit(
-        postId: 'p1',
-        platform: platform,
-        mode: AssistedMode.post,
-        posts: posts,
-      );
+  AssistedCubit build({
+    PlatformId? platform = PlatformId.instagram,
+    AssistedMode mode = AssistedMode.post,
+  }) => AssistedCubit(
+    postId: 'p1',
+    platform: platform,
+    mode: mode,
+    posts: posts,
+    videos: videos,
+  );
 
   final ready = AssistedState(status: ViewStatus.ready, post: _post);
 
@@ -78,7 +95,60 @@ void main() {
   );
 
   blocTest<AssistedCubit, AssistedState>(
-    'openTapped ticks the first two steps',
+    'a video kept on this phone is said so',
+    setUp: () => when(() => videos.has('v')).thenAnswer((_) async => true),
+    build: build,
+    act: (cubit) => cubit.started(),
+    expect: () => [
+      const AssistedState(status: ViewStatus.loading),
+      ready,
+      ready.copyWith(hasVideoOnPhone: true),
+    ],
+  );
+
+  blocTest<AssistedCubit, AssistedState>(
+    'openTapped hands the video to the platform, then ticks two steps',
+    build: build,
+    seed: () => ready,
+    act: (cubit) => cubit.openTapped(),
+    expect: () => [
+      ready.copyWith(ticked: {0, 1}),
+    ],
+    verify: (_) => verify(
+      () => videos.open(
+        PlatformId.instagram,
+        videoId: 'v',
+        caption: 'Behind the desk',
+      ),
+    ).called(1),
+  );
+
+  blocTest<AssistedCubit, AssistedState>(
+    'in G3 openTapped only ticks: the view opens the video page',
+    build: () => build(mode: AssistedMode.delete),
+    seed: () => ready,
+    act: (cubit) => cubit.openTapped(),
+    expect: () => [
+      ready.copyWith(ticked: {0}),
+    ],
+    verify: (_) => verifyNever(
+      () => videos.open(
+        any(),
+        videoId: any(named: 'videoId'),
+        caption: any(named: 'caption'),
+      ),
+    ),
+  );
+
+  blocTest<AssistedCubit, AssistedState>(
+    'a hand-off that fails still ticks: the steps stay on screen',
+    setUp: () => when(
+      () => videos.open(
+        any(),
+        videoId: any(named: 'videoId'),
+        caption: any(named: 'caption'),
+      ),
+    ).thenThrow(StateError('no app')),
     build: build,
     seed: () => ready,
     act: (cubit) => cubit.openTapped(),
@@ -145,6 +215,7 @@ void main() {
       platform: PlatformId.instagram,
       mode: AssistedMode.post,
       posts: posts,
+      videos: videos,
       entry: const AssistedEntry(isCaptionCopied: true, isAppOpened: true),
     );
     addTearDown(cubit.close);

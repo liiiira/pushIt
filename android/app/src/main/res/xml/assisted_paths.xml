@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The videos kept for assisted posting (lib/data/local/kept_videos.dart),
+     shared one at a time with the platform's app. -->
+<paths>
+    <files-path name="assisted" path="assisted_videos/"/>
+</paths>

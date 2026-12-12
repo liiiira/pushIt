@@ -129,6 +129,9 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
   - `KeptVideosCoordinator` (`lib/app`) keeps only what `videosStillNeeded` returns: drafts, and posts still scheduled or waiting for the creator. A copy no post needs goes once a day old.
   - Whenever nobody is signed in, every copy is deleted.
   - Best effort: without a copy, the creator picks the video from the gallery.
+  - The hand-off: `open` sends the copy to the platform's app over the `app.pushit/assisted` channel (`MainActivity.kt`). That is an `ACTION_SEND` of a `content://` URI from `AssistedVideoProvider`, a FileProvider over `files/assisted_videos` only, to the first installed package of `platformAppPackages`, else to Android's share menu. Without a copy, or if Android refuses, it opens `platformHomeUri`.
+  - The manifest's `<queries>` lists `ACTION_SEND video/*`, so Android 11 and later let the app see TikTok and the others.
+  - TikTok mostly ignores the text sent with a video, so G2 still copies the caption to the clipboard.
 - Google sign-in, Play Billing and the OAuth browser round trip. Each runs inside its repository method, then hands its token or code to the API.
 - Closing the OAuth browser throws `CanceledFailure`. Cubits treat it as no failure: they stop and show nothing.
 - Play Billing sits behind `PurchaseTokenSource`. Until Phase 3, debug builds use `SandboxPurchases` (`sandbox-…` tokens, accepted only by a server with `BILLING_SANDBOX`), and release builds use `PurchasesUnavailable`.

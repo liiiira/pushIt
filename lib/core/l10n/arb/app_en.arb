@@ -645,9 +645,27 @@
       }
     }
   },
+  "assistedOpensWithVideo": "{platform} opens with your video",
+  "@assistedOpensWithVideo": {
+    "description": "G2 step 2, when the phone kept the video and hands it to the platform's app.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "TikTok"
+      }
+    }
+  },
   "assistedPaste": "Paste the caption and post",
   "@assistedPaste": {
     "description": "G2 step 3."
+  },
+  "assistedSettingOff": "Off",
+  "@assistedSettingOff": {
+    "description": "G2 TikTok settings card: a setting turned off."
+  },
+  "assistedSettingOn": "On",
+  "@assistedSettingOn": {
+    "description": "G2 TikTok settings card: a setting turned on."
   },
   "assistedPostHeading": "Post {title} on {platform}",
   "@assistedPostHeading": {
@@ -702,6 +720,10 @@
         "example": "Instagram"
       }
     }
+  },
+  "assistedTikTokSettings": "Set the same in TikTok",
+  "@assistedTikTokSettings": {
+    "description": "G2: heading of the card listing the TikTok settings chosen in pushIt, which TikTok does not take from other apps."
   },
   "assistedTitle": "Assisted posting",
   "@assistedTitle": {

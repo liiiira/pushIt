@@ -1,22 +1,67 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/domain/domain.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// [AssistedVideoRepository]'s copies, in the app's private files
 /// (`files/assisted_videos/<video id>.<extension>`), which the platform apps
-/// read through a FileProvider (`AndroidManifest.xml`).
+/// read through a FileProvider (`AndroidManifest.xml`). `MainActivity`
+/// hands one over on the `app.pushit/assisted` channel.
 final class KeptVideos implements AssistedVideoRepository {
-  /// The folder and clock are for tests.
-  new({Future<Directory> Function()? folder, this._clock = const SystemClock()})
-    : _folder = folder ?? _defaultFolder;
+  /// The folder, clock and launcher are for tests.
+  new({
+    Future<Directory> Function()? folder,
+    this._clock = const SystemClock(),
+    Future<bool> Function(Uri uri)? launch,
+  }) : _folder = folder ?? _defaultFolder,
+       _launch = launch ?? _launchOutside;
+
+  static const MethodChannel _channel = MethodChannel('app.pushit/assisted');
 
   /// How long a copy no post needs is kept: the composer may still use it.
   static const Duration grace = Duration(days: 1);
 
   final Future<Directory> Function() _folder;
   final Clock _clock;
+  final Future<bool> Function(Uri uri) _launch;
+
+  static Future<bool> _launchOutside(Uri uri) =>
+      launchUrl(uri, mode: LaunchMode.externalApplication);
+
+  @override
+  Future<OpenedWith> open(
+    PlatformId platform, {
+    String? videoId,
+    String caption = '',
+  }) async {
+    final path = videoId == null ? null : await pathOf(videoId);
+    if (path != null) {
+      try {
+        final answer = await _channel.invokeMethod<String>('shareVideo', {
+          'path': path,
+          'packages': platformAppPackages(platform),
+          'caption': caption,
+        });
+        switch (answer) {
+          case 'app':
+            return OpenedWith.app;
+          case 'shareSheet':
+            return OpenedWith.shareSheet;
+        }
+      } on Object {
+        // Android could not hand it over: the platform opens without it.
+      }
+    }
+    try {
+      await _launch(platformHomeUri(platform));
+    } on Object {
+      // The steps stay on screen; the creator can open the app by hand.
+    }
+    return OpenedWith.platformHome;
+  }
 
   static Future<Directory> _defaultFolder() async => Directory(
     '${(await getApplicationSupportDirectory()).path}/assisted_videos',
