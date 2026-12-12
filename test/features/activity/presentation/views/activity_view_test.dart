@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/app_repositories.dart';
+import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
@@ -8,6 +10,8 @@ import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_database.dart';
+import 'package:pushit/data/fake/fake_posts_repository.dart';
+import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/activity/presentation/pages/activity_page.dart';
@@ -73,6 +77,46 @@ void main() {
       ),
       const Size.square(AppSizes.iconBadge),
     );
+  });
+
+  testWidgets('an assisted reminder opens Assisted posting (G2)', (
+    tester,
+  ) async {
+    final dependencies = testDependencies();
+    await (dependencies.posts as FakePostsRepository).triggerAssistedReminder(
+      FixtureIds.behindTheDesk,
+      PlatformId.instagram,
+    );
+    final router = MockGoRouter();
+    when(() => router.push<Object?>(any())).thenAnswer((_) async => null);
+    await tester.pumpApp(
+      const ActivityPage(),
+      router: router,
+      repositories: repositoryProvidersOf(dependencies),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Post Behind the desk on Instagram'));
+
+    verify(
+      () => router.push<Object?>(
+        RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'),
+      ),
+    ).called(1);
+  });
+
+  testWidgets('the other events stay where they are', (tester) async {
+    final router = MockGoRouter();
+    await tester.pumpApp(
+      const ActivityPage(),
+      router: router,
+      repositories: repositoryProvidersOf(testDependencies()),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Morning b-roll published'));
+
+    verifyNever(() => router.push<Object?>(any()));
   });
 
   testWidgets('Retry on an expired session reconnects first, then posts', (

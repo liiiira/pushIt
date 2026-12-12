@@ -12,7 +12,8 @@ import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 
 /// One event of the activity list (B3): an icon, what happened and when,
-/// and Retry on a failure that can still be retried.
+/// and Retry on a failure that can still be retried. Tappable when it leads
+/// somewhere: an assisted reminder opens its posting steps (G2).
 class ActivityRow extends StatelessWidget {
   const new({
     required this.item,
@@ -20,6 +21,7 @@ class ActivityRow extends StatelessWidget {
     required this.showsDate,
     this.failureReason,
     this.onRetry,
+    this.onTap,
     super.key,
   });
 
@@ -34,6 +36,9 @@ class ActivityRow extends StatelessWidget {
 
   /// Shown as Retry when given; null hides it.
   final VoidCallback? onRetry;
+
+  /// Opens what the event is about; null leaves the row still.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +98,7 @@ class ActivityRow extends StatelessWidget {
       ),
       title: heading,
       subtitle: subtitle,
+      onTap: onTap,
       trailing: onRetry == null
           ? null
           : SecondaryButton(
