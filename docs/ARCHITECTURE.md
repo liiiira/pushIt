@@ -113,6 +113,9 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - `RefreshBus`: app foreground, push and reconnection signals (`refreshOnReconnect`: the connection came back). A repository that waits for the server (a post being published, a deletion running) polls on its own timer.
 - a refresh refused by the server ends the session (`ApiClient.sessionEnded`); `watchUser` then emits `null`
 - `RemoteCache<T>`: the cache behind a simple `watch…` stream. Watchers that start together share one fetch. A refresh after a change starts a new fetch, and an older answer never overwrites a newer one. It is emptied when another user signs in.
+- **The phone keeps the last answers (I1)** in SQLite: the posts (`PostCache`), and the accounts, plan, usage and activity (`ValueCache`, through `RemoteCache`'s `kept`). They are the API's JSON, for the signed-in user.
+  - A start without network shows them before the network answers, and instead of an error while there is none: Home opens offline.
+  - When nobody is signed in, after a sign-out, a session the server ended, or a start without a session, everything kept is deleted.
 
 **Repositories**
 - `lib/data/remote/<name>_repository.dart` (`RemoteXRepository`), each owned like its feature (`docs/PLAN.md`).

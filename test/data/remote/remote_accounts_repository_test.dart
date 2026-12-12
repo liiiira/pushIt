@@ -10,6 +10,7 @@ import 'package:pushit/data/remote/oauth_browser.dart';
 import 'package:pushit/data/remote/remote_accounts_repository.dart';
 import 'package:pushit/domain/domain.dart';
 
+import '../local/memory_value_caches.dart';
 import 'http/fake_server.dart';
 
 Map<String, Object?> _account(
@@ -42,6 +43,13 @@ final class _Browser implements OAuthBrowser {
     return Uri.parse(back);
   }
 }
+
+const _lyes = User(
+  id: 'u1',
+  name: 'Lyes',
+  email: 'l@x.io',
+  isEmailVerified: true,
+);
 
 void main() {
   late List<Map<String, Object?>> stored; // what GET accounts answers
@@ -88,6 +96,31 @@ void main() {
 
     expect(accounts.single.platform, PlatformId.youtube);
     expect(accounts.single.health, AccountHealth.connected);
+  });
+
+  test('a start without network shows the accounts kept (I1)', () async {
+    final caches = MemoryValueCaches();
+    RemoteAccountsRepository start() => RemoteAccountsRepository(
+      api: api,
+      refreshBus: bus,
+      users: users.stream,
+      keep: caches.named,
+    );
+    stored = [_account('a1', 'tiktok', mode: 'assisted')];
+    final online = start();
+    users.add(_lyes);
+    await pumpEventQueue();
+    await online.watchAccounts().first;
+    await pumpEventQueue();
+
+    server.handle = (request) => throw noConnection(request);
+    final restarted = start();
+    users.add(_lyes);
+    await pumpEventQueue();
+
+    final accounts = await restarted.watchAccounts().first;
+    expect(accounts.single.platform, PlatformId.tiktok);
+    expect(accounts.single.mode, AccountMode.assisted);
   });
 
   test('an assisted account is added at once, then listed', () async {

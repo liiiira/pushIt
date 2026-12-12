@@ -1,4 +1,5 @@
 import 'package:pushit/core/failures.dart';
+import 'package:pushit/data/local/value_cache.dart';
 import 'package:pushit/data/remote/account_json.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/json.dart';
@@ -18,12 +19,14 @@ final class RemoteAccountsRepository implements AccountsRepository {
     required RefreshBus refreshBus,
     required Stream<User?> users,
     this._browser = const WebAuthBrowser(),
+    ValueCaches keep = keepNothing,
   }) {
     _accounts = RemoteCache(
-      fetch: () async =>
-          decodeList(await _api.get('accounts'), accountFromJson),
+      fetch: () => _api.get('accounts'),
+      decode: (json) => decodeList(json, accountFromJson),
       refreshBus: refreshBus,
       users: users,
+      kept: keep('accounts'),
     );
   }
 

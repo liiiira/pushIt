@@ -11,8 +11,9 @@ abstract interface class PostCache {
 
   Future<void> write(String userId, List<Map<String, Object?>> posts);
 
-  /// Forgets the user's posts: at sign-out, so they stay off the phone.
-  Future<void> forget(String userId);
+  /// Forgets every user's posts: when nobody is signed in, nothing of anyone
+  /// stays on the phone.
+  Future<void> clear();
 }
 
 /// Keeps nothing: the fakes and the tests that need no cache.
@@ -26,7 +27,7 @@ final class NoPostCache implements PostCache {
   Future<void> write(String userId, List<Map<String, Object?>> posts) async {}
 
   @override
-  Future<void> forget(String userId) async {}
+  Future<void> clear() async {}
 }
 
 /// [PostCache] in an SQLite database (sqflite): one row per user.
@@ -84,12 +85,8 @@ final class SqlitePostCache implements PostCache {
   }
 
   @override
-  Future<void> forget(String userId) async {
-    await (await _open()).delete(
-      _table,
-      where: 'user_id = ?',
-      whereArgs: [userId],
-    );
+  Future<void> clear() async {
+    await (await _open()).delete(_table);
   }
 
   Future<void> close() async {

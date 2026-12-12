@@ -11,6 +11,7 @@ import 'package:pushit/data/remote/remote_feedback_repository.dart';
 import 'package:pushit/data/remote/remote_notification_settings_repository.dart';
 import 'package:pushit/domain/domain.dart';
 
+import '../local/memory_value_caches.dart';
 import 'http/fake_server.dart';
 
 const Map<String, Object?> _item = {
@@ -22,6 +23,13 @@ const Map<String, Object?> _item = {
   'platform': 'tiktok',
   'platform_count': null,
 };
+
+const _lyes = User(
+  id: 'u1',
+  name: 'Lyes',
+  email: 'l@x.io',
+  isEmailVerified: true,
+);
 
 void main() {
   late Map<String, FakeReply> replies; // by "METHOD path"
@@ -66,6 +74,34 @@ void main() {
       expect(after.single.platform, PlatformId.tiktok);
     },
   );
+
+  test('a start without network shows the activity kept (I1)', () async {
+    final bus = RefreshBus();
+    final users = StreamController<User?>.broadcast();
+    addTearDown(bus.dispose);
+    addTearDown(users.close);
+    final caches = MemoryValueCaches();
+    RemoteActivityRepository start() => RemoteActivityRepository(
+      api: api,
+      refreshBus: bus,
+      users: users.stream,
+      keep: caches.named,
+    );
+    replies['GET activity'] = (200, [_item]);
+    final online = start();
+    users.add(_lyes);
+    await pumpEventQueue();
+    await online.watchActivity().first;
+    await pumpEventQueue();
+
+    server.handle = (request) => throw noConnection(request);
+    final restarted = start();
+    users.add(_lyes);
+    await pumpEventQueue();
+
+    final items = await restarted.watchActivity().first;
+    expect(items.single.kind, ActivityKind.failed);
+  });
 
   group('notification settings', () {
     const chosen = NotificationPreferences(
@@ -154,7 +190,7 @@ void main() {
     test('the device line names the app and the system, nothing else', () {
       final line = deviceDetailsLine();
 
-      expect(line, startsWith('pushIt 0.3.1 · '));
+      expect(line, startsWith('pushIt 0.3.2 · '));
       expect(line.split(' · '), hasLength(2));
       expect(line.length, lessThanOrEqualTo(500));
     });

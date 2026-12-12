@@ -7,8 +7,8 @@ import 'package:pushit/features/accounts/presentation/widgets/x_paid_sheet.dart'
 import '../../../../helpers/helpers.dart';
 
 const _assistedBody =
-    'For any account. pushIt reminds you and opens Instagram with the '
-    'video ready.';
+    'For any account. pushIt reminds you, copies your caption and opens '
+    'Instagram.';
 
 /// Opens a sheet from a button and keeps what it resolves to.
 Future<Object? Function()> _open(

@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/core/failures.dart';
+import 'package:pushit/data/local/value_cache.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
 import 'package:pushit/data/remote/http/remote_cache.dart';
 import 'package:pushit/domain/domain.dart';
+
+import '../../local/memory_value_caches.dart';
 
 void main() {
   late RefreshBus bus;
@@ -13,19 +16,23 @@ void main() {
   late StreamController<User?> users;
   late RemoteCache<int> cache;
 
+  /// The API: the next of [answers], as JSON.
+  Future<Object?> fetch() async {
+    final answer =
+        answers[fetches < answers.length ? fetches : answers.length - 1];
+    fetches++;
+    if (answer is AppFailure) throw answer;
+    return answer;
+  }
+
   setUp(() {
     bus = RefreshBus();
     answers = [1];
     fetches = 0;
     users = StreamController.broadcast();
     cache = RemoteCache(
-      fetch: () async {
-        final answer =
-            answers[fetches < answers.length ? fetches : answers.length - 1];
-        fetches++;
-        if (answer is AppFailure) throw answer;
-        return answer as int;
-      },
+      fetch: fetch,
+      decode: (json) => json! as int,
       refreshBus: bus,
       users: users.stream,
     );
@@ -106,6 +113,7 @@ void main() {
     var calls = 0;
     final cache = RemoteCache<int>(
       fetch: () => ++calls == 1 ? slow.future : Future.syncValue(2),
+      decode: (json) => json! as int,
       refreshBus: bus,
       users: users.stream,
     );
@@ -165,6 +173,7 @@ void main() {
       var calls = 0;
       final switching = RemoteCache<int>(
         fetch: () => ++calls == 1 ? slow.future : Future.syncValue(7),
+        decode: (json) => json! as int,
         refreshBus: bus,
         users: users.stream,
       );
@@ -189,6 +198,150 @@ void main() {
       await pumpEventQueue();
 
       expect(fetches, 1);
+    });
+  });
+
+  group('kept on the phone (I1)', () {
+    const lyes = User(
+      id: 'u1',
+      name: 'Lyes',
+      email: 'l@x.io',
+      isEmailVerified: true,
+    );
+    late MemoryValueCaches caches;
+    late Map<String, Object?> kept; // by user id
+
+    RemoteCache<int> keptIn(ValueCache values) => RemoteCache(
+      fetch: fetch,
+      decode: (json) => json! as int,
+      refreshBus: bus,
+      users: users.stream,
+      kept: values,
+    );
+
+    setUp(() {
+      caches = MemoryValueCaches();
+      cache = keptIn(caches.named('value'));
+      kept = caches.saved['value']!;
+    });
+
+    /// What the watchers get: values and failures.
+    Future<List<Object>> watched() async {
+      final events = <Object>[];
+      final subscription = cache.watch().listen(
+        events.add,
+        onError: events.add,
+      );
+      await pumpEventQueue();
+      await subscription.cancel();
+      return events;
+    }
+
+    test(
+      'a start without network shows the last value, not an error',
+      () async {
+        kept['u1'] = 7;
+        answers = [const NetworkFailure()];
+        users.add(lyes);
+        await pumpEventQueue();
+
+        expect(await watched(), [7]);
+      },
+    );
+
+    test(
+      'a watcher that starts before the user is known gets it too',
+      () async {
+        kept['u1'] = 7;
+        answers = [const NetworkFailure()];
+        final events = <Object>[];
+        final subscription = cache.watch().listen(
+          events.add,
+          onError: events.add,
+        );
+        await pumpEventQueue();
+
+        users.add(lyes);
+        await pumpEventQueue();
+        await subscription.cancel();
+
+        expect(events.last, 7);
+      },
+    );
+
+    test("keeps each answer for the user, as the API's JSON", () async {
+      users.add(lyes);
+      answers = [5];
+
+      expect(await cache.watch().first, 5);
+      await pumpEventQueue();
+
+      expect(kept, {'u1': 5});
+    });
+
+    test('the answer of the network follows the kept value', () async {
+      kept['u1'] = 7;
+      answers = [5];
+      users.add(lyes);
+      await pumpEventQueue();
+
+      expect(await watched(), [7, 5]);
+      expect(kept, {'u1': 5});
+    });
+
+    test("another user's value never shows", () async {
+      kept['u2'] = 9;
+      answers = [const NetworkFailure()];
+      users.add(lyes);
+      await pumpEventQueue();
+
+      expect(await watched(), [isA<NetworkFailure>()]);
+    });
+
+    test(
+      'a kept value it cannot read is skipped: the network decides',
+      () async {
+        kept['u1'] = 'not a number';
+        answers = [5];
+        users.add(lyes);
+        await pumpEventQueue();
+
+        expect(await watched(), [5]);
+      },
+    );
+
+    test("signing out forgets every user's value", () async {
+      kept['u2'] = 9;
+      users.add(lyes);
+      await cache.watch().first;
+      await pumpEventQueue();
+
+      users.add(null);
+      await pumpEventQueue();
+
+      expect(kept, isEmpty);
+    });
+
+    test(
+      'starting signed out forgets what a cut-short sign-out left',
+      () async {
+        kept['u1'] = 7;
+
+        users.add(null);
+        await pumpEventQueue();
+
+        expect(kept, isEmpty);
+      },
+    );
+
+    test('a cache that fails never stops the value', () async {
+      cache = keptIn(const BrokenValueCache());
+      users.add(lyes);
+      await pumpEventQueue();
+
+      expect(await cache.watch().first, 1);
+      users.add(null);
+      await pumpEventQueue();
     });
   });
 }

@@ -56,7 +56,10 @@ void main() {
     expect(find.text('Assisted posting'), findsOneWidget);
     expect(find.text('Post Behind the desk on Instagram'), findsOneWidget);
     expect(find.text('Caption copied to the clipboard'), findsOneWidget);
-    expect(find.text('Instagram opens with the video loaded'), findsOneWidget);
+    expect(
+      find.text('Instagram opens: pick the video from your gallery'),
+      findsOneWidget,
+    );
     expect(find.text('Paste the caption and post'), findsOneWidget);
     expect(find.text('Open Instagram'), findsOneWidget);
     expect(find.text('I posted it'), findsOneWidget);
@@ -87,6 +90,25 @@ void main() {
     expect(find.text('Delete it from the video menu'), findsOneWidget);
     expect(find.text('I deleted it'), findsOneWidget);
     expect(find.text('Keep it on TikTok'), findsOneWidget);
+  });
+
+  testWidgets('G3 without a link: the creator finds the video', (tester) async {
+    // Posted by the creator (assisted): pushIt has no link to the video.
+    await pump(
+      tester,
+      AssistedState(
+        status: ViewStatus.ready,
+        post: _fixture(FixtureIds.behindTheDesk),
+      ),
+      platform: PlatformId.instagram,
+      mode: AssistedMode.delete,
+    );
+
+    expect(
+      find.text('Instagram opens: find the video on your profile'),
+      findsOneWidget,
+    );
+    expect(find.text('Instagram opens on this video'), findsNothing);
   });
 
   testWidgets('I posted it and Remind me go to the cubit', (tester) async {

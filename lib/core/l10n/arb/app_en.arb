@@ -12,7 +12,7 @@
   "@accountsConnectAssisted": {
     "description": "C3: the assisted mode."
   },
-  "accountsConnectAssistedBody": "For any account. pushIt reminds you and opens {platform} with the video ready.",
+  "accountsConnectAssistedBody": "For any account. pushIt reminds you, copies your caption and opens {platform}.",
   "@accountsConnectAssistedBody": {
     "description": "C3: what the assisted mode does.",
     "placeholders": {
@@ -236,7 +236,7 @@
   "@accountsModeAutomatic": {
     "description": "C1, C4: pushIt posts by itself."
   },
-  "accountsModesExplained": "Automatic: pushIt posts for you. Assisted: pushIt reminds you and opens the app with the video ready.",
+  "accountsModesExplained": "Automatic: pushIt posts for you. Assisted: pushIt reminds you, copies your caption and opens the app.",
   "@accountsModesExplained": {
     "description": "C1: footer explaining the two modes."
   },
@@ -575,7 +575,17 @@
   },
   "assistedDeleteOpens": "{platform} opens on this video",
   "@assistedDeleteOpens": {
-    "description": "G3 step 1.",
+    "description": "G3 step 1, when pushIt has the video's link.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "TikTok"
+      }
+    }
+  },
+  "assistedDeleteOpensProfile": "{platform} opens: find the video on your profile",
+  "@assistedDeleteOpensProfile": {
+    "description": "G3 step 1, without the video's link (the creator posted it).",
     "placeholders": {
       "platform": {
         "type": "String",
@@ -625,7 +635,7 @@
       }
     }
   },
-  "assistedOpens": "{platform} opens with the video loaded",
+  "assistedOpens": "{platform} opens: pick the video from your gallery",
   "@assistedOpens": {
     "description": "G2 step 2.",
     "placeholders": {
@@ -665,7 +675,7 @@
   "@assistedReminded": {
     "description": "G2: after snoozing."
   },
-  "assistedReminderBody": "Tap to open {platform} with {title}. Your caption is copied.",
+  "assistedReminderBody": "Tap to post {title} on {platform}. Your caption is copied.",
   "@assistedReminderBody": {
     "description": "G1 notification text: tapping copies the caption and opens the steps.",
     "placeholders": {
@@ -2728,7 +2738,7 @@
   "@onboardingPage1Title": {
     "description": "A2 title."
   },
-  "onboardingPage2Body": "At the time you choose, pushIt publishes for you. Where a platform does not allow that yet, we remind you and open the app with the video ready.",
+  "onboardingPage2Body": "At the time you choose, pushIt publishes for you. Where a platform does not allow that yet, we remind you, copy your caption and open the app.",
   "@onboardingPage2Body": {
     "description": "A3 text."
   },

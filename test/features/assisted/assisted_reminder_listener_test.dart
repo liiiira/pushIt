@@ -122,7 +122,7 @@ void main() {
     expect(notice.title, 'Ready to post on Instagram');
     expect(
       notice.body,
-      'Tap to open Instagram with Behind the desk. Your caption is copied.',
+      'Tap to post Behind the desk on Instagram. Your caption is copied.',
     );
     expect(notice.openLabel, 'Open Instagram');
     expect(notice.remindLabel, 'Remind me in 30 min');

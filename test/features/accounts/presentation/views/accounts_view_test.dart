@@ -16,8 +16,8 @@ import 'package:pushit/features/accounts/presentation/pages/accounts_page.dart';
 import '../../../../helpers/helpers.dart';
 
 const _modesExplained =
-    'Automatic: pushIt posts for you. Assisted: pushIt reminds you and '
-    'opens the app with the video ready.';
+    'Automatic: pushIt posts for you. Assisted: pushIt reminds you, copies '
+    'your caption and opens the app.';
 
 Future<void> _pump(
   WidgetTester tester,

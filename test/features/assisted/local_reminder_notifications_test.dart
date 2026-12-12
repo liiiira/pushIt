@@ -16,7 +16,7 @@ const _reminder = AssistedReminder(
 const _notice = ReminderNotice(
   reminder: _reminder,
   title: 'Ready to post on Instagram',
-  body: 'Tap to open Instagram with Behind the desk. Your caption is copied.',
+  body: 'Tap to post Behind the desk on Instagram. Your caption is copied.',
   openLabel: 'Open Instagram',
   remindLabel: 'Remind me in 30 min',
   channelName: 'Assisted posting reminders',
@@ -69,7 +69,7 @@ void main() {
     final arguments = show.arguments as Map<Object?, Object?>;
     expect(arguments['id'], _reminder.notificationId);
     expect(arguments['title'], 'Ready to post on Instagram');
-    expect(arguments['body'], startsWith('Tap to open Instagram'));
+    expect(arguments['body'], startsWith('Tap to post Behind the desk'));
     expect(arguments['payload'], _reminder.payload);
     final android = arguments['platformSpecifics']! as Map<Object?, Object?>;
     expect(android['channelName'], 'Assisted posting reminders');

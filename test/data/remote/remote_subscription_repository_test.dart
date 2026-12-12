@@ -10,6 +10,7 @@ import 'package:pushit/data/remote/purchase_token_source.dart';
 import 'package:pushit/data/remote/remote_subscription_repository.dart';
 import 'package:pushit/domain/domain.dart';
 
+import '../local/memory_value_caches.dart';
 import 'http/fake_server.dart';
 
 Map<String, Object?> _plan(Plan plan) => {
@@ -46,6 +47,13 @@ final class _Purchases implements PurchaseTokenSource {
     return 'sandbox-t1';
   }
 }
+
+const _lyes = User(
+  id: 'u1',
+  name: 'Lyes',
+  email: 'l@x.io',
+  isEmailVerified: true,
+);
 
 void main() {
   late Map<String, Object?> subscription; // what GET subscription answers
@@ -85,6 +93,39 @@ void main() {
     api.close();
     await bus.dispose();
     await users.close();
+  });
+
+  test('a start without network shows the plan and usage kept (I1)', () async {
+    final caches = MemoryValueCaches();
+    RemoteSubscriptionRepository start() => RemoteSubscriptionRepository(
+      api: api,
+      refreshBus: bus,
+      users: users.stream,
+      keep: caches.named,
+    );
+    subscription = _proYearly;
+    replies['GET usage'] = (
+      200,
+      {
+        'posts_this_month': 3,
+        'connected_accounts': 2,
+        'resets_on': '2027-01-01',
+      },
+    );
+    final online = start();
+    users.add(_lyes);
+    await pumpEventQueue();
+    await online.watchSubscription().first;
+    await online.watchUsage().first;
+    await pumpEventQueue();
+
+    server.handle = (request) => throw noConnection(request);
+    final restarted = start();
+    users.add(_lyes);
+    await pumpEventQueue();
+
+    expect((await restarted.watchSubscription().first).plan, proPlan);
+    expect((await restarted.watchUsage().first).postsThisMonth, 3);
   });
 
   test('watchSubscription reads the plan in force', () async {

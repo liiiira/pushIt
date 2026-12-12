@@ -14,7 +14,8 @@ import 'package:pushit/domain/domain.dart';
 ///
 /// The cache refreshes on the first listen, after each change and on
 /// [RefreshBus] signals, and polls while a post is being published. It is
-/// emptied when another user signs in.
+/// emptied when another user signs in. The phone keeps the last posts for a
+/// start without network ([PostCache]) while someone is signed in.
 final class RemotePostsRepository implements PostsRepository {
   new({
     required this._api,
@@ -239,9 +240,11 @@ final class RemotePostsRepository implements PostsRepository {
   }
 
   void _userChanged(User? user) {
+    // Nobody signed in, after a sign-out or at a start without a session:
+    // nothing of anyone stays on the phone, even what a sign-out cut short
+    // left behind.
+    if (user == null) _bestEffort(_cache.clear());
     if (user?.id == _userId) return;
-    final previous = _userId;
-    if (user == null && previous != null) _bestEffort(_cache.forget(previous));
     _userId = user?.id;
     _posts = null;
     _raw = {};
