@@ -303,6 +303,42 @@ void main() {
       }
     });
 
+    testWidgets('another screen lets the keyboard go (M2)', (tester) async {
+      final router = MockGoRouter();
+      when(() => router.push<Object?>(any())).thenAnswer((_) async => null);
+      await pump(tester, const ComposerView(), _studioTour, router: router);
+
+      await tester.tap(find.byKey(_caption));
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      await tester.ensureVisible(find.text('Text per platform'));
+      await tester.tap(find.text('Text per platform'));
+      await tester.pump();
+
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('the When sheet lets the keyboard go, and it stays gone (M2)', (
+      tester,
+    ) async {
+      await pump(tester, const ComposerView(), _studioTour);
+
+      await tester.tap(find.byKey(_title));
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      await tester.ensureVisible(find.text('When'));
+      await tester.tap(find.text('When'));
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isFalse);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.text('When'), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgets('TikTok settings show only with TikTok selected', (
       tester,
     ) async {
