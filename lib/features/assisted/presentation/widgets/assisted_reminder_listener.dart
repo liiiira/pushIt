@@ -155,6 +155,7 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
         extra: AssistedEntry(
           isCaptionCopied: post != null,
           isAppOpened: opensApp,
+          isFromReminder: true,
         ),
       ),
     );

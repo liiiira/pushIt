@@ -36,7 +36,11 @@ class AssistedPage extends StatelessWidget {
         videos: context.read<AssistedVideoRepository>(),
         entry: entry,
       )..started(),
-      child: AssistedView(platform: platform, mode: mode),
+      child: AssistedView(
+        platform: platform,
+        mode: mode,
+        postIdAfterPosting: entry.isFromReminder ? postId : null,
+      ),
     );
   }
 }

@@ -5,11 +5,19 @@ import 'package:equatable/equatable.dart';
 ///
 /// Passed as the route's `extra`.
 final class AssistedEntry extends Equatable {
-  const new({this.isCaptionCopied = false, this.isAppOpened = false});
+  const new({
+    this.isCaptionCopied = false,
+    this.isAppOpened = false,
+    this.isFromReminder = false,
+  });
 
   final bool isCaptionCopied;
   final bool isAppOpened;
 
+  /// Opened from G1, on top of whatever screen was showing: once posted,
+  /// G2 shows the post instead of going back to that screen.
+  final bool isFromReminder;
+
   @override
-  List<Object?> get props => [isCaptionCopied, isAppOpened];
+  List<Object?> get props => [isCaptionCopied, isAppOpened, isFromReminder];
 }

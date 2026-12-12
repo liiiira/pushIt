@@ -33,11 +33,20 @@ void _leave(BuildContext context) =>
 
 /// G2 (assisted posting) and G3 (assisted delete).
 class AssistedView extends StatelessWidget {
-  const new({required this.platform, required this.mode, super.key});
+  const new({
+    required this.platform,
+    required this.mode,
+    this.postIdAfterPosting,
+    super.key,
+  });
 
   /// `null` when the route named an unknown platform.
   final PlatformId? platform;
   final AssistedMode mode;
+
+  /// The post to show once it is posted, instead of going back: set when
+  /// G2 was opened from the G1 reminder, on top of any screen.
+  final String? postIdAfterPosting;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +69,12 @@ class AssistedView extends StatelessWidget {
             if (message == null) return;
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(message)));
-            _leave(context);
+            final shown = postIdAfterPosting;
+            if (state.outcome == AssistedOutcome.done && shown != null) {
+              context.go(RoutePaths.libraryPostFor(shown));
+            } else {
+              _leave(context);
+            }
           },
         ),
         BlocListener<AssistedCubit, AssistedState>(
