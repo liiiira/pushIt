@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -7,11 +8,39 @@ import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_posts_repository.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
+import 'package:pushit/data/fake/fixtures/fixture_media.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/assisted/assisted.dart';
 
 import '../../helpers/helpers.dart';
 import 'helpers/fake_reminder_notifications.dart';
+
+/// Records each hand-off to a platform's app.
+final class _Videos implements AssistedVideoRepository {
+  final List<(PlatformId, String?, String)> opened = [];
+
+  @override
+  Future<OpenedWith> open(
+    PlatformId platform, {
+    String? videoId,
+    String caption = '',
+  }) async {
+    opened.add((platform, videoId, caption));
+    return OpenedWith.app;
+  }
+
+  @override
+  Future<void> keep(String videoId, String filePath) async {}
+
+  @override
+  Future<bool> has(String videoId) async => true;
+
+  @override
+  Future<void> keepOnly(Set<String> videoIds) async {}
+
+  @override
+  Future<void> clear() async {}
+}
 
 void main() {
   late Dependencies deps; // fresh for each test
@@ -32,7 +61,7 @@ void main() {
         .thenAnswer((_) async => null);
   });
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {_Videos? videos}) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
@@ -62,7 +91,11 @@ void main() {
         notifications: notifications,
         child: const SizedBox(),
       ),
-      repositories: repositoryProvidersOf(deps),
+      repositories: [
+        ...repositoryProvidersOf(deps),
+        if (videos != null)
+          RepositoryProvider<AssistedVideoRepository>.value(value: videos),
+      ],
     );
     await tester.pump();
   }
@@ -176,6 +209,29 @@ void main() {
     ).called(1);
     expect(copied, ['Behind the desk\nWhere every edit happens.']);
     expect(launched, ['https://www.instagram.com']);
+  });
+
+  testWidgets('"Open Instagram" hands over the video kept on the phone', (
+    tester,
+  ) async {
+    final videos = _Videos();
+    await pump(tester, videos: videos);
+    await remindBehindTheDesk(tester);
+
+    notifications.onResponse!((
+      postId: FixtureIds.behindTheDesk,
+      platform: PlatformId.instagram,
+      action: ReminderAction.open,
+    ));
+    await tester.pump();
+
+    expect(videos.opened, [
+      (
+        PlatformId.instagram,
+        fixtureBehindTheDeskVideo.id,
+        'Behind the desk\nWhere every edit happens.',
+      ),
+    ]);
   });
 
   testWidgets('"Remind me in 30 min" snoozes', (tester) async {

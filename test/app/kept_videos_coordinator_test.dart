@@ -13,6 +13,13 @@ final class _Videos implements AssistedVideoRepository {
   int cleared = 0;
 
   @override
+  Future<OpenedWith> open(
+    PlatformId platform, {
+    String? videoId,
+    String caption = '',
+  }) async => OpenedWith.platformHome;
+
+  @override
   Future<void> keep(String videoId, String filePath) async {}
 
   @override

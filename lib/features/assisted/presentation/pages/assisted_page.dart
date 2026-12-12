@@ -33,6 +33,7 @@ class AssistedPage extends StatelessWidget {
         platform: platform,
         mode: mode,
         posts: context.read<PostsRepository>(),
+        videos: context.read<AssistedVideoRepository>(),
         entry: entry,
       )..started(),
       child: AssistedView(platform: platform, mode: mode),

@@ -12,6 +12,7 @@ final class AssistedState extends Equatable {
     this.outcome = AssistedOutcome.none,
     this.failure,
     this.actionFailure,
+    this.hasVideoOnPhone = false,
   });
 
   final ViewStatus status;
@@ -25,6 +26,9 @@ final class AssistedState extends Equatable {
   final AppFailure? failure;
   final AppFailure? actionFailure;
 
+  /// The phone kept the video (G2): the platform's app opens with it.
+  final bool hasVideoOnPhone;
+
   AssistedState copyWith({
     ViewStatus? status,
     Post? Function()? post,
@@ -32,6 +36,7 @@ final class AssistedState extends Equatable {
     AssistedOutcome? outcome,
     AppFailure? Function()? failure,
     AppFailure? Function()? actionFailure,
+    bool? hasVideoOnPhone,
   }) => AssistedState(
     status: status ?? this.status,
     post: post != null ? post() : this.post,
@@ -39,6 +44,7 @@ final class AssistedState extends Equatable {
     outcome: outcome ?? this.outcome,
     failure: failure != null ? failure() : this.failure,
     actionFailure: actionFailure != null ? actionFailure() : this.actionFailure,
+    hasVideoOnPhone: hasVideoOnPhone ?? this.hasVideoOnPhone,
   );
 
   @override
@@ -49,5 +55,6 @@ final class AssistedState extends Equatable {
     outcome,
     failure,
     actionFailure,
+    hasVideoOnPhone,
   ];
 }

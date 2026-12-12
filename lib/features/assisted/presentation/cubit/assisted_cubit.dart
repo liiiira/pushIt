@@ -18,6 +18,7 @@ class AssistedCubit extends Cubit<AssistedState>
     required this._platform,
     required this._mode,
     required this._posts,
+    required this._videos,
     AssistedEntry entry = const AssistedEntry(),
   }) : super(
          AssistedState(
@@ -36,6 +37,7 @@ class AssistedCubit extends Cubit<AssistedState>
   final PlatformId? _platform;
   final AssistedMode _mode;
   final PostsRepository _posts;
+  final AssistedVideoRepository _videos;
 
   AssistedMode get mode => _mode;
 
@@ -55,9 +57,10 @@ class AssistedCubit extends Cubit<AssistedState>
           .watchPost(_postId)
           .take(1)
           .listen(
-            (post) => emit(
-              state.copyWith(status: ViewStatus.ready, post: () => post),
-            ),
+            (post) {
+              emit(state.copyWith(status: ViewStatus.ready, post: () => post));
+              if (_mode == AssistedMode.post) unawaited(_findVideo(post));
+            },
             onError: (Object error) {
               // Stop at the first error too. Not `cancelOnError`: it waits
               // for the cancel future before reporting the error.
@@ -73,19 +76,43 @@ class AssistedCubit extends Cubit<AssistedState>
     ]);
   }
 
-  /// The view copied the caption (G2) and opened the platform: those
-  /// steps are done.
-  void openTapped() => emit(
-    state.copyWith(
-      ticked: {
-        ...state.ticked,
-        ...switch (_mode) {
-          AssistedMode.post => const {0, 1},
-          AssistedMode.delete => const {0},
+  Future<void> _findVideo(Post post) async {
+    final has = await _videos
+        .has(post.video.id)
+        .catchError((Object _) => false);
+    if (has && !isClosed) emit(state.copyWith(hasVideoOnPhone: true));
+  }
+
+  /// "Open {platform}". G2: the view copied the caption, and this opens the
+  /// platform's app with the video kept on the phone, or its home. G3: the
+  /// view opened the video's page. Those steps are then done.
+  Future<void> openTapped() async {
+    final post = state.post;
+    final platform = _platform;
+    if (_mode == AssistedMode.post && post != null && platform != null) {
+      try {
+        await _videos.open(
+          platform,
+          videoId: post.video.id,
+          caption: post.captionFor(platform),
+        );
+      } on Object {
+        // The steps stay on screen; the creator can open the app by hand.
+      }
+    }
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        ticked: {
+          ...state.ticked,
+          ...switch (_mode) {
+            AssistedMode.post => const {0, 1},
+            AssistedMode.delete => const {0},
+          },
         },
-      },
-    ),
-  );
+      ),
+    );
+  }
 
   /// The creator ticks or unticks a step by hand.
   void stepToggled(int step) {
