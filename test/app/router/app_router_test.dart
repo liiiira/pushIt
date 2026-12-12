@@ -68,6 +68,7 @@ Dependencies _withConnectivity(
   feedback: dependencies.feedback,
   connectivity: connectivity,
   pushTokens: dependencies.pushTokens,
+  assistedVideos: dependencies.assistedVideos,
   scenario: dependencies.scenario,
 );
 

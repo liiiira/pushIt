@@ -1,0 +1,16 @@
+import 'package:pushit/domain/entities/post.dart';
+import 'package:pushit/domain/enums/target_status.dart';
+
+/// The videos the phone keeps a copy of, for assisted posting (G2): a
+/// draft's, which may be scheduled later, and a post's while a platform is
+/// still scheduled or waiting for the creator.
+Set<String> videosStillNeeded(List<Post> posts) => {
+  for (final post in posts)
+    if (post.isDraft ||
+        post.targets.any(
+          (target) =>
+              target.status == TargetStatus.scheduled ||
+              target.status == TargetStatus.awaitingUser,
+        ))
+      post.video.id,
+};

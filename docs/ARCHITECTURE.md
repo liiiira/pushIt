@@ -125,6 +125,10 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 **On the device only**
 - `ConnectivityRepository`: `DeviceConnectivityRepository` on `connectivity_plus`. Any network counts as online, and so does a state the device can't read: a lost API shows as a `NetworkFailure`.
 - picking a video: Android's photo picker, with no media permission (#130). Closing it without choosing returns `null`.
+- **Kept videos (`AssistedVideoRepository`, `KeptVideos`):** when an upload completes, the picked file is copied to `files/assisted_videos/<video id>.<ext>`, so assisted posting can hand the video to the platform's app without downloading it again.
+  - `KeptVideosCoordinator` (`lib/app`) keeps only what `videosStillNeeded` returns: drafts, and posts still scheduled or waiting for the creator. A copy no post needs goes once a day old.
+  - Whenever nobody is signed in, every copy is deleted.
+  - Best effort: without a copy, the creator picks the video from the gallery.
 - Google sign-in, Play Billing and the OAuth browser round trip. Each runs inside its repository method, then hands its token or code to the API.
 - Closing the OAuth browser throws `CanceledFailure`. Cubits treat it as no failure: they stop and show nothing.
 - Play Billing sits behind `PurchaseTokenSource`. Until Phase 3, debug builds use `SandboxPurchases` (`sandbox-…` tokens, accepted only by a server with `BILLING_SANDBOX`), and release builds use `PurchasesUnavailable`.

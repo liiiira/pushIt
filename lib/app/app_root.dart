@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app.dart';
+import 'package:pushit/app/kept_videos_coordinator.dart';
 import 'package:pushit/app/push/push_coordinator.dart';
 import 'package:pushit/app/refresh_on_reconnect.dart';
 import 'package:pushit/app/refresh_on_resume.dart';
@@ -170,6 +171,12 @@ final class _Session {
       open: (location) => openFromOutside(session.router, location),
     )..start();
     cleanUps.insert(0, coordinator.dispose);
+    final videos = KeptVideosCoordinator(
+      videos: dependencies.assistedVideos,
+      posts: dependencies.posts.watchPosts,
+      users: dependencies.auth.watchUser(),
+    )..start();
+    cleanUps.insert(0, videos.dispose);
     return session;
   }
 

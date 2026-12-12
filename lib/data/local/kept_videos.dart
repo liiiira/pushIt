@@ -1,0 +1,93 @@
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+import 'package:pushit/core/clock.dart';
+import 'package:pushit/domain/domain.dart';
+
+/// [AssistedVideoRepository]'s copies, in the app's private files
+/// (`files/assisted_videos/<video id>.<extension>`), which the platform apps
+/// read through a FileProvider (`AndroidManifest.xml`).
+final class KeptVideos implements AssistedVideoRepository {
+  /// The folder and clock are for tests.
+  new({Future<Directory> Function()? folder, this._clock = const SystemClock()})
+    : _folder = folder ?? _defaultFolder;
+
+  /// How long a copy no post needs is kept: the composer may still use it.
+  static const Duration grace = Duration(days: 1);
+
+  final Future<Directory> Function() _folder;
+  final Clock _clock;
+
+  static Future<Directory> _defaultFolder() async => Directory(
+    '${(await getApplicationSupportDirectory()).path}/assisted_videos',
+  );
+
+  @override
+  Future<void> keep(String videoId, String filePath) async {
+    try {
+      final source = File(filePath);
+      if (!source.existsSync()) return;
+      final folder = await _folder();
+      folder.createSync(recursive: true);
+      final dot = filePath.lastIndexOf('.');
+      final extension = dot < filePath.lastIndexOf('/') || dot < 0
+          ? 'mp4'
+          : filePath.substring(dot + 1).toLowerCase();
+      final target = '${folder.path}/${_safe(videoId)}.$extension';
+      // Copied aside first, so a half copy is never handed to an app.
+      final part = await source.copy('$target.part');
+      await part.setLastModified(_clock.now());
+      await part.rename(target);
+    } on Object {
+      // Best effort: without a copy, the creator picks from the gallery.
+    }
+  }
+
+  @override
+  Future<bool> has(String videoId) async => await pathOf(videoId) != null;
+
+  /// The copy of [videoId], or `null` when this phone has none.
+  Future<String?> pathOf(String videoId) async {
+    try {
+      final name = '${_safe(videoId)}.';
+      for (final file in (await _folder()).listSync().whereType<File>()) {
+        final base = file.uri.pathSegments.last;
+        if (base.startsWith(name) && !base.endsWith('.part')) return file.path;
+      }
+    } on Object {
+      // No folder yet: nothing kept.
+    }
+    return null;
+  }
+
+  @override
+  Future<void> keepOnly(Set<String> videoIds) async {
+    final keep = {for (final id in videoIds) _safe(id)};
+    final cutoff = _clock.now().subtract(grace);
+    try {
+      for (final file in (await _folder()).listSync().whereType<File>()) {
+        final base = file.uri.pathSegments.last;
+        final id = base.substring(0, base.indexOf('.'));
+        if (keep.contains(id)) continue;
+        if (file.lastModifiedSync().isAfter(cutoff)) continue;
+        file.deleteSync();
+      }
+    } on Object {
+      // Tried again at the next change of the posts.
+    }
+  }
+
+  @override
+  Future<void> clear() async {
+    try {
+      final folder = await _folder();
+      if (folder.existsSync()) folder.deleteSync(recursive: true);
+    } on Object {
+      // Tried again at the next sign-out or start.
+    }
+  }
+
+  /// A video id as a file name: the API's ids are UUIDs already.
+  static String _safe(String videoId) =>
+      videoId.replaceAll(RegExp('[^A-Za-z0-9-]'), '_');
+}
