@@ -26,4 +26,5 @@ RUN useradd --create-home app && mkdir -p staticfiles && chown -R app /app
 USER app
 
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+# Settings in gunicorn.conf.py (bind, workers, access log).
+CMD ["gunicorn", "config.wsgi:application"]
