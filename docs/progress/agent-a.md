@@ -388,4 +388,4 @@ One line per merged PR: `YYYY-MM-DD · #PR · what was merged · decisions or de
 2026-12-12 · #193 · app: a post's totals leave out the targets its platform removed (M7 of the demo check), so Library no longer shows the views of a video deleted everywhere. Home's 7-day totals already did.
 2026-12-12 · #194 · app: Android 13+ lists pushIt in its per-app language settings (M10 of the demo check): `res/xml/locales_config.xml` (en, fr), checked against `AppLocalizations.supportedLocales`.
 2026-12-12 · #195 · server: one access-log line per API request: method, path without the query string (OAuth codes travel there), status, size and time; the health check is left out (M4 of the demo check). gunicorn's settings move to `backend/gunicorn.conf.py`. Deployed with #189 (server at `1c3710f`); live check: a sandbox YouTube post had its numbers about a minute after it went live (refreshed 02:12:59 UTC; first seen published at 02:12:10 by a 15 s poll), and the log showed `GET /api/v1/plans 401 91 4ms`.
-2026-12-12 · #PR · app 0.3.1+4: the APK of this batch (#190-#194).
+2026-12-12 · #196 · app 0.3.1+4: the APK of this batch (#190-#194).
