@@ -1,4 +1,5 @@
 import 'package:pushit/core/failures.dart';
+import 'package:pushit/data/local/value_cache.dart';
 import 'package:pushit/data/remote/billing_json.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/json.dart';
@@ -18,22 +19,23 @@ final class RemoteSubscriptionRepository implements SubscriptionRepository {
     required RefreshBus refreshBus,
     required Stream<User?> users,
     this._purchases = const PurchasesUnavailable(),
+    ValueCaches keep = keepNothing,
   }) {
     // Two caches follow the user; [users] may allow a single listener.
     final userChanges = users.asBroadcastStream();
     _subscription = RemoteCache(
-      fetch: () async => decodeObject<Subscription>(
-        await _api.get('subscription'),
-        subscriptionFromJson,
-      ),
+      fetch: () => _api.get('subscription'),
+      decode: (json) => decodeObject<Subscription>(json, subscriptionFromJson),
       refreshBus: refreshBus,
       users: userChanges,
+      kept: keep('subscription'),
     );
     _usage = RemoteCache(
-      fetch: () async =>
-          decodeObject<Usage>(await _api.get('usage'), usageFromJson),
+      fetch: () => _api.get('usage'),
+      decode: (json) => decodeObject<Usage>(json, usageFromJson),
       refreshBus: refreshBus,
       users: userChanges,
+      kept: keep('usage'),
     );
   }
 

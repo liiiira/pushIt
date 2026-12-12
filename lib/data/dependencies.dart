@@ -15,6 +15,7 @@ import 'package:pushit/data/fake/fake_referral_repository.dart';
 import 'package:pushit/data/fake/fake_subscription_repository.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/data/local/post_cache.dart';
+import 'package:pushit/data/local/value_cache.dart';
 import 'package:pushit/data/remote/device_connectivity_repository.dart';
 import 'package:pushit/data/remote/device_time_zone.dart';
 import 'package:pushit/data/remote/google_id_token_source.dart';
@@ -109,6 +110,7 @@ final class Dependencies {
   }) {
     final store = session ?? SecureSessionStore();
     final api = ApiClient(baseUrl: apiBaseUrl, session: store);
+    final kept = SqliteValueCaches();
     final auth = RemoteAuthRepository(
       api: api,
       session: store,
@@ -124,6 +126,7 @@ final class Dependencies {
         api: api,
         refreshBus: refreshBus,
         users: auth.watchUser(),
+        keep: kept.named,
       ),
       media: RemoteMediaRepository(api: api, picker: PhotoPicker()),
       posts: RemotePostsRepository(
@@ -138,11 +141,13 @@ final class Dependencies {
         api: api,
         refreshBus: refreshBus,
         users: auth.watchUser(),
+        keep: kept.named,
       ),
       subscription: RemoteSubscriptionRepository(
         api: api,
         refreshBus: refreshBus,
         users: auth.watchUser(),
+        keep: kept.named,
         purchases: purchaseTokenSourceFor(
           isDebug: kDebugMode,
           isDemo: const bool.fromEnvironment('SANDBOX_PURCHASES'),

@@ -38,14 +38,19 @@ void main() {
     expect(await open().read('u1'), _posts);
   });
 
-  test('a later write replaces the last one; forget removes it', () async {
-    final cache = open();
-    await cache.write('u1', _posts);
+  test(
+    "a later write replaces the last one; clear forgets every user's",
+    () async {
+      final cache = open();
+      await cache.write('u1', _posts);
+      await cache.write('u2', _posts);
 
-    await cache.write('u1', [_posts.last]);
-    expect(await cache.read('u1'), [_posts.last]);
+      await cache.write('u1', [_posts.last]);
+      expect(await cache.read('u1'), [_posts.last]);
 
-    await cache.forget('u1');
-    expect(await cache.read('u1'), isNull);
-  });
+      await cache.clear();
+      expect(await cache.read('u1'), isNull);
+      expect(await cache.read('u2'), isNull);
+    },
+  );
 }

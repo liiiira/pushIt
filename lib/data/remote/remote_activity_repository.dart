@@ -1,3 +1,4 @@
+import 'package:pushit/data/local/value_cache.dart';
 import 'package:pushit/data/remote/activity_json.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/json.dart';
@@ -13,11 +14,13 @@ final class RemoteActivityRepository implements ActivityRepository {
     required ApiClient api,
     required RefreshBus refreshBus,
     required Stream<User?> users,
+    ValueCaches keep = keepNothing,
   }) : _activity = RemoteCache(
-         fetch: () async =>
-             decodeList(await api.get('activity'), activityItemFromJson),
+         fetch: () => api.get('activity'),
+         decode: (json) => decodeList(json, activityItemFromJson),
          refreshBus: refreshBus,
          users: users,
+         kept: keep('activity'),
        );
 
   final RemoteCache<List<ActivityItem>> _activity;

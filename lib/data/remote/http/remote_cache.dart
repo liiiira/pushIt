@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:pushit/data/local/value_cache.dart';
 import 'package:pushit/data/remote/http/refresh_bus.dart';
 import 'package:pushit/domain/domain.dart';
 
@@ -12,17 +13,27 @@ import 'package:pushit/domain/domain.dart';
 /// stays and the failure is dropped, so a screen keeps its data offline.
 ///
 /// When another user signs in, the value is forgotten and fetched again.
+///
+/// With [ValueCache] `kept`, the phone also keeps each answer for the
+/// signed-in user, so the next start shows it before the network answers,
+/// and instead of an error while there is none (I1). When nobody is signed
+/// in, it forgets them all.
 final class RemoteCache<T> {
   new({
     required this._fetch,
+    required this._decode,
     required RefreshBus refreshBus,
     required Stream<User?> users,
+    this._kept = const NoValueCache(),
   }) {
     refreshBus.signals.listen((_) => _refreshIfWatched());
     users.listen(_userChanged);
   }
 
-  final Future<T> Function() _fetch;
+  /// The API's JSON, which [_decode] reads: what [_kept] keeps.
+  final Future<Object?> Function() _fetch;
+  final T Function(Object? json) _decode;
+  final ValueCache _kept;
   final StreamController<T> _changes = StreamController.broadcast();
   Future<T>? _inFlight;
   String? _userId;
@@ -73,6 +84,10 @@ final class RemoteCache<T> {
   }
 
   void _userChanged(User? user) {
+    // Nobody signed in, after a sign-out or at a start without a session:
+    // nothing of anyone stays on the phone, even what a sign-out cut short
+    // left behind.
+    if (user == null) _bestEffort(_kept.clear());
     final first = !_knowsUser;
     if (!first && user?.id == _userId) return;
     _knowsUser = true;
@@ -96,12 +111,15 @@ final class RemoteCache<T> {
 
   Future<T> _load(int number) async {
     try {
-      final value = await _fetch();
+      if (!_hasValue) await _restore();
+      final json = await _fetch();
+      final value = _decode(json);
       if (number > _newest) {
         _newest = number;
         _value = value;
         _hasValue = true;
         _changes.add(value);
+        _keep(json);
       }
       return value;
     } on Object catch (error, stackTrace) {
@@ -113,4 +131,31 @@ final class RemoteCache<T> {
       if (number == _started) _inFlight = null;
     }
   }
+
+  /// The value the phone kept for this user, until the network answers. One
+  /// that cannot be read is skipped: the network decides.
+  Future<void> _restore() async {
+    final userId = _userId;
+    if (userId == null) return;
+    try {
+      final json = await _kept.read(userId);
+      if (json == null || _hasValue || userId != _userId) return;
+      final value = _decode(json);
+      _value = value;
+      _hasValue = true;
+      _changes.add(value);
+    } on Object {
+      return;
+    }
+  }
+
+  void _keep(Object? json) {
+    final userId = _userId;
+    if (userId != null) _bestEffort(_kept.write(userId, json));
+  }
+
+  /// The phone's copy only helps: a failure to keep or forget changes
+  /// nothing else.
+  static void _bestEffort(Future<void> work) =>
+      unawaited(work.catchError((Object _) {}));
 }

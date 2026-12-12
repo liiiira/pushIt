@@ -152,8 +152,20 @@ void main() {
       users.add(null);
       await pumpEventQueue();
 
-      expect(cache.saved, isNot(contains('u1')));
+      expect(cache.saved, isEmpty);
     });
+
+    test(
+      'starting signed out forgets what a cut-short sign-out left',
+      () async {
+        cache.saved['u1'] = (_list['posts']! as List<Object?>).cast<JsonMap>();
+
+        users.add(null);
+        await pumpEventQueue();
+
+        expect(cache.saved, isEmpty);
+      },
+    );
   });
 
   group('watchPosts', () {
@@ -602,7 +614,7 @@ final class _MemoryPostCache implements PostCache {
       saved[userId] = posts;
 
   @override
-  Future<void> forget(String userId) async => saved.remove(userId);
+  Future<void> clear() async => saved.clear();
 }
 
 final class _BrokenPostCache implements PostCache {
@@ -614,5 +626,5 @@ final class _BrokenPostCache implements PostCache {
       Future.error(StateError('no'));
 
   @override
-  Future<void> forget(String userId) => Future.error(StateError('no'));
+  Future<void> clear() => Future.error(StateError('no'));
 }
