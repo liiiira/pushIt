@@ -48,7 +48,7 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 40 | F6 | Delete everywhere | `/library/:postId/delete` | B | F8 | Per-platform method; confirm | 40 / 94 |
 | 41 | F7 | Delete result | `/library/:postId/delete/result` | B | F8 | Removed, waiting for user, failed + retry | 41 / 95 |
 | 42 | G1 | Assisted notification | Local notification (or dev-menu simulate) | B | F7 | Open app; remind in 30 min | 42 / 96 |
-| 43 | G2 | Assisted posting | `/assisted/:postId/:platform` | B | F7 | Steps; Open app; I posted it; Remind me. Opened from G1's notification, B3's reminder, or E2's "Waiting for you" row | 43 / 97 |
+| 43 | G2 | Assisted posting | `/assisted/:postId/:platform` | B | F7 | Steps; Open app; I posted it; Remind me. Opened from G1's notification, B3's reminder, or F3's "Waiting for you" row | 43 / 97 |
 | 44 | G3 | Assisted delete | `/assisted/:postId/:platform/delete` | B | F8 | Open TikTok; I deleted it; Keep it | 44 / 98 |
 | 45 | H1 | Settings | `/settings` | A | F18, F1, F10 | Plan card + usage; rows; sign out; delete account; + Appearance row (deviation) | 45 / 99 |
 | 46 | H2 | Plans | `/settings/plans` | A | F10 | Monthly/Yearly; Free, Pro, Studio | 46 / 100 |
