@@ -36,7 +36,7 @@ PlatformCopy(platform, title?, text)                 // per-platform caption ove
 PostStats(views, likes, comments, refreshedAt)
 PostTarget(platform, accountId?, scheduledAt?, status, url?, stats?, failureReason?)
 Post(id, video, caption, copies, coverAt, tiktok?, targets, isDraft, createdAt, updatedAt)
-     derived: status, nextScheduledAt, totals (PostStats summed over targets), coverFrame (video.frameAt(coverAt): the frame at the cover, else the last before it, else the first)
+     derived: status, nextScheduledAt, totals (PostStats summed over targets, removed ones left out), coverFrame (video.frameAt(coverAt): the frame at the cover, else the last before it, else the first)
 PostDraft(video?, caption, platforms, copies, coverAt, tiktok, schedule?)
 sealed ScheduleChoice: SameTime(DateTime at) | PerPlatform(Map<PlatformId, DateTime> times)
 sealed PlatformCheckIssue: DurationTooLong(platform, limit, actual) | FileTooLarge(limitBytes, actualBytes)

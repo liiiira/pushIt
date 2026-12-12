@@ -61,9 +61,12 @@ final class Post extends Equatable {
   }
 
   /// Stats summed over every target that has some; `null` when none has.
+  /// A target the platform no longer has (removed) counts no more: its
+  /// numbers are those of a video that is gone.
   PostStats? get totals {
     PostStats? sum;
-    for (final stats in _targets.map((t) => t.stats).nonNulls) {
+    final live = _targets.where((t) => t.status != TargetStatus.removed);
+    for (final stats in live.map((t) => t.stats).nonNulls) {
       sum = sum == null ? stats : sum + stats;
     }
     return sum;
