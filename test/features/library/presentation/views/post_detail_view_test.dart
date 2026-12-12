@@ -286,6 +286,14 @@ void main() {
           RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'),
         ),
       ).called(1);
+
+      // The whole row, not only its button.
+      await tester.tap(find.text('Waiting for you'));
+      verify(
+        () => router.push<Object?>(
+          RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'),
+        ),
+      ).called(1);
     });
 
     testWidgets('a failed action shows a message once', (tester) async {

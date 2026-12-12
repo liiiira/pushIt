@@ -52,6 +52,10 @@ class PostTargetsCard extends StatelessWidget {
                 isSelected: target.status != TargetStatus.failed,
               ),
               title: l10n.platformName(target.platform),
+              // Waiting for the creator: the whole row opens the steps too.
+              onTap: target.status == TargetStatus.awaitingUser
+                  ? () => onPostAssisted(target.platform)
+                  : null,
               subtitle: context.targetLabel(
                 target,
                 showsStatistics: showsStatistics,

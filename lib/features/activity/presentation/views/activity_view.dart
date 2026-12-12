@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
@@ -59,6 +63,21 @@ class _ActivityList extends StatelessWidget {
 
   /// Retries; a platform whose sign-in ran out asks to reconnect first
   /// (C5), as F4 does.
+  /// What tapping [item] opens: an assisted reminder's posting steps (G2),
+  /// as its push does. Once posted, G2 says there is nothing left to do.
+  VoidCallback? _opening(BuildContext context, ActivityItem item) =>
+      switch (item) {
+        ActivityItem(
+          kind: ActivityKind.assistedReminder,
+          :final postId?,
+          :final platform?,
+        ) =>
+          () => unawaited(
+            context.push(RoutePaths.assistedFor(postId, platform.name)),
+          ),
+        _ => null,
+      };
+
   Future<void> _retry(BuildContext context, ActivityItem item) async {
     final cubit = context.read<ActivityCubit>();
     final account = state.accountToReconnect(item);
@@ -111,6 +130,7 @@ class _ActivityList extends StatelessWidget {
                 onRetry: state.canRetry(item) && !state.isRetrying(item)
                     ? () => _retry(context, item)
                     : null,
+                onTap: _opening(context, item),
               ),
             ),
         ],
