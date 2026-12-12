@@ -13,6 +13,7 @@ void main() {
   late List<MethodCall> calls;
   late List<Uri> launched;
   late Object? answer; // what Android answers shareVideo with
+  late bool hasApp; // what Android answers openApp with
   const channel = MethodChannel('app.pushit/assisted');
 
   setUp(() {
@@ -20,11 +21,12 @@ void main() {
     calls = [];
     launched = [];
     answer = 'app';
+    hasApp = true;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
           if (answer is Exception) throw answer! as Exception;
-          return answer;
+          return call.method == 'openApp' ? hasApp : answer;
         });
   });
   tearDown(() {
@@ -76,13 +78,24 @@ void main() {
     );
   });
 
-  test('without a copy, the platform opens as before', () async {
+  test("without a copy, the platform's app opens, without the video", () async {
     final kept = await withCopyOf('v1');
 
     final opened = await kept.open(PlatformId.tiktok, videoId: 'v2');
 
     expect(opened, OpenedWith.platformHome);
-    expect(calls, isEmpty);
+    expect(calls.single.method, 'openApp');
+    expect(calls.single.arguments, {
+      'packages': ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill'],
+    });
+    expect(launched, isEmpty, reason: 'not its website in its web view');
+  });
+
+  test('without a copy or the app, the website opens', () async {
+    hasApp = false;
+    final kept = await withCopyOf('v1');
+
+    expect(await kept.open(PlatformId.tiktok), OpenedWith.platformHome);
     expect(launched, [Uri.parse('https://www.tiktok.com')]);
   });
 

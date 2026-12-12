@@ -122,15 +122,16 @@ class _Content extends StatelessWidget {
   final AssistedMode mode;
 
   /// G2: copies the caption, then the cubit opens the platform's app with
-  /// the video. G3: opens the video's page, or the platform's home.
+  /// the video. G3: opens the video's page; without one, the cubit opens
+  /// the platform's app.
   Future<void> _open(BuildContext context) async {
     final cubit = context.read<AssistedCubit>();
+    final page = post.targetFor(platform)?.url;
     if (mode == AssistedMode.post) {
       await Clipboard.setData(ClipboardData(text: post.captionFor(platform)));
-    } else {
-      final uri = post.targetFor(platform)?.url ?? platformHomeUri(platform);
+    } else if (page != null) {
       try {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        await launchUrl(page, mode: LaunchMode.externalApplication);
       } on Object {
         // The steps stay on screen; the creator can open the app by hand.
       }

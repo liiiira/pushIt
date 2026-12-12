@@ -16,22 +16,40 @@ class MainActivity : FlutterActivity() {
         // platform's app (lib/data/local/kept_videos.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.pushit/assisted")
             .setMethodCallHandler { call, result ->
-                if (call.method != "shareVideo") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
-                }
+                val packages = call.argument<List<String>>("packages").orEmpty()
                 try {
-                    result.success(
-                        shareVideo(
-                            File(call.argument<String>("path")!!),
-                            call.argument<List<String>>("packages").orEmpty(),
-                            call.argument<String>("caption").orEmpty(),
-                        ),
-                    )
+                    when (call.method) {
+                        "shareVideo" -> result.success(
+                            shareVideo(
+                                File(call.argument<String>("path")!!),
+                                packages,
+                                call.argument<String>("caption").orEmpty(),
+                            ),
+                        )
+                        "openApp" -> result.success(openApp(packages))
+                        else -> result.notImplemented()
+                    }
                 } catch (error: RuntimeException) {
                     result.error("failed", error.message, null)
                 }
             }
+    }
+
+    /**
+     * Opens the first installed app of [packages] on its own screen, in its
+     * own task. False when none is installed: the caller opens the website.
+     */
+    private fun openApp(packages: List<String>): Boolean {
+        for (app in packages) {
+            val intent = packageManager.getLaunchIntentForPackage(app) ?: continue
+            try {
+                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: ActivityNotFoundException) {
+                // Gone since the check: try the next one.
+            }
+        }
+        return false
     }
 
     /**
