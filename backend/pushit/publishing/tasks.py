@@ -33,11 +33,22 @@ def publish_target(target_id: str) -> None:
     retry = pipeline.publish(uuid.UUID(target_id))
     if retry is not None:
         publish_target.apply_async((target_id,), countdown=retry.after.total_seconds())
+    _first_stats_soon(target_id)
 
 
 @shared_task
 def refresh_status(target_id: str) -> None:
     pipeline.refresh_status(uuid.UUID(target_id))
+    _first_stats_soon(target_id)
+
+
+def _first_stats_soon(target_id: str) -> None:
+    """A post that has just gone live gets its numbers a minute later, not at
+    the next hourly run. Asking twice does no harm."""
+    if stats.first_stats_due(uuid.UUID(target_id)):
+        refresh_stats.apply_async(
+            (target_id,), countdown=stats.FIRST_AFTER.total_seconds()
+        )
 
 
 @shared_task
