@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
+import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/fixtures/fixture_posts.dart';
@@ -67,6 +68,36 @@ void main() {
     expect(find.text('Open Instagram'), findsOneWidget);
     expect(find.text('I posted it'), findsOneWidget);
     expect(find.text('Remind me in 30 min'), findsOneWidget);
+  });
+
+  testWidgets('a post that is gone says so', (tester) async {
+    await pump(
+      tester,
+      const AssistedState(
+        status: ViewStatus.failure,
+        failure: NotFoundFailure(),
+      ),
+      platform: PlatformId.tiktok,
+      mode: AssistedMode.post,
+    );
+    expect(find.text('There is nothing to do here any more.'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('any other failure offers to try again', (tester) async {
+    when(() => cubit.started()).thenReturn(null);
+    await pump(
+      tester,
+      const AssistedState(
+        status: ViewStatus.failure,
+        failure: NetworkFailure(),
+      ),
+      platform: PlatformId.tiktok,
+      mode: AssistedMode.post,
+    );
+    expect(find.text('There is nothing to do here any more.'), findsNothing);
+    await tester.tap(find.text('Try again'));
+    verify(() => cubit.started()).called(1);
   });
 
   testAcrossLayouts('G3: steps to delete on TikTok', (tester, layout) async {
