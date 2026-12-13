@@ -15,7 +15,7 @@ Ownership and phases are in `docs/PLAN.md` §Backend phase. The wire contract is
 | API | Django and Django REST Framework. The admin site is used to inspect posts, failed jobs and accounts. |
 | Database | PostgreSQL. There is one row per video per platform (`PostTarget`), with its own state and the platform's post id. This row is the source of truth for publishing, editing and deleting. |
 | Jobs | Celery workers and Celery Beat, on Redis. The schedule lives in the database, not in delayed queue jobs. |
-| Video storage | Cloudflare R2 (S3 API); moto's S3 server (service `s3`) stands in for it locally and in CI, since MinIO no longer publishes public images. The phone uploads straight to storage through short-lived signed links, never through the API. A video is deleted 7 days after its last platform publishes it. |
+| Video storage | Any S3-compatible storage: Cloudflare R2 is planned for production, and the demo server uses DigitalOcean Spaces (§8); moto's S3 server (service `s3`) stands in for it locally and in CI, since MinIO no longer publishes public images. The phone uploads straight to storage through short-lived signed links, never through the API. A video is deleted 7 days after its last platform publishes it. |
 | Platform tokens | Encrypted in the database, exchanged on the server and never sent to the phone. Disconnecting revokes the token. |
 | Push | Firebase Cloud Messaging. |
 | Payments | Google Play Billing. The server verifies each purchase with the Google Play Developer API and receives renewals and cancellations as real-time developer notifications. |
@@ -30,10 +30,10 @@ Ownership and phases are in `docs/PLAN.md` §Backend phase. The wire contract is
   - `drf-spectacular`: the OpenAPI schema is committed as `backend/openapi.yaml`, and CI fails when it is stale.
   - `djangorestframework-simplejwt`: access and refresh tokens, with refresh rotation and a blacklist.
 - **Security and jobs:**
-  - `cryptography` (MultiFernet) for the platform tokens; the key comes from the environment and can be rotated.
+  - `cryptography` (MultiFernet) for the platform tokens; the keys come from `FIELD_ENCRYPTION_KEYS` (comma-separated Fernet keys; the first encrypts, the others still decrypt), so they can be rotated.
   - `celery[redis]` and `django-celery-beat`.
 - **Outside services:**
-  - `boto3` for R2.
+  - `boto3` for the S3 API (R2, Spaces, moto).
   - `firebase-admin` for FCM.
   - `google-auth` and `google-api-python-client` for Google ID tokens and the Play Developer API.
 - **Tests:** `pytest`, `pytest-django`, `factory_boy` and `time-machine`.
@@ -46,7 +46,7 @@ Ownership and phases are in `docs/PLAN.md` §Backend phase. The wire contract is
 backend/
   pyproject.toml  uv.lock  .python-version  manage.py  Dockerfile  .env.example  openapi.yaml
   compose.yaml          db (Postgres), redis, s3 (moto), api, worker, beat
-  compose.prod.yaml     production: adds caddy, uses R2 instead of s3 (Phase 4)
+  compose.prod.yaml     production: adds caddy, uses S3-compatible storage (R2 or Spaces) instead of s3
   config/               settings (base, dev, test, prod), urls, celery, wsgi, asgi
   pushit/
     core/        (A) base model (UUID id, created_at, updated_at), error envelope and exception
@@ -281,7 +281,7 @@ One server runs `backend/compose.prod.yaml`:
 | `worker`, `beat` | Celery |
 | `db`, `redis` | Postgres 17 and Redis on the internal network only, with no published port |
 
-Videos live in Cloudflare R2, not on the server.
+Videos live in S3-compatible storage, not on the server. The steps below are for Cloudflare R2; the demo server uses DigitalOcean Spaces in the same way (the same `S3_*` variables, with its endpoint and region).
 
 **Storage (Cloudflare R2):**
 1. In the Cloudflare dashboard, under R2, create two buckets: `pushit-videos` (`S3_BUCKET`) and `pushit-backups` (`S3_BACKUP_BUCKET`). Keep both private: no public access and no custom domain, as signed links work only on the S3 API endpoint.
@@ -332,7 +332,7 @@ Finally it removes the stack and its volumes. With Podman, set `DOCKER_HOST` as 
 - Only the newest 14 dumps stay (`BACKUPS_KEPT`).
 - Production refuses to start without `S3_BACKUP_BUCKET`. Elsewhere, leaving it empty turns backups off.
 - **To restore a dump:**
-  1. Download it from R2.
+  1. Download it from the backup bucket.
   2. Run, from `backend/`:
 
      ```sh
@@ -355,6 +355,14 @@ Finally it removes the stack and its volumes. With Podman, set `DOCKER_HOST` as 
   - The alerts carry ids and times only, never creator content.
   - Until `EMAIL_URL` is set, alerts and emails go to the API's and the worker's logs only.
 - **An outside monitor:** point any uptime monitor at `GET /api/v1/health/publishing`. It answers `200 {"late": 0}`, or `503 {"late": n}` while a post is late. It sees what the workers can't: beat or every worker being down.
+
+**The demo server** (the course hand-in), as it runs on 2026-12-13:
+- One DigitalOcean droplet runs `compose.prod.yaml` with `DJANGO_SETTINGS_MODULE=config.settings.demo`: production's settings and checks, with the sandbox platforms and purchases on. Its posts never leave it.
+- `DOMAIN` is a free DuckDNS name, `pushit-ensia.duckdns.org`; Caddy gets its certificate.
+- Storage is DigitalOcean Spaces (region `fra1`): a videos bucket and a backups bucket, with a Spaces key in the `S3_*` variables.
+- Email goes through Mailjet on port 2525: DigitalOcean blocks outgoing 25, 465 and 587. So `EMAIL_URL` is `smtp+tls://<key>:<secret>@in-v3.mailjet.com:2525`.
+- To deploy a new `main`: copy the tree to the server (for example `git archive main | ssh <server> tar -x -C <folder>`), then run the `up -d --build --wait` command above from its `backend/`. `.env.prod` stays on the server.
+- The demo APK points at it (README, The demo APK).
 
 **Still to come (Phase 4):**
 - the privacy and data-deletion pages

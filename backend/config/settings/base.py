@@ -192,7 +192,8 @@ LOGGING = {
 # Fernet keys for EncryptedTextField: the first encrypts, all decrypt.
 FIELD_ENCRYPTION_KEYS = env.list("FIELD_ENCRYPTION_KEYS", default=[])
 
-# Video storage (S3 API): Cloudflare R2 in production, moto locally (compose `s3`).
+# Video storage (S3 API): any S3-compatible storage (Cloudflare R2 planned for
+# production, DigitalOcean Spaces on the demo server), moto locally (compose `s3`).
 S3_ENDPOINT_URL = env.str("S3_ENDPOINT_URL", default="")
 S3_REGION = env.str("S3_REGION", default="auto")
 S3_ACCESS_KEY_ID = env.str("S3_ACCESS_KEY_ID", default="")

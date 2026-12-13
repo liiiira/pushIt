@@ -6,7 +6,11 @@ Android app built with Flutter.
 
 ## Status
 
-This is the **MVP**. All 54 designed screens run in light mode (Fog, the default) and dark mode on **fake in-memory data**. There is no backend yet: nothing is posted, and no data leaves the phone.
+All 54 designed screens run in light mode (Fog, the default) and dark mode, on either of two data sources:
+- **fake in-memory data** (the default, `DATA_SOURCE=fake`), with switchable scenarios;
+- **the Django REST API** in `backend/` (`DATA_SOURCE=remote`): accounts, Google sign-in, video storage, scheduling with Celery, push notifications (FCM) and email.
+
+Platform publishing and plan purchases are sandboxes for now: no real platform adapter or Google Play billing exists yet (`docs/PLAN.md`, Phase 3). The demo server runs `config.settings.demo`, which turns both sandboxes on (`docs/BACKEND.md` §8).
 
 ## Requirements
 

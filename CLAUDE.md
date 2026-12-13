@@ -1,6 +1,6 @@
 # pushIt — instructions for Claude Code
 
-pushIt is a Flutter (Android) app that schedules one short vertical video to several platforms and keeps one record per video, so it can be edited or deleted everywhere. The **MVP** is done: all 54 designed screens, in light (Fog, the default) and dark mode, running on **fake in-memory data**. The **backend phase** adds a Django REST API in `backend/` and `lib/data/remote`, behind the same repository interfaces (`docs/BACKEND.md`).
+pushIt is a Flutter (Android) app that schedules one short vertical video to several platforms and keeps one record per video, so it can be edited or deleted everywhere. The **MVP** is done: all 54 designed screens, in light (Fog, the default) and dark mode, on **fake in-memory data** or, since the **backend phase**, on the Django REST API in `backend/` through `lib/data/remote`, behind the same repository interfaces (`docs/BACKEND.md`).
 
 Two agents built this repo from two machines. **Since 2026-12-06, Agent A works alone and owns every path, Agent B's included;** the list below records who built what:
 - **Agent A** built the foundation, design system, app shell and the screens A, B, C, H and I.
@@ -57,7 +57,7 @@ flutter build apk --release                   # or appbundle for Google Play
 flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
 
-Backend (from `backend/`, once the tag `backend-v0` exists):
+Backend (from `backend/`):
 
 ```sh
 docker compose up -d --wait db redis s3       # Podman: DOCKER_HOST=unix:///run/user/$UID/podman/podman.sock

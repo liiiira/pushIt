@@ -101,8 +101,9 @@ final class Dependencies {
   /// one [ApiClient], and the device's connectivity, time zone and photo
   /// picker.
   ///
-  /// Debug builds buy plans with sandbox tokens, which only a dev server
-  /// with `BILLING_SANDBOX` accepts; release builds wait for Google Play
+  /// Debug builds, and release builds with `SANDBOX_PURCHASES`, buy plans
+  /// with sandbox tokens, which only a server with `BILLING_SANDBOX` accepts
+  /// (a dev or demo server); other release builds wait for Google Play
   /// billing. [google] gives "Continue with Google" its ID tokens.
   factory remote({
     required String apiBaseUrl,

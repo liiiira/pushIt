@@ -103,6 +103,10 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 
 **Choosing the data source**
 - `main.dart` reads `DATA_SOURCE` (`fake` by default, or `remote`) and `API_BASE_URL` as dart-defines.
+- Other dart-defines, for `remote` builds:
+  - `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID`, `FIREBASE_PROJECT_ID` (`lib/app/push/push_notifications.dart`): push. `tool/firebase_defines.sh` writes them to `secrets/firebase.json` for `--dart-define-from-file`. Without them there is no push.
+  - `GOOGLE_SERVER_CLIENT_ID`: "Continue with Google".
+  - `SANDBOX_PURCHASES=true` (`lib/data/dependencies.dart`): release builds buy plans with sandbox tokens too, for a server with `BILLING_SANDBOX` (the demo server). Debug builds always do.
 - `remote` builds `Dependencies.remote(...)`.
 - The scenario switcher in the Developer menu exists only with `fake`.
 
@@ -116,6 +120,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - **The phone keeps the last answers (I1)** in SQLite: the posts (`PostCache`), and the accounts, plan, usage and activity (`ValueCache`, through `RemoteCache`'s `kept`). They are the API's JSON, for the signed-in user.
   - A start without network shows them before the network answers, and instead of an error while there is none: Home opens offline.
   - When nobody is signed in, after a sign-out, a session the server ended, or a start without a session, everything kept is deleted.
+- **Thumbnails are kept too** (`KeptFrameImage`, `lib/core/images/kept_frame_image.dart`): each video frame shown once is saved in `files/kept_frames`, so offline thumbnails are not grey. `clearKeptFrames` deletes them with the rest at sign-out.
 
 **Repositories**
 - `lib/data/remote/<name>_repository.dart` (`RemoteXRepository`), each owned like its feature (`docs/PLAN.md`).
@@ -129,8 +134,8 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
   - `KeptVideosCoordinator` (`lib/app`) keeps only what `videosStillNeeded` returns: drafts, and posts still scheduled or waiting for the creator. A copy no post needs goes once a day old.
   - Whenever nobody is signed in, every copy is deleted.
   - Best effort: without a copy, the creator picks the video from the gallery.
-  - The hand-off: `open` sends the copy to the platform's app over the `app.pushit/assisted` channel (`MainActivity.kt`). That is an `ACTION_SEND` of a `content://` URI from `AssistedVideoProvider`, a FileProvider over `files/assisted_videos` only, to the first installed package of `platformAppPackages`, else to Android's share menu. Without a copy, or if Android refuses, it opens `platformHomeUri`.
-  - The manifest's `<queries>` lists `ACTION_SEND video/*`, so Android 11 and later let the app see TikTok and the others.
+  - The hand-off: `open` sends the copy to the platform's app over the `app.pushit/assisted` channel (`MainActivity.kt`). That is an `ACTION_SEND` of a `content://` URI from `AssistedVideoProvider`, a FileProvider over `files/assisted_videos` only, to the first installed package of `platformAppPackages`, else to Android's share menu. Without a copy, or if Android refuses, it opens the platform's app through its launcher (`openApp` on the same channel), in its own task; only without the app does it open `platformHomeUri`, since the website would open in that app's web view, inside pushIt's task.
+  - The manifest's `<queries>` lists `ACTION_SEND video/*` and each platform app's `<package>`, so Android 11 and later let the app see TikTok and the others. The packages are also in `platformAppPackages`; keep the two lists equal.
   - TikTok mostly ignores the text sent with a video, so G2 still copies the caption to the clipboard.
 - Google sign-in, Play Billing and the OAuth browser round trip. Each runs inside its repository method, then hands its token or code to the API.
 - Closing the OAuth browser throws `CanceledFailure`. Cubits treat it as no failure: they stop and show nothing.

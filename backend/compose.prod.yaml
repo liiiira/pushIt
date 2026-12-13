@@ -1,5 +1,6 @@
 # Production on one server: Caddy (HTTPS, static files) in front of the API,
-# with the Celery worker and beat, Postgres and Redis. Videos live in R2.
+# with the Celery worker and beat, Postgres and Redis. Videos live in
+# S3-compatible storage (R2 or Spaces).
 # Secrets come from .env.prod (from .env.prod.example; never committed):
 #   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build --wait
 # tool/smoke_prod.sh runs this stack locally (docs/BACKEND.md §8).

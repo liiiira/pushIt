@@ -1,4 +1,4 @@
-# Plan — pushIt MVP
+# Plan — pushIt (MVP and backend phase)
 
 ## Goal
 
