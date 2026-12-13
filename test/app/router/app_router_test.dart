@@ -18,6 +18,7 @@ import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/assisted/assisted.dart';
+import 'package:pushit/features/assisted/presentation/pages/assisted_page.dart';
 import 'package:pushit/features/dev/presentation/pages/components_page.dart';
 
 import '../../helpers/helpers.dart';
@@ -186,6 +187,18 @@ void main() {
     router.go(RoutePaths.devComponents);
     await tester.pumpAndSettle();
     expect(find.byType(ComponentsPage), findsOneWidget);
+  });
+
+  testWidgets('G2 opened by a push knows it came from a reminder', (
+    tester,
+  ) async {
+    final router = await _pumpRouter(tester, access: ValueNotifier(_signedIn));
+    router.go(RoutePaths.assistedFor('p1', 'tiktok', fromReminder: true));
+    await tester.pumpAndSettle();
+
+    final page = tester.widget<AssistedPage>(find.byType(AssistedPage));
+    expect(page.entry.isFromReminder, isTrue);
+    expect(page.postId, 'p1');
   });
 
   testWidgets('the tabs fade through each other, and keep their place', (

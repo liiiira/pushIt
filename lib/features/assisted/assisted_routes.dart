@@ -10,7 +10,12 @@ AssistedPage _page(GoRouterState state, AssistedMode mode) => AssistedPage(
   mode: mode,
   entry: switch (state.extra) {
     final AssistedEntry entry => entry,
-    _ => const AssistedEntry(),
+    // A push names its screen by location only: the reminder says so there.
+    _ => AssistedEntry(
+      isFromReminder:
+          state.uri.queryParameters[RouteSegments.from] ==
+          RouteSegments.reminder,
+    ),
   },
 );
 
