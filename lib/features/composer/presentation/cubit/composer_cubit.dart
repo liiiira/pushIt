@@ -113,6 +113,7 @@ class ComposerCubit extends Cubit<ComposerState>
     await _upload?.cancel();
     _upload = null;
     await _media.cancel();
+    if (isClosed) return;
     emit(
       state.copyWith(
         isPausedByCreator: false,
@@ -134,6 +135,7 @@ class ComposerCubit extends Cubit<ComposerState>
         upload: Uploaded(draft.video),
         accounts: state.accounts,
         plan: state.plan,
+        usage: state.usage,
         hasPlatformChoice: true,
       ),
     );

@@ -247,4 +247,46 @@ void main() {
       ),
     ],
   );
+
+  blocTest<ComposerCubit, ComposerState>(
+    'draftResumed keeps the plan usage, as a new post does',
+    build: build,
+    seed: () => ComposerState(
+      usage: Usage(
+        postsThisMonth: 3,
+        connectedAccounts: 2,
+        resetsOn: DateTime(2027),
+      ),
+    ),
+    act: (cubit) => cubit.draftResumed(
+      Post(
+        id: 'draft-1',
+        video: _video,
+        caption: '',
+        isDraft: true,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+    ),
+    // Else the limit sheet makes one up, which resets "today".
+    verify: (cubit) => expect(
+      cubit.state.usage,
+      Usage(postsThisMonth: 3, connectedAccounts: 2, resetsOn: DateTime(2027)),
+    ),
+  );
+
+  test(
+    'closed while the upload stops: cancelUploadTapped emits nothing',
+    () async {
+      final stopping = Completer<void>();
+      when(() => media.cancel()).thenAnswer((_) => stopping.future);
+      final cubit = build()..uploadStarted(_item);
+
+      final cancelled = cubit.cancelUploadTapped();
+      await cubit.close();
+      stopping.complete();
+
+      await expectLater(cancelled, completes);
+    },
+  );
 }
