@@ -31,6 +31,16 @@ void main() {
     expect(state.mode, CalendarMode.day);
   });
 
+  test('the seven days start today, even on a Sunday', () {
+    final sunday = CalendarCubit(
+      posts: posts,
+      clock: FixedClock(DateTime(2026, 11, 15, 10)),
+    ).state;
+
+    expect(sunday.week.first, DateTime(2026, 11, 15));
+    expect(sunday.week.last, DateTime(2026, 11, 21));
+  });
+
   blocTest<CalendarCubit, CalendarState>(
     'started loads every post but drafts',
     build: build,
@@ -54,14 +64,20 @@ void main() {
   );
 
   blocTest<CalendarCubit, CalendarState>(
-    'picking a day shows it in Day mode',
+    'picking a day shows it in Day mode; the seven days stay in place',
     build: build,
     seed: () => CalendarState(
       selectedDay: DateTime(2026, 11, 12),
       mode: CalendarMode.week,
     ),
-    act: (cubit) => cubit.daySelected(DateTime(2026, 11, 10, 8)),
-    expect: () => [CalendarState(selectedDay: DateTime(2026, 11, 10))],
+    act: (cubit) => cubit.daySelected(DateTime(2026, 11, 16, 8)),
+    expect: () => [
+      CalendarState(
+        selectedDay: DateTime(2026, 11, 16),
+        firstDay: DateTime(2026, 11, 12),
+      ),
+    ],
+    verify: (cubit) => expect(cubit.state.week.first, DateTime(2026, 11, 12)),
   );
 
   blocTest<CalendarCubit, CalendarState>(
