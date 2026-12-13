@@ -3,6 +3,7 @@ package app.pushit.pushit
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
+import android.net.Uri
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -27,6 +28,9 @@ class MainActivity : FlutterActivity() {
                             ),
                         )
                         "openApp" -> result.success(openApp(packages))
+                        "openLink" -> result.success(
+                            openLink(call.argument<String>("url")!!, packages),
+                        )
                         else -> result.notImplemented()
                     }
                 } catch (error: RuntimeException) {
@@ -50,6 +54,32 @@ class MainActivity : FlutterActivity() {
             }
         }
         return false
+    }
+
+    /**
+     * Opens [url], a post's page, in the first installed app of [packages]
+     * that takes it, else wherever Android opens links; in its own task
+     * either way, not on top of pushIt. False when nothing can open it.
+     */
+    private fun openLink(url: String, packages: List<String>): Boolean {
+        fun view() = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        for (app in packages) {
+            val intent = view().setPackage(app)
+            if (intent.resolveActivity(packageManager) == null) continue
+            try {
+                startActivity(intent)
+                return true
+            } catch (_: ActivityNotFoundException) {
+                // Gone since the check: try the next one.
+            }
+        }
+        return try {
+            startActivity(view())
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
 
     /**

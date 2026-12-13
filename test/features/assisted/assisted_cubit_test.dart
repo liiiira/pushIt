@@ -36,7 +36,10 @@ void main() {
   late _MockPosts posts; // fresh for each test
   late _MockVideos videos;
 
-  setUpAll(() => registerFallbackValue(PlatformId.instagram));
+  setUpAll(() {
+    registerFallbackValue(PlatformId.instagram);
+    registerFallbackValue(Uri());
+  });
 
   setUp(() {
     posts = _MockPosts();
@@ -50,6 +53,7 @@ void main() {
         caption: any(named: 'caption'),
       ),
     ).thenAnswer((_) async => OpenedWith.platformHome);
+    when(() => videos.openPage(any(), any())).thenAnswer((_) async {});
   });
 
   AssistedCubit build({
@@ -280,20 +284,28 @@ void main() {
   );
 
   blocTest<AssistedCubit, AssistedState>(
-    'in G3 with the link, openTapped only ticks: the view opens the page',
+    "in G3 with the link, openTapped opens it in the platform's app",
     build: () => build(mode: AssistedMode.delete),
     seed: () => ready.copyWith(post: () => withLink),
     act: (cubit) => cubit.openTapped(),
     expect: () => [
       ready.copyWith(post: () => withLink, ticked: {0}),
     ],
-    verify: (_) => verifyNever(
-      () => videos.open(
-        any(),
-        videoId: any(named: 'videoId'),
-        caption: any(named: 'caption'),
-      ),
-    ),
+    verify: (_) {
+      verify(
+        () => videos.openPage(
+          PlatformId.instagram,
+          Uri.parse('https://www.instagram.com/reel/1'),
+        ),
+      ).called(1);
+      verifyNever(
+        () => videos.open(
+          any(),
+          videoId: any(named: 'videoId'),
+          caption: any(named: 'caption'),
+        ),
+      );
+    },
   );
 
   blocTest<AssistedCubit, AssistedState>(

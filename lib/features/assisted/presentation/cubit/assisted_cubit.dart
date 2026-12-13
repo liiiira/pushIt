@@ -105,8 +105,9 @@ class AssistedCubit extends Cubit<AssistedState>
   }
 
   /// "Open {platform}". G2: the view copied the caption, and this opens the
-  /// platform's app with the video kept on the phone, or its home. G3: the
-  /// view opened the video's page. Those steps are then done.
+  /// platform's app with the video kept on the phone, or its home. G3: this
+  /// opens the video's page in the platform's app, or without a link the
+  /// app itself. Those steps are then done.
   Future<void> openTapped() async {
     final post = state.post;
     final platform = _platform;
@@ -119,10 +120,11 @@ class AssistedCubit extends Cubit<AssistedState>
               videoId: post.video.id,
               caption: post.captionFor(platform),
             );
-          // G3 with the video's link: the view opens that page.
-          case AssistedMode.delete when post.targetFor(platform)?.url == null:
-            await _videos.open(platform);
           case AssistedMode.delete:
+            final page = post.targetFor(platform)?.url;
+            await (page == null
+                ? _videos.open(platform)
+                : _videos.openPage(platform, page));
         }
       } on Object {
         // The steps stay on screen; the creator can open the app by hand.
