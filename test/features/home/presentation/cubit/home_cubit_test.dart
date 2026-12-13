@@ -122,6 +122,18 @@ void main() {
     expect(cubit.state.userName, isNull);
   });
 
+  test('knows when the email still needs verifying (B1 reminder)', () async {
+    when(
+      auth.watchUser,
+    ).thenAnswer((_) => Stream.value(_user.copyWith(isEmailVerified: false)));
+    final cubit = build()..started();
+    addTearDown(cubit.close);
+    expect(cubit.state.isEmailVerified, isTrue);
+    await pumpEventQueue();
+
+    expect(cubit.state.isEmailVerified, isFalse);
+  });
+
   test('loads until posts, accounts and plan have all arrived', () async {
     final cubit = build()..started();
     addTearDown(cubit.close);

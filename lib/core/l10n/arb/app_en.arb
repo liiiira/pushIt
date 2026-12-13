@@ -2220,6 +2220,14 @@
   "@homeStepSchedule": {
     "description": "B2: the third step, and its button."
   },
+  "homeVerifyEmail": "Verify",
+  "@homeVerifyEmail": {
+    "description": "B1: opens A7, to send the verification link again."
+  },
+  "homeVerifyEmailNeeded": "Your email is not verified yet",
+  "@homeVerifyEmailNeeded": {
+    "description": "B1: the emailed link has not been opened."
+  },
   "homeViews": "Views",
   "@homeViews": {
     "description": "B1: label under the view count."

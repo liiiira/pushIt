@@ -112,6 +112,44 @@ void main() {
     expect(find.text('Send again in 1:00'), findsOneWidget);
   });
 
+  /// A7 opened from the app (B1's reminder), on top of another screen.
+  Future<void> pumpOnTop(WidgetTester tester) async {
+    await tester.pumpApp(
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const VerifyEmailPage()),
+          ),
+          child: const Text('Home'),
+        ),
+      ),
+      repositories: [RepositoryProvider<AuthRepository>.value(value: auth)],
+    );
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('opened from the app, Send again is ready at once', (
+    tester,
+  ) async {
+    await pumpOnTop(tester);
+
+    expect(find.text('Send again'), findsOneWidget);
+    expect(_sendAgain(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('opened from the app, the back arrow only goes back', (
+    tester,
+  ) async {
+    await pumpOnTop(tester);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    verifyNever(auth.signOut);
+    expect(find.text('Home'), findsOneWidget);
+  });
+
   testWidgets('the back arrow signs out', (tester) async {
     await pump(tester);
 

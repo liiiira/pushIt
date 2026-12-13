@@ -176,6 +176,25 @@ void main() {
     verify(posts.watchPosts).called(2);
   });
 
+  test(
+    'recovers by itself once the activity arrives after a failure',
+    () async {
+      final cubit = build()..started();
+      addTearDown(cubit.close);
+      activityStream.addError(const NetworkFailure());
+      postsStream.add([_mic(tiktok: TargetStatus.failed)]);
+      await pumpEventQueue();
+      expect(cubit.state.status, ViewStatus.failure);
+
+      // A refresh (the app resumed, the connection came back) brings it.
+      activityStream.add([_failedItem]);
+      await pumpEventQueue();
+
+      expect(cubit.state.status, ViewStatus.ready);
+      expect(cubit.state.failure, isNull);
+    },
+  );
+
   test('a signed-out platform names its account, to reconnect first', () async {
     final cubit = build()..started();
     addTearDown(cubit.close);
