@@ -3,17 +3,13 @@ import 'dart:collection';
 import 'package:equatable/equatable.dart';
 import 'package:pushit/domain/domain.dart';
 
-/// The Monday-to-Sunday week around [day].
-List<DateTime> weekOf(DateTime day) {
+/// The seven days the calendar shows: [day] and the six after it. From
+/// today, so the coming week is always in view, even on a Sunday.
+List<DateTime> weekFrom(DateTime day) {
   final date = dateOnly(day);
-  final monday = DateTime(
-    date.year,
-    date.month,
-    date.day - (date.weekday - DateTime.monday),
-  );
   return List.unmodifiable([
     for (var i = 0; i < DateTime.daysPerWeek; i++)
-      DateTime(monday.year, monday.month, monday.day + i),
+      DateTime(date.year, date.month, date.day + i),
   ]);
 }
 

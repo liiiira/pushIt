@@ -36,8 +36,8 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 28 | D11 | Caption variants | Bottom sheet on D5 | B | F16 (Could, Pro) | Use per platform | 28 / 82 |
 | 29 | D12 | Drafts | `/compose/drafts` | B | F19 | Resume, discard; empty | 29 / 83 |
 | 30 | D13 | Scheduled | `/compose/scheduled` | B | F5, F7 | Confirmation; View in calendar | 30 / 84 |
-| 31 | E1 | Calendar, day | `/calendar (tab), day` | B | F5 | Week strip with dots; timeline; failed row with retry | 31 / 85 |
-| 32 | E2 | Calendar, week | `/calendar, week` | B | F5 | Seven days; Nothing scheduled | 32 / 86 |
+| 31 | E1 | Calendar, day | `/calendar (tab), day` | B | F5 | Week strip with dots (today and the six days after it); timeline; failed row with retry | 31 / 85 |
+| 32 | E2 | Calendar, week | `/calendar, week` | B | F5 | Seven days from today; Nothing scheduled | 32 / 86 |
 | 33 | E3 | Calendar, empty day | `/calendar, empty day` | B | F5 | Empty state; New post | 33 / 87 |
 | 34 | E4 | Reschedule or cancel | Bottom sheet on E1/E2 | B | F5 | Only before publishing starts | 34 / 88 |
 | 35 | F1 | Library | `/library (tab)` | B | F8 | Filter: All, Scheduled, Published, Failed | 35 / 89 |

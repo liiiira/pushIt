@@ -88,8 +88,11 @@ void main() {
       _today.copyWith(mode: CalendarMode.week),
       layout: layout,
     );
-    expect(find.text('9 to 15 Nov'), findsOneWidget);
-    expect(find.text('Desk cable fix'), findsOneWidget);
+    // From today: the coming days, not the start of the week (Desk cable
+    // fix, on Monday 9).
+    expect(find.text('12 to 18 Nov'), findsOneWidget);
+    expect(find.text('Studio tour, part 2'), findsOneWidget);
+    expect(find.text('Desk cable fix'), findsNothing);
     expect(find.text('Mic test · failed'), findsOneWidget);
     expect(find.text('Nothing scheduled'), findsWidgets);
   });
@@ -145,8 +148,8 @@ void main() {
 
     testWidgets('tapping a day and the tabs', (tester) async {
       await pump(tester, const CalendarView(), _today);
-      await tester.tap(find.text('10'));
-      verify(() => cubit.daySelected(DateTime(2026, 11, 10))).called(1);
+      await tester.tap(find.text('14'));
+      verify(() => cubit.daySelected(DateTime(2026, 11, 14))).called(1);
       await tester.tap(find.text('Week'));
       verify(() => cubit.modeChanged(CalendarMode.week)).called(1);
     });
