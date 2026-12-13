@@ -83,8 +83,10 @@ class AssistedCubit extends Cubit<AssistedState>
       post.targetFor(_platform!)?.status == TargetStatus.awaitingUser;
 
   /// Before the post shows, any failure; after, only its removal: a
-  /// refresh that fails keeps what is on screen.
+  /// refresh that fails keeps what is on screen. The removal this screen's
+  /// own "I deleted it" causes is not one: the screen leaves by itself.
   void _onError(Object error) {
+    if (_isActing || state.outcome != AssistedOutcome.none) return;
     final failure = AppFailure.from(error);
     if (state.post != null && failure is! NotFoundFailure) return;
     _fail(failure);

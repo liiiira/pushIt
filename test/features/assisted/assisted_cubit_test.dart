@@ -160,6 +160,31 @@ void main() {
     );
 
     blocTest<AssistedCubit, AssistedState>(
+      'its own "I deleted it" is not overtaken by the post going',
+      setUp: () =>
+          when(() => posts.confirmAssisted('p1', any()))
+              .thenAnswer((_) async => post.addError(const NotFoundFailure())),
+      build: () => build(mode: AssistedMode.delete),
+      act: (cubit) async {
+        cubit.started();
+        post.add(waiting);
+        await Future<void>.delayed(Duration.zero);
+        await cubit.confirmTapped();
+        await Future<void>.delayed(Duration.zero);
+        post.addError(const NotFoundFailure()); // after it, before it leaves
+        await Future<void>.delayed(Duration.zero);
+      },
+      skip: 2,
+      expect: () => [
+        AssistedState(
+          status: ViewStatus.ready,
+          post: waiting,
+          outcome: AssistedOutcome.done,
+        ),
+      ],
+    );
+
+    blocTest<AssistedCubit, AssistedState>(
       'a refresh that fails keeps the post on screen',
       build: build,
       act: (cubit) async {
