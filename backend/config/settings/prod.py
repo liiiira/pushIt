@@ -38,6 +38,9 @@ if EMAIL_BACKEND.endswith(".smtp.EmailBackend") and not env.str(
 
 CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Rate limits count the client's address, which Caddy, the one proxy in front
+# (the API publishes no port), puts last in X-Forwarded-For.
+REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": 1}
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 

@@ -15,7 +15,7 @@ from rest_framework_simplejwt.token_blacklist.models import (
 )
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from pushit.core.errors import ValidationFailed, refused
+from pushit.core.errors import Throttled, ValidationFailed, refused
 from pushit.core.time_zones import zone_or_none
 from pushit.users import emails, google
 from pushit.users.models import User
@@ -24,6 +24,10 @@ from pushit.users.signals import email_verified, signed_out, user_joined
 MIN_PASSWORD_LENGTH = 8  # the app's validatePassword
 # One reset email per address per minute, so nobody can flood an inbox.
 RESET_EMAIL_COOLDOWN = dt.timedelta(minutes=1)
+# Wrong passwords an email takes before sign-in refuses it for a while, even
+# with the right one, so a password cannot be guessed from many addresses.
+SIGN_IN_FAILURES_ALLOWED = 10
+SIGN_IN_LOCK = dt.timedelta(minutes=15)
 
 
 def register(
@@ -90,11 +94,30 @@ def sign_out_everywhere(user: User) -> None:
 
 
 def authenticate(*, email: str, password: str) -> User:
+    failures = _sign_in_failures_key(email)
+    if cache.get(failures, 0) >= SIGN_IN_FAILURES_ALLOWED:
+        raise Throttled("Too many wrong passwords. Try again in 15 minutes.")
     user = _active_user_with(email)
     if user is None or not user.check_password(password):
+        _count_failure(failures)
         message = "That email and password do not match."
         raise ValidationFailed(message, fields={"password": ["mismatch"]})
+    cache.delete(failures)
     return user
+
+
+def _sign_in_failures_key(email: str) -> str:
+    return f"sign-in-failures:{email.strip().lower()}"
+
+
+def _count_failure(key: str) -> None:
+    """The window starts at the first wrong password; later ones keep it."""
+    seconds = int(SIGN_IN_LOCK.total_seconds())
+    if not cache.add(key, 1, timeout=seconds):
+        try:
+            cache.incr(key)
+        except ValueError:  # expired between the two calls
+            cache.set(key, 1, timeout=seconds)
 
 
 def continue_with_google(
