@@ -250,6 +250,27 @@ void main() {
   );
 
   blocTest<ComposerCubit, ComposerState>(
+    'closeTapped after scheduling saves nothing: the post is not a draft',
+    build: build,
+    seed: () => ComposerState(
+      draft: const PostDraft(video: _video),
+      submission: Submission.scheduled,
+      scheduledPost: Post(
+        id: 'post-1',
+        video: _video,
+        caption: '',
+        isDraft: false,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+    ),
+    act: (cubit) async => expect(await cubit.closeTapped(), isFalse),
+    verify: (_) => verifyNever(
+      () => posts.saveDraft(any(), draftId: any(named: 'draftId')),
+    ),
+  );
+
+  blocTest<ComposerCubit, ComposerState>(
     'a failed save still lets the composer close',
     setUp: () =>
         when(() => posts.saveDraft(any(), draftId: any(named: 'draftId')))

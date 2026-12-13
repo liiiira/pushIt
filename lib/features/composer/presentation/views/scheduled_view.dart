@@ -14,6 +14,7 @@ import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/domain/composer_rules.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
+import 'package:pushit/features/composer/presentation/widgets/close_composer.dart';
 import 'package:pushit/features/composer/presentation/widgets/composer_labels.dart';
 
 /// D13: the post is scheduled.
@@ -32,84 +33,95 @@ class ScheduledView extends StatelessWidget {
       context.go(path);
     }
 
-    return Scaffold(
-      backgroundColor: colors.bg,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.screenMargin),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: AppSizes.avatarLarge,
-                        height: AppSizes.avatarLarge,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          borderRadius: BorderRadius.circular(AppRadii.pill),
-                        ),
-                        child: Icon(
-                          LucideIcons.check,
-                          size: AppSizes.icon,
-                          color: colors.onAccent,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        l10n.composerScheduledTitle,
-                        style: context.textStyles.h1.copyWith(
-                          color: colors.text,
-                        ),
-                      ),
-                      if (post != null) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          context.scheduledSummary(post, state.accounts),
-                          textAlign: TextAlign.center,
-                          style: context.textStyles.body.copyWith(
-                            color: colors.sub,
+    return PopScope(
+      // Android back leaves the composer, as the buttons below do. Going
+      // back to D1 would offer the scheduled post again, and its × would
+      // save it as a draft.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        cubit.newPostStarted();
+        closeComposer(context);
+      },
+      child: Scaffold(
+        backgroundColor: colors.bg,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.screenMargin),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: AppSizes.avatarLarge,
+                          height: AppSizes.avatarLarge,
+                          decoration: BoxDecoration(
+                            color: colors.accent,
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                          ),
+                          child: Icon(
+                            LucideIcons.check,
+                            size: AppSizes.icon,
+                            color: colors.onAccent,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        Wrap(
-                          spacing: AppSpacing.xs,
-                          children: [
-                            for (final target in post.targets)
-                              PlatformLogo(platform: target.platform),
-                          ],
+                        Text(
+                          l10n.composerScheduledTitle,
+                          style: context.textStyles.h1.copyWith(
+                            color: colors.text,
+                          ),
                         ),
+                        if (post != null) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            context.scheduledSummary(post, state.accounts),
+                            textAlign: TextAlign.center,
+                            style: context.textStyles.body.copyWith(
+                              color: colors.sub,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            children: [
+                              for (final target in post.targets)
+                                PlatformLogo(platform: target.platform),
+                            ],
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenMargin,
-                AppSpacing.xs,
-                AppSpacing.screenMargin,
-                AppSpacing.md,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenMargin,
+                  AppSpacing.xs,
+                  AppSpacing.screenMargin,
+                  AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PrimaryButton(
+                      label: l10n.composerScheduledViewCalendar,
+                      onPressed: () => leave(RoutePaths.calendar),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    TextActionButton(
+                      label: l10n.composerScheduledNewPost,
+                      onPressed: () => leave(RoutePaths.compose),
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PrimaryButton(
-                    label: l10n.composerScheduledViewCalendar,
-                    onPressed: () => leave(RoutePaths.calendar),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  TextActionButton(
-                    label: l10n.composerScheduledNewPost,
-                    onPressed: () => leave(RoutePaths.compose),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

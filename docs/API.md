@@ -50,7 +50,7 @@ The app maps it to `AppFailure`. `AppFailure` has no payload, so `message` and `
 | `403`, code `limit_reached`: account limit, videos this month, or a plan feature (X, caption variants) | `LimitReachedFailure` |
 | `400`, code `validation` | `ValidationFailure` |
 | `401` | Refresh the access token once and repeat the request. If the refresh fails, or there are no tokens left to refresh, clear the tokens; `watchUser` emits `null`. |
-| `429`, code `throttled`: `auth/verification/resend` again within 60 s, or an 11th `feedback` within an hour | `UnknownFailure`; the app's own 60 s cooldown keeps the first from happening |
+| `429`, code `throttled`: `auth/verification/resend` again within 60 s, an 11th `feedback` within an hour, a 21st request a minute from one address to `auth/register`, `auth/token`, `auth/google` and `auth/password-reset` together, or `auth/token` for an email after 10 wrong passwords in 15 minutes | `UnknownFailure`; the app's own 60 s cooldown keeps the first from happening |
 | `5xx` or anything else | `UnknownFailure(cause)` |
 
 `watchUser` never emits an error. It starts from the user stored on the device, because `AppAccessNotifier` treats an error as signed out.
@@ -77,7 +77,7 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 | Method and path | Body or result | Notes |
 |---|---|---|
 | `POST auth/register` | `{name, email, password, time_zone, referral_code?}` → `201` tokens + user | Validation: empty name, invalid email, password under 8 characters, unknown IANA time zone, email taken (in any case). Sends the verification email; an email provider that fails doesn't fail the request (the app offers resend). `referral_code`: see §4.3, Referral. |
-| `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation`, field `password`, code `mismatch`, whichever of the two is wrong. |
+| `POST auth/token` | `{email, password}` → tokens + user | A wrong pair → `validation`, field `password`, code `mismatch`, whichever of the two is wrong. After 10 wrong passwords for an email (in any case), counted from the first, every try for it is `429 throttled` for 15 minutes, even with the right password; signing in clears the count. |
 | `POST auth/token/refresh` | `{refresh}` → `{access, refresh}` | Rotates: the used refresh token then answers `401`. Access tokens last 15 minutes, refresh tokens 30 days. |
 | `POST auth/google` | `{id_token, time_zone, referral_code?}` → `200` tokens + user | The ID token must be for one of the server's `GOOGLE_CLIENT_IDS`, with an email Google verified. A new email creates a verified account with no password, in `time_zone`. An existing account that never verified its email loses its password and is signed out everywhere. Otherwise → `validation`: field `id_token` (`invalid`, `unverified_email`, `deactivated`, or `unavailable` when the server has no client ids), or field `time_zone` for a new account. `referral_code` counts only when this sign-in creates the account (§4.3). |
 | `POST auth/sign-out` | `{refresh, fcm_token?}` → `204` | No access token needed: the refresh token is the credential (refreshing first would rotate it). Blacklists it; an invalid one is ignored. The app signs out on the device first and sends this after, so neither the network nor the phone's storage keeps it signed in. With `fcm_token`, the refresh token's owner stops getting pushes on this device (§4.4, Push). |

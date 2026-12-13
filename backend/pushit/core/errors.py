@@ -41,6 +41,13 @@ class ValidationFailed(AppError):
     code = "validation"
 
 
+class Throttled(AppError):
+    """Too many tries; the same code as DRF's rate limits."""
+
+    status_code = 429
+    code = "throttled"
+
+
 def refused(field: str, *codes: str) -> ValidationFailed:
     """A request refused for one field, with its codes (API.md §2)."""
     return ValidationFailed(f"{field}: {', '.join(codes)}", fields={field: [*codes]})
