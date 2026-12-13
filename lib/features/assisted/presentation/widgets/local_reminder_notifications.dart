@@ -82,6 +82,9 @@ final class LocalReminderNotifications implements ReminderNotifications {
       _ignoringFailures(() => _plugin.cancel(id: reminder.notificationId));
 
   @override
+  Future<void> cancelAll() => _ignoringFailures(_plugin.cancelAll);
+
+  @override
   Future<ReminderResponse?> launchResponse() async {
     try {
       final details = await _plugin.getNotificationAppLaunchDetails();

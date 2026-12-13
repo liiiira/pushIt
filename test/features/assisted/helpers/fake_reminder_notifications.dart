@@ -6,6 +6,7 @@ final class FakeReminderNotifications implements ReminderNotifications {
   ValueChanged<ReminderResponse>? onResponse;
   final List<ReminderNotice> shown = [];
   final List<int> cancelled = [];
+  int allCancelled = 0;
   int permissionRequests = 0;
   ReminderResponse? launch;
 
@@ -23,6 +24,9 @@ final class FakeReminderNotifications implements ReminderNotifications {
   @override
   Future<void> cancel(AssistedReminder reminder) async =>
       cancelled.add(reminder.notificationId);
+
+  @override
+  Future<void> cancelAll() async => allCancelled++;
 
   @override
   Future<ReminderResponse?> launchResponse() async => launch;

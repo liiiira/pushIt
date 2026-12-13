@@ -23,11 +23,14 @@ import 'package:pushit/features/assisted/presentation/widgets/reminder_notificat
 ///
 /// Only when H4's assisted switch is on; the notification permission is
 /// asked just before the first reminder. Targets already waiting when the
-/// app starts are not notified again.
+/// app starts, or when an account signs in, are not notified again.
 ///
-/// Wrap the app's router child with it (it needs `PostsRepository` and
-/// `NotificationSettingsRepository` above, and `Localizations` around); it
-/// renders [child] unchanged.
+/// Signed out, no reminder shows, and every notification of the app goes:
+/// nothing of the account stays in the tray.
+///
+/// Wrap the app's router child with it (it needs `PostsRepository`,
+/// `AuthRepository` and `NotificationSettingsRepository` above, and
+/// `Localizations` around); it renders [child] unchanged.
 class AssistedReminderListener extends StatefulWidget {
   const new({
     required this.router,
@@ -48,6 +51,10 @@ class AssistedReminderListener extends StatefulWidget {
 
 class _AssistedReminderListenerState extends State<AssistedReminderListener> {
   StreamSubscription<List<Post>>? _subscription;
+  StreamSubscription<User?>? _user;
+
+  /// Set once the user stream says nobody is signed in.
+  bool _isSignedOut = false;
 
   /// The posts last seen; `null` until the first emission, which is only a
   /// baseline.
@@ -72,12 +79,22 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
         if (!_firstPosts.isCompleted) _firstPosts.complete(const []);
       },
     );
+    _user = context.read<AuthRepository>().watchUser().listen(_onUser);
   }
 
   @override
   void dispose() {
     unawaited(_subscription?.cancel());
+    unawaited(_user?.cancel());
     super.dispose();
+  }
+
+  void _onUser(User? user) {
+    _isSignedOut = user == null;
+    if (!_isSignedOut) return;
+    // The next account's first posts are a new baseline.
+    _posts = null;
+    unawaited(widget.notifications.cancelAll());
   }
 
   Future<void> _start() async {
@@ -88,9 +105,10 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
   }
 
   void _onPosts(List<Post> posts) {
+    if (!_firstPosts.isCompleted) _firstPosts.complete(posts);
+    if (_isSignedOut) return;
     final before = _posts;
     _posts = posts;
-    if (!_firstPosts.isCompleted) _firstPosts.complete(posts);
     if (before == null) return;
     for (final ended in endedReminders(before, posts)) {
       unawaited(widget.notifications.cancel(ended));

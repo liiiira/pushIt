@@ -42,6 +42,9 @@ final class _RecordingNotifications implements ReminderNotifications {
   Future<void> cancel(AssistedReminder reminder) async {}
 
   @override
+  Future<void> cancelAll() async {}
+
+  @override
   Future<ReminderResponse?> launchResponse() async => null;
 }
 
@@ -405,6 +408,7 @@ void main() {
     tester,
   ) async {
     final dependencies = testDependencies();
+    await dependencies.auth.signInWithGoogle();
     final notifications = _RecordingNotifications();
     final router = buildAppRouter(
       access: ValueNotifier(
