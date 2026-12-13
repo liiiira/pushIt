@@ -28,6 +28,8 @@ def _signed_in(user: User, status: int = 200) -> Response:
 class RegisterView(APIView):
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "auth"
 
     @extend_schema(request=RegisterSerializer, responses={201: TokensSerializer})
     def post(self, request: Request) -> Response:
@@ -38,6 +40,8 @@ class RegisterView(APIView):
 class SignInView(APIView):
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "auth"
 
     @extend_schema(request=SignInSerializer, responses={200: TokensSerializer})
     def post(self, request: Request) -> Response:
@@ -48,6 +52,8 @@ class SignInView(APIView):
 class GoogleSignInView(APIView):
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "auth"
 
     @extend_schema(request=GoogleSignInSerializer, responses={200: TokensSerializer})
     def post(self, request: Request) -> Response:
@@ -99,6 +105,8 @@ class ResendVerificationView(APIView):
 class PasswordResetView(APIView):
     authentication_classes = ()
     permission_classes = (AllowAny,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "auth"
 
     @extend_schema(request=PasswordResetSerializer, responses={204: None})
     def post(self, request: Request) -> Response:

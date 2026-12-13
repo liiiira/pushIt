@@ -93,8 +93,13 @@ REST_FRAMEWORK = {
     ],
     "EXCEPTION_HANDLER": "pushit.core.errors.api_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    # The app waits 60 s too (resendCooldown in auth_validators.dart).
-    "DEFAULT_THROTTLE_RATES": {"verification": "1/min", "feedback": "10/hour"},
+    # The app waits 60 s too (resendCooldown in auth_validators.dart). "auth"
+    # is per address, shared by sign-in, register, Google and password reset.
+    "DEFAULT_THROTTLE_RATES": {
+        "verification": "1/min",
+        "feedback": "10/hour",
+        "auth": "20/min",
+    },
 }
 
 # The app's tokens (docs/API.md §1-2): a short access token and a rotating refresh.
