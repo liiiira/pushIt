@@ -5,13 +5,13 @@ from django.db import migrations, models
 
 
 def move_titles(apps, schema_editor) -> None:
+    # The historical model's copies are plain JSON: a list of dicts.
     post_model = apps.get_model("posts", "Post")
     for post in post_model.objects.exclude(copies=[]).iterator():
-        youtube = next((c for c in post.copies if c.platform == "youtube"), None)
-        post.title = ((youtube and youtube.title) or "").strip()[:100]
-        post.copies = [
-            type(c)(c.platform, None, c.text) for c in post.copies
-        ]
+        copies = [dict(copy) for copy in post.copies]
+        youtube = next((c for c in copies if c.get("platform") == "youtube"), {})
+        post.title = (youtube.get("title") or "").strip()[:100]
+        post.copies = [{**copy, "title": None} for copy in copies]
         post.save(update_fields=["title", "copies"])
 
 
