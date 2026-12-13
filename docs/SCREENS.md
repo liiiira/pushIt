@@ -26,8 +26,8 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 18 | D1 | Pick video | `/compose (full screen)` | B | F3, F19 | Gallery tab: "Choose a video" opens Android's photo picker (deviation); Drafts tab | 18 / 72 |
 | 19 | D2 | Uploading | `/compose/upload, uploading` | B | F3 | Progress, Pause, Cancel; "Uploading your video", not the file name (Android's photo picker hides it) | 19 / 73 |
 | 20 | D3 | Upload paused | `/compose/upload, paused` | B | F3 | No connection: Retry now, and it resumes by itself once back online; paused by the creator (D2's Pause): Resume, never by itself (not in the design) | 20 / 74 |
-| 21 | D4 | Composer | `/compose/post` | B | F4, F5 | Title (while YouTube is selected; Schedule waits for it); caption, the description; platform logos; rows; Schedule | 21 / 75 |
-| 22 | D5 | Text per platform | `/compose/post/captions` | B | F4, F16 | Text per platform (YouTube's title is on D4); Reset; Suggest variants | 22 / 76 |
+| 21 | D4 | Composer | `/compose/post` | B | F4, F5 | Title, the post's name in pushIt and YouTube's title (always shown; with YouTube selected Schedule waits for it, otherwise optional); Description, the text every platform gets; platform logos; rows; Schedule | 21 / 75 |
+| 22 | D5 | Text per platform | `/compose/post/captions` | B | F4, F16 | Text per platform (the title is on D4); Reset; Suggest variants | 22 / 76 |
 | 23 | D6 | Cover frame | `/compose/post/cover` | B | F4 | Frame strip; selection | 23 / 77 |
 | 24 | D7 | TikTok settings | `/compose/post/tiktok` | B | F4 | Privacy required (no default); switches off by default | 24 / 78 |
 | 25 | D8 | Platform check | `/compose/post/check` | B | F4 | Issues per platform; continue with N | 25 / 79 |
@@ -44,7 +44,7 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 36 | F2 | Library, empty | `/library, empty` | B | F8 | Empty state; New post | 36 / 90 |
 | 37 | F3 | Post detail | `/library/:postId` | B | F6, F8, F12 | Totals; per-platform status, stats, link; Change time while every platform is still scheduled (When, saved at once, as E4's Reschedule; not in the design) | 37 / 91 |
 | 38 | F4 | Post, failed | `/library/:postId, failed` | B | F6, F9 | Reconnect and retry (showReconnectDialog) | 38 / 92 |
-| 39 | F5 | Edit everywhere | `/library/:postId/edit` | B | F11 | Editable vs not editable per platform | 39 / 93 |
+| 39 | F5 | Edit everywhere | `/library/:postId/edit` | B | F11 | Title and Description on every post (YouTube keeps a title); editable vs not editable per platform; where no platform takes the edit, Save keeps it in pushIt | 39 / 93 |
 | 40 | F6 | Delete everywhere | `/library/:postId/delete` | B | F8 | Per-platform method; confirm | 40 / 94 |
 | 41 | F7 | Delete result | `/library/:postId/delete/result` | B | F8 | Removed, waiting for user, failed + retry | 41 / 95 |
 | 42 | G1 | Assisted notification | Local notification (or dev-menu simulate) | B | F7 | Open app; remind in 30 min | 42 / 96 |

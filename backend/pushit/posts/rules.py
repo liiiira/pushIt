@@ -133,12 +133,10 @@ def caption_for(caption: str, copies: Iterable[Copy], platform: Platform) -> str
     return caption if copy is None or copy.text is None else copy.text
 
 
-def title_of(caption: str, copies: Iterable[Copy]) -> str:
-    """The name lists show, as Post.title in Dart: the YouTube title when set,
+def title_of(title: str, caption: str) -> str:
+    """The name lists show, as Post.title in Dart: the post's title when set,
     otherwise the first line of the caption. Creator data, not app text."""
-    youtube = copy_for(copies, Platform.YOUTUBE)
-    title = ((youtube and youtube.title) or "").strip()
-    return title or caption.split("\n", 1)[0].strip()
+    return title.strip() or caption.split("\n", 1)[0].strip()
 
 
 def _ms(duration: dt.timedelta) -> int:

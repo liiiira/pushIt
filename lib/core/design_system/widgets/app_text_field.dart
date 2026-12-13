@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/tokens/app_radii.dart';
@@ -27,6 +28,7 @@ class AppTextField extends StatefulWidget {
     this.keyboardType,
     this.textInputAction,
     this.autofillHints,
+    this.maxLength,
     super.key,
   });
 
@@ -50,6 +52,9 @@ class AppTextField extends StatefulWidget {
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
+
+  /// The most characters it takes; more are cut, without a counter.
+  final int? maxLength;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -101,6 +106,10 @@ class _AppTextFieldState extends State<AppTextField> {
                 : widget.keyboardType,
             textInputAction: widget.textInputAction,
             autofillHints: widget.autofillHints,
+            inputFormatters: [
+              if (widget.maxLength case final max?)
+                LengthLimitingTextInputFormatter(max),
+            ],
             minLines: widget.isMultiline ? widget.multilineMinLines : 1,
             maxLines: widget.isMultiline ? null : 1,
             style: styles.body.copyWith(color: colors.text),

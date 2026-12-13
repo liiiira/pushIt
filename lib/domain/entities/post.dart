@@ -20,6 +20,7 @@ final class Post extends Equatable {
     required this.isDraft,
     required this.createdAt,
     required this.updatedAt,
+    this.givenTitle = '',
     this._copies = const [],
     this._targets = const [],
     this.coverAt = Duration.zero,
@@ -29,7 +30,12 @@ final class Post extends Equatable {
   final String id;
   final VideoAsset video;
 
-  /// The shared caption; [copies] override it per platform.
+  /// The title the creator gave (D4, F5), `''` without one: YouTube's title,
+  /// and the post's name in pushIt. Lists show [title].
+  final String givenTitle;
+
+  /// The shared caption, the description; [copies] override it per
+  /// platform.
   final String caption;
   final List<PlatformCopy> _copies;
 
@@ -72,9 +78,12 @@ final class Post extends Equatable {
     return sum;
   }
 
-  /// The name lists show: the YouTube title when set, otherwise the first
-  /// line of the caption. Creator data, not app text.
+  /// The name lists show: [givenTitle] when set, otherwise the first line
+  /// of the caption. Creator data, not app text. Before 0.3.6 YouTube's
+  /// copy held the title; a post kept from then is still named by it.
   String get title {
+    final given = givenTitle.trim();
+    if (given.isNotEmpty) return given;
     final youtubeTitle = copyFor(PlatformId.youtube)?.title?.trim();
     if (youtubeTitle != null && youtubeTitle.isNotEmpty) return youtubeTitle;
     return caption.split('\n').first.trim();
@@ -95,6 +104,7 @@ final class Post extends Equatable {
   Post copyWith({
     String? id,
     VideoAsset? video,
+    String? givenTitle,
     String? caption,
     List<PlatformCopy>? copies,
     Duration? coverAt,
@@ -106,6 +116,7 @@ final class Post extends Equatable {
   }) => Post(
     id: id ?? this.id,
     video: video ?? this.video,
+    givenTitle: givenTitle ?? this.givenTitle,
     caption: caption ?? this.caption,
     copies: copies ?? _copies,
     coverAt: coverAt ?? this.coverAt,
@@ -120,6 +131,7 @@ final class Post extends Equatable {
   List<Object?> get props => [
     id,
     video,
+    givenTitle,
     caption,
     _copies,
     coverAt,

@@ -22,6 +22,7 @@ PostStats _stats(int views, DateTime refreshedAt) => PostStats(
 );
 
 Post _post({
+  String givenTitle = '',
   String caption = 'Studio tour, part 2\nThe desk, the lights.',
   List<PlatformCopy> copies = const [],
   List<PostTarget> targets = const [],
@@ -29,6 +30,7 @@ Post _post({
 }) => Post(
   id: 'p1',
   video: _video,
+  givenTitle: givenTitle,
   caption: caption,
   copies: copies,
   targets: targets,
@@ -191,7 +193,14 @@ void main() {
       expect(_post().totals, isNull);
     });
 
-    test('title prefers the YouTube title', () {
+    test('title is the one the creator gave, whatever the platforms', () {
+      expect(_post(givenTitle: ' Desk setup ').title, 'Desk setup');
+      expect(_post(givenTitle: 'Desk setup').givenTitle, 'Desk setup');
+      expect(_post().copyWith(givenTitle: 'Desk').givenTitle, 'Desk');
+      expect(_post(), isNot(_post(givenTitle: 'Desk')));
+    });
+
+    test("an older post's title in YouTube's copy still names it", () {
       final post = _post(
         copies: const [
           PlatformCopy(
@@ -206,6 +215,7 @@ void main() {
 
     test('title falls back to the first caption line', () {
       expect(_post().title, 'Studio tour, part 2');
+      expect(_post(givenTitle: '   ').title, 'Studio tour, part 2');
       expect(
         _post(
           copies: const [

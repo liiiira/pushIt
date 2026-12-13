@@ -27,8 +27,11 @@ class Post(BaseModel):
     video = models.ForeignKey(
         VideoAsset, on_delete=models.RESTRICT, related_name="posts"
     )
+    # The creator's name for the post, and YouTube's title; may be blank.
+    title = models.CharField(max_length=100, blank=True, default="")
     caption = models.TextField(blank=True)
-    # [{platform, title, text}], as in docs/API.md §4.6.
+    # [{platform, title, text}], as in docs/API.md §4.6; titles are now the
+    # post's own, so a copy's title stays null.
     copies = CopiesField(default=list, blank=True)
     cover_at_ms = models.PositiveIntegerField(default=0)
     # {privacy, allow_comments, ...}; null when TikTok is not a target.

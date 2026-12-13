@@ -28,7 +28,7 @@ from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
-from pushit.posts.rules import caption_for, copy_for, title_of
+from pushit.posts.rules import caption_for, title_of
 from pushit.publishing import locks
 from pushit.publishing.calls import (
     MAX_ATTEMPTS,
@@ -244,12 +244,8 @@ def _announce_if_done(post: Post, now: dt.datetime) -> None:
 
 def _request_for(post: Post, target: PostTarget) -> PublishRequest:
     platform = Platform(target.platform)
-    copy = copy_for(post.copies, platform)
-    title = (
-        title_of(post.caption, post.copies)
-        if platform == Platform.YOUTUBE
-        else (copy and copy.title) or None
-    )
+    # Titles are YouTube's; the other platforms take the caption only.
+    title = title_of(post.title, post.caption) if platform == Platform.YOUTUBE else None
     settings = post.tiktok
     tiktok = None
     if platform == Platform.TIKTOK and settings and settings.privacy:

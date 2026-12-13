@@ -140,7 +140,7 @@ class ComposerCubit extends Cubit<ComposerState>
   }
 
   /// The main caption. Platform texts still equal to the old caption (a
-  /// YouTube copy that only changed the title) follow it.
+  /// copy kept from a post saved before 0.3.6) follow it.
   void captionChanged(String caption) {
     final draft = state.draft;
     emit(
@@ -170,51 +170,35 @@ class ComposerCubit extends Cubit<ComposerState>
     );
   }
 
-  /// Sets [platform]'s own title (YouTube) or text (D5). A copy that is
-  /// back to the main caption, without a title, is dropped.
-  void copyChanged(PlatformId platform, {String? title, String? text}) {
+  /// Sets [platform]'s own text (D5). A copy back to the main caption is
+  /// dropped.
+  void copyChanged(PlatformId platform, {required String text}) {
     final draft = state.draft;
-    final existing = draft.copies
-        .where((c) => c.platform == platform)
-        .firstOrNull;
-    final nextTitle = title ?? existing?.title;
-    final copy = PlatformCopy(
-      platform: platform,
-      title: nextTitle == null || nextTitle.trim().isEmpty ? null : nextTitle,
-      text: text ?? existing?.text ?? draft.caption,
-    );
     final others = draft.copies.where((c) => c.platform != platform);
-    final isMain = copy.title == null && copy.text == draft.caption;
-    emit(
-      state.copyWith(
-        draft: draft.copyWith(copies: [...others, if (!isMain) copy]),
-      ),
-    );
-  }
-
-  /// The post's title (D4), YouTube's own.
-  void titleChanged(String title) =>
-      copyChanged(PlatformId.youtube, title: title);
-
-  /// [platform]'s text goes back to the main caption; a title stays.
-  void copyReset(PlatformId platform) {
-    final draft = state.draft;
-    final title = draft.copies
-        .where((c) => c.platform == platform)
-        .firstOrNull
-        ?.title;
     emit(
       state.copyWith(
         draft: draft.copyWith(
           copies: [
-            ...draft.copies.where((c) => c.platform != platform),
-            if (title != null)
-              PlatformCopy(
-                platform: platform,
-                title: title,
-                text: draft.caption,
-              ),
+            ...others,
+            if (text != draft.caption)
+              PlatformCopy(platform: platform, text: text),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// The post's title (D4), whatever its platforms; YouTube's title too.
+  void titleChanged(String title) =>
+      emit(state.copyWith(draft: state.draft.copyWith(title: title)));
+
+  /// [platform]'s text goes back to the main caption.
+  void copyReset(PlatformId platform) {
+    final draft = state.draft;
+    emit(
+      state.copyWith(
+        draft: draft.copyWith(
+          copies: draft.copies.where((c) => c.platform != platform).toList(),
         ),
       ),
     );

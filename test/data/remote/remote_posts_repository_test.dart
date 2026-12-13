@@ -41,11 +41,10 @@ User _user(String id) =>
 PostDraft _draft({String caption = 'The second half of the studio.'}) =>
     PostDraft(
       video: postFromJson(_object('posts_schedule')).video,
+      title: 'Tour',
       caption: caption,
       platforms: const {PlatformId.tiktok, PlatformId.youtube},
-      copies: const [
-        PlatformCopy(platform: PlatformId.youtube, title: 'Tour', text: 'Hi'),
-      ],
+      copies: const [PlatformCopy(platform: PlatformId.youtube, text: 'Hi')],
       coverAt: const Duration(seconds: 17),
       tiktok: const TikTokSettings(privacy: TikTokPrivacy.onlyMe),
       schedule: SameTime(DateTime.utc(2026, 11, 12, 18).toLocal()),
@@ -322,6 +321,24 @@ void main() {
     });
   });
 
+  group('the title', () {
+    test("is the post's own, and names it", () {
+      final post = postFromJson(_object('posts_schedule'));
+      expect(post.givenTitle, 'Studio tour, part 2');
+      expect(post.title, 'Studio tour, part 2');
+    });
+
+    test("a post kept before 0.3.6 has none: YouTube's copy names it", () {
+      final kept = {..._object('posts_schedule')}..remove('title');
+      final copies = [
+        {'platform': 'youtube', 'title': 'Old tour', 'text': 'Hi'},
+      ];
+      final post = postFromJson({...kept, 'copies': copies});
+      expect(post.givenTitle, '');
+      expect(post.title, 'Old tour');
+    });
+  });
+
   test('watchPost follows one post, and reports a missing one', () async {
     expect((await repository.watchPost(_tourId).first).id, _tourId);
     await expectLater(
@@ -345,10 +362,11 @@ void main() {
         'draft_id': _draftId,
         'draft': {
           'video_id': _draft().video!.id,
+          'title': 'Tour',
           'caption': 'The second half of the studio.',
           'platforms': ['youtube', 'tiktok'],
           'copies': [
-            {'platform': 'youtube', 'title': 'Tour', 'text': 'Hi'},
+            {'platform': 'youtube', 'title': null, 'text': 'Hi'},
           ],
           'cover_at_ms': 17000,
           'tiktok': {

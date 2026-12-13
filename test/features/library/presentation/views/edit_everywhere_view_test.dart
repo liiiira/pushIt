@@ -60,7 +60,7 @@ void main() {
 
     expect(find.text('Edit everywhere'), findsOneWidget);
     expect(find.text('Title'), findsOneWidget);
-    expect(find.text('Caption'), findsOneWidget);
+    expect(find.text('Description'), findsOneWidget);
     expect(find.text('Morning b-roll'), findsOneWidget);
     expect(find.text('Where this applies'), findsOneWidget);
     expect(find.text('Title and description'), findsOneWidget);
@@ -78,7 +78,7 @@ void main() {
     expect(caption, inInclusiveRange(95, 105));
   });
 
-  testAcrossLayouts('F5: no title for a post that is not on YouTube', (
+  testAcrossLayouts('F5: a post not on YouTube has a title too', (
     tester,
     layout,
   ) async {
@@ -94,8 +94,34 @@ void main() {
       ),
       layout: layout,
     );
-    expect(find.text('Title'), findsNothing);
-    expect(find.text('Caption'), findsOneWidget);
+    expect(find.text('Title'), findsOneWidget);
+    expect(find.text('Description'), findsOneWidget);
+  });
+
+  testWidgets('a new title where no platform takes it is saved in pushIt', (
+    tester,
+  ) async {
+    final assistedOnly = _broll.copyWith(
+      targets: [
+        _broll.targetFor(PlatformId.tiktok)!,
+        _broll.targetFor(PlatformId.instagram)!,
+      ],
+    );
+    await pump(
+      tester,
+      _ready.copyWith(post: () => assistedOnly, title: 'Morning light'),
+    );
+    expect(find.text('Save'), findsOneWidget);
+    expect(applyButton(tester).onPressed, isNotNull);
+    await tester.tap(find.text('Save'));
+    verify(() => cubit.applyTapped()).called(1);
+  });
+
+  testWidgets('the title holds at most what YouTube takes', (tester) async {
+    await pump(tester, _ready);
+
+    await tester.enterText(find.byType(EditableText).first, 'a' * 120);
+    verify(() => cubit.titleChanged('a' * maxTitleLength)).called(1);
   });
 
   testWidgets('typing tells the cubit; a change enables apply', (tester) async {

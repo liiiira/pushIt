@@ -10,7 +10,8 @@ import 'package:pushit/features/library/domain/edit_plan.dart';
 
 part 'edit_everywhere_state.dart';
 
-/// F5: edit the title and caption on every platform that allows it.
+/// F5: edit the title and the description (caption): in pushIt, and on
+/// every platform that allows it.
 class EditEverywhereCubit extends Cubit<EditEverywhereState>
     with CubitSubscriptions<EditEverywhereState> {
   new({required this._postId, required this._posts})
@@ -32,7 +33,7 @@ class EditEverywhereCubit extends Cubit<EditEverywhereState>
               state.copyWith(
                 status: ViewStatus.ready,
                 post: () => post,
-                title: post.title,
+                title: draftFromPost(post).title,
                 caption: post.caption,
               ),
             ),

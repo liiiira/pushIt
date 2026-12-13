@@ -13,6 +13,7 @@ import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
+import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/library/domain/edit_plan.dart';
 import 'package:pushit/features/library/presentation/cubit/edit_everywhere_cubit.dart';
 import 'package:pushit/features/library/presentation/widgets/post_load_view.dart';
@@ -84,23 +85,22 @@ class _Form extends StatelessWidget {
     final cubit = context.read<EditEverywhereCubit>();
     final state = context.watch<EditEverywhereCubit>().state;
     final plan = state.plan;
+    final reach = state.reach;
     return FooterPageBody(
       footer: PrimaryButton(
-        label: l10n.libraryEditApply(applicableCount(plan)),
-        onPressed: state.canApply && applicableCount(plan) > 0
-            ? cubit.applyTapped
-            : null,
+        // Where no platform takes it, the edit is still pushIt's own.
+        label: reach > 0 ? l10n.libraryEditApply(reach) : l10n.libraryEditSave,
+        onPressed: state.canApply ? cubit.applyTapped : null,
       ),
       children: [
-        if (state.hasTitle) ...[
-          AppTextField(
-            label: l10n.libraryEditTitleField,
-            initialValue: state.title,
-            onChanged: cubit.titleChanged,
-            textInputAction: TextInputAction.next,
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
+        AppTextField(
+          label: l10n.libraryEditTitleField,
+          initialValue: state.title,
+          onChanged: cubit.titleChanged,
+          textInputAction: TextInputAction.next,
+          maxLength: maxTitleLength,
+        ),
+        const SizedBox(height: AppSpacing.md),
         AppTextField(
           label: l10n.libraryEditCaptionField,
           initialValue: state.caption,

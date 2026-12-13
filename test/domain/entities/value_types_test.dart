@@ -61,6 +61,7 @@ void main() {
     test('defaults to an empty draft', () {
       const draft = PostDraft();
       expect(draft.video, isNull);
+      expect(draft.title, isEmpty);
       expect(draft.caption, isEmpty);
       expect(draft.platforms, isEmpty);
       expect(draft.copies, isEmpty);
@@ -78,10 +79,12 @@ void main() {
 
     test('copyWith replaces fields and can clear the schedule', () {
       final draft = const PostDraft().copyWith(
+        title: 'Desk',
         caption: 'Hi',
         schedule: () => SameTime(_at),
       );
-      expect(draft.caption, 'Hi');
+      expect((draft.title, draft.caption), ('Desk', 'Hi'));
+      expect(draft, isNot(draft.copyWith(title: 'Other')));
       expect(draft.schedule, SameTime(_at));
       expect(draft.copyWith(schedule: () => null).schedule, isNull);
     });

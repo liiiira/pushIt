@@ -1,6 +1,7 @@
 """Shapes of docs/API.md §4.6. The rules are in services and rules."""
 
 import datetime as dt
+from dataclasses import replace
 from typing import Any
 
 from rest_framework import serializers
@@ -12,7 +13,7 @@ from pushit.platforms.choices import TargetFailureReason, TikTokPrivacy
 from pushit.posts.choices import TargetStatus
 from pushit.posts.content import Copy, TikTokSettings
 from pushit.posts.models import Post, PostTarget
-from pushit.posts.rules import Schedule
+from pushit.posts.rules import Schedule, copy_for
 from pushit.posts.services import Draft
 
 
@@ -58,6 +59,10 @@ class ScheduleSerializer(serializers.Serializer):
 
 class DraftSerializer(serializers.Serializer):
     video_id = serializers.UUIDField(allow_null=True)
+    # Optional: the 0.3.5 app sends none and keeps it in YouTube's copy.
+    title = serializers.CharField(
+        allow_blank=True, max_length=100, required=False, trim_whitespace=False
+    )
     caption = serializers.CharField(allow_blank=True, trim_whitespace=False)
     platforms = serializers.ListField(child=EnumField(Platform))
     copies = CopySerializer(many=True)
@@ -67,13 +72,20 @@ class DraftSerializer(serializers.Serializer):
 
 
 def draft_from(data: dict[str, Any]) -> Draft:
-    """From the validated data of a DraftSerializer."""
+    """From the validated data of a DraftSerializer. Titles are the post's:
+    a title an older app left in YouTube's copy becomes the post's."""
     schedule = data["schedule"]
+    copies = [Copy(**copy) for copy in data["copies"]]
+    title = data.get("title")
+    if title is None:
+        youtube = copy_for(copies, Platform.YOUTUBE)
+        title = ((youtube and youtube.title) or "").strip()
     return Draft(
         video_id=data["video_id"],
+        title=title,
         caption=data["caption"],
         platforms=frozenset(data["platforms"]),
-        copies=[Copy(**copy) for copy in data["copies"]],
+        copies=[replace(copy, title=None) for copy in copies],
         cover_at_ms=data["cover_at_ms"],
         tiktok=TikTokSettings(**data["tiktok"]),
         schedule=None if schedule is None else schedule_from(schedule),
@@ -144,6 +156,7 @@ class PostSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "video",
+            "title",
             "caption",
             "copies",
             "cover_at_ms",

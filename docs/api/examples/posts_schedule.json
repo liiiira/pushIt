@@ -34,11 +34,12 @@
       }
     ]
   },
+  "title": "Studio tour, part 2",
   "caption": "The second half of the studio.",
   "copies": [
     {
       "platform": "youtube",
-      "title": "Studio tour, part 2",
+      "title": null,
       "text": "The second half of the studio."
     }
   ],
