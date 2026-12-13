@@ -53,27 +53,46 @@ class AssistedCubit extends Cubit<AssistedState>
     }
     emit(state.copyWith(status: ViewStatus.loading));
     addSubscriptions([
-      _posts
-          .watchPost(_postId)
-          .take(1)
-          .listen(
-            (post) {
-              emit(state.copyWith(status: ViewStatus.ready, post: () => post));
-              if (_mode == AssistedMode.post) unawaited(_findVideo(post));
-            },
-            onError: (Object error) {
-              // Stop at the first error too. Not `cancelOnError`: it waits
-              // for the cancel future before reporting the error.
-              cancelSubscriptions();
-              emit(
-                state.copyWith(
-                  status: ViewStatus.failure,
-                  failure: () => AppFailure.from(error),
-                ),
-              );
-            },
-          ),
+      _posts.watchPost(_postId).listen(_onPost, onError: _onError),
     ]);
+  }
+
+  /// Set while "I posted it" or "Remind me" runs here: the post then
+  /// changes because of this screen, which leaves by itself.
+  bool _isActing = false;
+
+  /// The post as it changes while the screen is open. On G2, a target that
+  /// stops waiting elsewhere (confirmed on another phone, published by a
+  /// retry) leaves nothing to do here.
+  void _onPost(Post post) {
+    final shown = state.post;
+    if (shown == null) {
+      emit(state.copyWith(status: ViewStatus.ready, post: () => post));
+      if (_mode == AssistedMode.post) unawaited(_findVideo(post));
+      return;
+    }
+    if (_isActing || state.outcome != AssistedOutcome.none) return;
+    if (_mode == AssistedMode.post && _waits(shown) && !_waits(post)) {
+      _fail(const NotFoundFailure());
+      return;
+    }
+    emit(state.copyWith(post: () => post));
+  }
+
+  bool _waits(Post post) =>
+      post.targetFor(_platform!)?.status == TargetStatus.awaitingUser;
+
+  /// Before the post shows, any failure; after, only its removal: a
+  /// refresh that fails keeps what is on screen.
+  void _onError(Object error) {
+    final failure = AppFailure.from(error);
+    if (state.post != null && failure is! NotFoundFailure) return;
+    _fail(failure);
+  }
+
+  void _fail(AppFailure failure) {
+    cancelSubscriptions();
+    emit(state.copyWith(status: ViewStatus.failure, failure: () => failure));
   }
 
   Future<void> _findVideo(Post post) async {
@@ -146,6 +165,7 @@ class AssistedCubit extends Cubit<AssistedState>
     Future<void> Function() action,
     AssistedOutcome outcome,
   ) async {
+    _isActing = true;
     try {
       await action();
       if (isClosed) return;
@@ -153,6 +173,8 @@ class AssistedCubit extends Cubit<AssistedState>
     } on Object catch (error) {
       if (isClosed) return;
       emit(state.copyWith(actionFailure: () => AppFailure.from(error)));
+    } finally {
+      _isActing = false;
     }
   }
 }
