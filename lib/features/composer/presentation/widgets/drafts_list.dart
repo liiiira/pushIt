@@ -34,32 +34,42 @@ class DraftsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = context.watch<DraftsCubit>().state;
-    return switch (state.status) {
-      ViewStatus.empty => EmptyStateView(
-        icon: LucideIcons.fileText,
-        title: l10n.composerDraftsEmptyTitle,
-        message: l10n.composerDraftsEmptyBody,
-      ),
-      ViewStatus.failure => ErrorStateView(
-        onRetry: context.read<DraftsCubit>().started,
-      ),
-      ViewStatus.ready => ListView(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        children: [
-          for (final draft in state.drafts) _DraftRow(draft: draft),
-          Padding(
-            padding: AppSpacing.pageBody,
-            child: Text(
-              l10n.composerDraftsFooter,
-              style: context.textStyles.small.copyWith(
-                color: context.colors.sub,
+    return BlocListener<DraftsCubit, DraftsState>(
+      listenWhen: (previous, current) =>
+          current.actionFailure != null &&
+          previous.actionFailure != current.actionFailure,
+      listener: (context, state) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.commonActionFailed)));
+        context.read<DraftsCubit>().actionFailureShown();
+      },
+      child: switch (state.status) {
+        ViewStatus.empty => EmptyStateView(
+          icon: LucideIcons.fileText,
+          title: l10n.composerDraftsEmptyTitle,
+          message: l10n.composerDraftsEmptyBody,
+        ),
+        ViewStatus.failure => ErrorStateView(
+          onRetry: context.read<DraftsCubit>().started,
+        ),
+        ViewStatus.ready => ListView(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          children: [
+            for (final draft in state.drafts) _DraftRow(draft: draft),
+            Padding(
+              padding: AppSpacing.pageBody,
+              child: Text(
+                l10n.composerDraftsFooter,
+                style: context.textStyles.small.copyWith(
+                  color: context.colors.sub,
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-      _ => const SkeletonList(rowCount: 2),
-    };
+          ],
+        ),
+        _ => const SkeletonList(rowCount: 2),
+      },
+    );
   }
 }
 

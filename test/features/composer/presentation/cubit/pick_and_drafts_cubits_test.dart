@@ -180,5 +180,21 @@ void main() {
       act: (cubit) => cubit.discardTapped('d1'),
       verify: (_) => verify(() => posts.discardDraft('d1')).called(1),
     );
+
+    blocTest<DraftsCubit, DraftsState>(
+      'a discard that fails says so, until shown',
+      setUp: () =>
+          when(() => posts.discardDraft('d1'))
+              .thenThrow(const NetworkFailure()),
+      build: () => DraftsCubit(posts: posts),
+      act: (cubit) async {
+        await cubit.discardTapped('d1');
+        cubit.actionFailureShown();
+      },
+      expect: () => [
+        const DraftsState(actionFailure: NetworkFailure()),
+        const DraftsState(),
+      ],
+    );
   });
 }

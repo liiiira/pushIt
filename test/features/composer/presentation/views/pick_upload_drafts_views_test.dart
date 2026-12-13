@@ -298,6 +298,22 @@ void main() {
       verify(() => drafts.discardTapped(_drafts.first.id)).called(1);
     });
 
+    testWidgets('a discard that failed says so, once', (tester) async {
+      final ready = DraftsState(status: ViewStatus.ready, drafts: _drafts);
+      whenListen(
+        drafts,
+        Stream.fromIterable([
+          ready.copyWith(actionFailure: () => const NetworkFailure()),
+        ]),
+        initialState: ready,
+      );
+      when(() => drafts.actionFailureShown()).thenReturn(null);
+      await pump(tester, const DraftsView());
+      await tester.pump();
+      expect(find.text('That did not work. Try again.'), findsOneWidget);
+      verify(() => drafts.actionFailureShown()).called(1);
+    });
+
     testWidgets('no drafts says so', (tester) async {
       when(() => drafts.state)
           .thenReturn(const DraftsState(status: ViewStatus.empty));
