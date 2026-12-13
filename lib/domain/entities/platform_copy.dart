@@ -1,7 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:pushit/domain/enums/platform_id.dart';
 
-/// A per-platform caption override (D5). [title] is used by YouTube only.
+/// A per-platform text override (D5).
+///
+/// [title] is only read from posts saved before 0.3.6, when YouTube's title
+/// lived here; the post's own title (`PostDraft.title`, `Post.givenTitle`)
+/// replaced it, and new copies carry none.
 final class PlatformCopy extends Equatable {
   const new({required this.platform, required this.text, this.title});
 

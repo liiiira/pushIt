@@ -26,12 +26,16 @@ Post _fixture(String id) => fixturePosts(testNow).firstWhere((p) => p.id == id);
 void main() {
   late _MockPostDetailCubit cubit; // fresh for each test
 
-  setUpAll(() => registerFallbackValue(PlatformId.youtube));
+  setUpAll(() {
+    registerFallbackValue(PlatformId.youtube);
+    registerFallbackValue(SameTime(testNow));
+  });
 
   setUp(() {
     cubit = _MockPostDetailCubit();
     when(() => cubit.retryTapped(any())).thenAnswer((_) async {});
     when(() => cubit.reconnectAndRetryTapped(any())).thenAnswer((_) async {});
+    when(() => cubit.rescheduleTapped(any())).thenAnswer((_) async {});
   });
 
   Future<void> pump(
@@ -80,6 +84,23 @@ void main() {
     expect(find.text('Edit everywhere'), findsOneWidget);
     expect(find.text('Delete everywhere'), findsOneWidget);
     expect(find.text('Failed on TikTok'), findsNothing);
+  });
+
+  testAcrossLayouts('F3: a scheduled post can change its time', (
+    tester,
+    layout,
+  ) async {
+    await pump(
+      tester,
+      layout,
+      PostDetailState(
+        status: ViewStatus.ready,
+        post: _fixture(FixtureIds.studioTour),
+      ),
+    );
+    expect(find.text('Change time'), findsOneWidget);
+    expect(find.text('Edit everywhere'), findsOneWidget);
+    expect(find.text('Delete everywhere'), findsOneWidget);
   });
 
   testAcrossLayouts('F3: without statistics on the plan', (
@@ -294,6 +315,90 @@ void main() {
           RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'),
         ),
       ).called(1);
+    });
+
+    testWidgets('Change time opens When and saves the chosen time', (
+      tester,
+    ) async {
+      final studioTour = _fixture(FixtureIds.studioTour);
+      await pump(
+        tester,
+        layout,
+        PostDetailState(status: ViewStatus.ready, post: studioTour),
+      );
+      await tester.tap(find.text('Change time'));
+      await tester.pumpAndSettle();
+      expect(find.text('When'), findsOneWidget);
+
+      await tester.tap(find.text('Set time'));
+      await tester.pumpAndSettle();
+      verify(() => cubit.rescheduleTapped(draftFromPost(studioTour).schedule!))
+          .called(1);
+    });
+
+    testWidgets('dismissing When changes nothing', (tester) async {
+      await pump(
+        tester,
+        layout,
+        PostDetailState(
+          status: ViewStatus.ready,
+          post: _fixture(FixtureIds.studioTour),
+        ),
+      );
+      await tester.tap(find.text('Change time'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+      expect(find.text('When'), findsNothing);
+      verifyNever(() => cubit.rescheduleTapped(any()));
+    });
+
+    testWidgets('More actions offers Change time too', (tester) async {
+      await pump(
+        tester,
+        layout,
+        PostDetailState(
+          status: ViewStatus.ready,
+          post: _fixture(FixtureIds.studioTour),
+        ),
+      );
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Change time').last);
+      await tester.pumpAndSettle();
+      expect(find.text('When'), findsOneWidget);
+    });
+
+    testWidgets('no Change time once publishing has started', (tester) async {
+      await pump(
+        tester,
+        layout,
+        PostDetailState(
+          status: ViewStatus.ready,
+          post: _fixture(FixtureIds.morningBroll),
+        ),
+      );
+      expect(find.text('Change time'), findsNothing);
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Change time'), findsNothing);
+    });
+
+    testWidgets('Change time waits while a new time is being saved', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        layout,
+        PostDetailState(
+          status: ViewStatus.ready,
+          post: _fixture(FixtureIds.studioTour),
+          isRescheduling: true,
+        ),
+      );
+      await tester.tap(find.text('Change time'));
+      await tester.pumpAndSettle();
+      expect(find.text('When'), findsNothing);
     });
 
     testWidgets('a failed action shows a message once', (tester) async {

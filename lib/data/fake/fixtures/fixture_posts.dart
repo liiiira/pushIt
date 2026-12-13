@@ -25,13 +25,13 @@ List<Post> fixturePosts(DateTime now) {
     Post(
       id: FixtureIds.studioTour,
       video: fixtureVideo('gallery-studio-tour'),
+      givenTitle: 'Studio tour, part 2',
       caption:
           'Second half of the studio tour: the desk, the lights and every '
           'cable behind them.',
       copies: const [
         PlatformCopy(
           platform: PlatformId.youtube,
-          title: 'Studio tour, part 2',
           text:
               'Second half of the studio tour: the desk, the lights and '
               'every cable behind them. Part 1 is on the channel.',
@@ -62,11 +62,11 @@ List<Post> fixturePosts(DateTime now) {
     Post(
       id: FixtureIds.micTest,
       video: fixtureVideo('gallery-mic-test'),
+      givenTitle: 'Mic test',
       caption: 'Testing the new lav mic before the next shoot.',
       copies: const [
         PlatformCopy(
           platform: PlatformId.youtube,
-          title: 'Mic test',
           text: 'Testing the new lav mic before the next shoot.',
         ),
       ],
@@ -101,11 +101,11 @@ List<Post> fixturePosts(DateTime now) {
     Post(
       id: FixtureIds.morningBroll,
       video: fixtureVideo('gallery-broll'),
+      givenTitle: 'Morning b-roll',
       caption: 'First light in the studio, no talking.',
       copies: const [
         PlatformCopy(
           platform: PlatformId.youtube,
-          title: 'Morning b-roll',
           text: 'First light in the studio, no talking.',
         ),
       ],
@@ -159,11 +159,11 @@ List<Post> fixturePosts(DateTime now) {
     Post(
       id: FixtureIds.lightingTest,
       video: fixtureLightingTestVideo,
+      givenTitle: 'Lighting test',
       caption: 'Two lights, one softbox, three looks.',
       copies: const [
         PlatformCopy(
           platform: PlatformId.youtube,
-          title: 'Lighting test',
           text: 'Two lights, one softbox, three looks.',
         ),
       ],
@@ -192,11 +192,11 @@ List<Post> fixturePosts(DateTime now) {
     Post(
       id: FixtureIds.deskCableFix,
       video: fixtureVideo('gallery-desk-cable'),
+      givenTitle: 'Desk cable fix',
       caption: 'Ten minutes, forty zip ties, one clean desk.',
       copies: const [
         PlatformCopy(
           platform: PlatformId.youtube,
-          title: 'Desk cable fix',
           text: 'Ten minutes, forty zip ties, one clean desk.',
         ),
       ],

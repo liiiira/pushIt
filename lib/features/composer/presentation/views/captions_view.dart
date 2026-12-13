@@ -21,8 +21,8 @@ import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
 import 'package:pushit/features/composer/presentation/widgets/caption_variants_sheet.dart';
 
-/// D5: Text per platform. YouTube's title is on D4, the one place to edit
-/// it.
+/// D5: Text per platform. The post's title, YouTube's too, is on D4, the
+/// one place to edit it.
 ///
 /// The selected platform tab is view state; the texts live in the
 /// composer. Text controllers are kept per platform so Reset can put the

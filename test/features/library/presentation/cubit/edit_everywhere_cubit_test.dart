@@ -20,13 +20,10 @@ final Post _post = Post(
     width: 1080,
     height: 1920,
   ),
+  givenTitle: 'Morning b-roll',
   caption: 'First light.',
   copies: const [
-    PlatformCopy(
-      platform: PlatformId.youtube,
-      title: 'Morning b-roll',
-      text: 'First light.',
-    ),
+    PlatformCopy(platform: PlatformId.youtube, text: 'First light.'),
   ],
   targets: const [
     PostTarget(platform: PlatformId.youtube, status: TargetStatus.published),
@@ -98,6 +95,83 @@ void main() {
       ),
     ],
   );
+
+  blocTest<EditEverywhereCubit, EditEverywhereState>(
+    'an untitled post starts with no title, not its first line',
+    setUp: () =>
+        when(() => posts.watchPost('p1'))
+            .thenAnswer((_) => Stream.value(_post.copyWith(givenTitle: ''))),
+    build: build,
+    act: (cubit) => cubit.started(),
+    verify: (cubit) {
+      expect(cubit.state.title, '');
+      expect(cubit.state.hasChanges, isFalse);
+    },
+  );
+
+  blocTest<EditEverywhereCubit, EditEverywhereState>(
+    "an older post starts from the title in YouTube's copy",
+    setUp: () => when(() => posts.watchPost('p1')).thenAnswer(
+      (_) => Stream.value(
+        _post.copyWith(
+          givenTitle: '',
+          copies: const [
+            PlatformCopy(
+              platform: PlatformId.youtube,
+              title: 'Old',
+              text: 'First light.',
+            ),
+          ],
+        ),
+      ),
+    ),
+    build: build,
+    act: (cubit) => cubit.started(),
+    verify: (cubit) {
+      expect(cubit.state.title, 'Old');
+      expect(cubit.state.hasChanges, isFalse);
+    },
+  );
+
+  test("YouTube needs a title; other platforms don't", () {
+    expect(ready.copyWith(title: '  ').canApply, isFalse);
+    final tiktokOnly = ready.copyWith(
+      post: () => _post.copyWith(
+        targets: const [
+          PostTarget(
+            platform: PlatformId.tiktok,
+            status: TargetStatus.published,
+          ),
+        ],
+      ),
+    );
+    expect(tiktokOnly.copyWith(title: '').canApply, isTrue);
+  });
+
+  test('a new title counts on a post no platform can edit', () {
+    final assistedOnly = _post.copyWith(
+      targets: const [
+        PostTarget(platform: PlatformId.tiktok, status: TargetStatus.published),
+      ],
+    );
+    final state = ready.copyWith(post: () => assistedOnly);
+    expect(state.canApply, isFalse);
+    expect(state.copyWith(title: 'Morning light').canApply, isTrue);
+  });
+
+  test('where no platform takes it, the description stays as posted', () {
+    final assistedOnly = _post.copyWith(
+      targets: const [
+        PostTarget(platform: PlatformId.tiktok, status: TargetStatus.published),
+      ],
+    );
+    final state = ready.copyWith(post: () => assistedOnly);
+    expect(state.copyWith(caption: 'New').canApply, isFalse);
+    expect(
+      state.copyWith(title: 'Morning light', caption: 'New').canApply,
+      isFalse,
+    );
+  });
 
   test('appliedCount counts the platforms the edit reached', () {
     expect(ready.appliedCount, 0);

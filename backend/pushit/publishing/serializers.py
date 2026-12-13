@@ -18,10 +18,14 @@ class SnoozeSerializer(serializers.Serializer):
 
 
 class EditSerializer(serializers.Serializer):
-    """Title (YouTube) and caption; at least one."""
+    """The post's title (YouTube's too) and caption; at least one."""
 
     title = serializers.CharField(
-        required=False, allow_null=True, allow_blank=True, trim_whitespace=False
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        max_length=100,
+        trim_whitespace=False,
     )
     caption = serializers.CharField(
         required=False, allow_null=True, allow_blank=True, trim_whitespace=False

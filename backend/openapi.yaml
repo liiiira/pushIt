@@ -1083,6 +1083,9 @@ components:
           type: string
           format: uuid
           nullable: true
+        title:
+          type: string
+          maxLength: 100
         caption:
           type: string
         platforms:
@@ -1122,11 +1125,12 @@ components:
         * `failed` - Failed
     EditRequest:
       type: object
-      description: Title (YouTube) and caption; at least one.
+      description: The post's title (YouTube's too) and caption; at least one.
       properties:
         title:
           type: string
           nullable: true
+          maxLength: 100
         caption:
           type: string
           nullable: true
@@ -1390,6 +1394,9 @@ components:
           readOnly: true
         video:
           $ref: '#/components/schemas/VideoAsset'
+        title:
+          type: string
+          maxLength: 100
         caption:
           type: string
         copies:

@@ -14,6 +14,7 @@ from pushit.posts.rules import (
     check_platforms,
     check_schedule,
     derive_post_status,
+    title_of,
 )
 from tests.contract import case_file, issue_json
 from tests.dart_enums import dart_enum_names
@@ -94,3 +95,17 @@ def test_post_status(case: dict) -> None:
     targets = [TargetStatus(name) for name in case["targets"]]
 
     assert derive_post_status(targets, is_draft=case["is_draft"]) == case["status"]
+
+
+@pytest.mark.parametrize(
+    ("title", "caption", "name"),
+    [
+        (" Tour ", "First line\nSecond", "Tour"),
+        ("", " First line \nSecond", "First line"),
+        ("   ", "Only line", "Only line"),
+    ],
+)
+def test_a_post_is_named_by_its_title_or_its_first_line(
+    title: str, caption: str, name: str
+) -> None:
+    assert title_of(title, caption) == name

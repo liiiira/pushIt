@@ -129,4 +129,20 @@ void main() {
 
     expect(controller.text, 'Studio tour, part 2');
   });
+
+  testWidgets('maxLength cuts what goes past it, with no counter', (
+    tester,
+  ) async {
+    String? typed;
+    await tester.pumpApp(
+      _frame(
+        AppTextField(label: 'Title', maxLength: 5, onChanged: (v) => typed = v),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), 'Studio tour');
+
+    expect(typed, 'Studi');
+    expect(find.textContaining('/5'), findsNothing);
+  });
 }

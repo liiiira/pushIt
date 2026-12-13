@@ -37,6 +37,7 @@ class Draft:
     """What the composer sends."""
 
     video_id: uuid.UUID | None
+    title: str
     caption: str
     platforms: frozenset[Platform]
     copies: list[Copy]
@@ -141,6 +142,7 @@ def _delete_if_unused(video: VideoAsset) -> bool:
 def _write(post: Post, draft: Draft, video: VideoAsset) -> None:
     """Saves the draft's content into post, with new targets."""
     post.video = video
+    post.title = draft.title
     post.caption = draft.caption
     post.copies = draft.copies
     post.cover_at_ms = draft.cover_at_ms

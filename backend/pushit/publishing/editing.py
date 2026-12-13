@@ -17,9 +17,7 @@ from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import EditableField
 from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
-from pushit.posts.content import Copy
 from pushit.posts.models import Post, PostTarget
-from pushit.posts.rules import copy_for
 from pushit.posts.selectors import found
 from pushit.publishing.calls import credentials_of
 from pushit.publishing.choices import EditOutcome
@@ -94,20 +92,15 @@ def _ask(target: PostTarget, *, title: str | None, caption: str | None) -> EditO
 def _write(
     post: Post, *, title: str | None, caption: str | None, targets: list[PostTarget]
 ) -> None:
-    """As the app's fake does: the shared caption, and the YouTube copy's title
-    and text. Titles are YouTube's: a post not on YouTube keeps none. Other
-    copies keep their own text."""
-    copies = list(post.copies)
-    youtube = copy_for(copies, Platform.YOUTUBE)
-    on_youtube = any(t.platform == Platform.YOUTUBE for t in targets)
-    if youtube is not None or (title is not None and on_youtube):
-        edited = youtube or Copy(Platform.YOUTUBE, None, caption or post.caption)
-        if title is not None:
-            edited = replace(edited, title=title)
-        if caption is not None:
-            edited = replace(edited, text=caption)
-        copies = [c for c in copies if c.platform != Platform.YOUTUBE] + [edited]
+    """As the app's fake does: the post's title, whatever its platforms, the
+    shared caption, and YouTube's own text. Other copies keep their own
+    text."""
+    if title is not None:
+        post.title = title
     if caption is not None:
         post.caption = caption
-    post.copies = copies
-    post.save(update_fields=["caption", "copies"])
+        post.copies = [
+            replace(c, text=caption) if c.platform == Platform.YOUTUBE else c
+            for c in post.copies
+        ]
+    post.save(update_fields=["title", "caption", "copies"])

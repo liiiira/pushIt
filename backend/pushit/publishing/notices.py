@@ -17,7 +17,7 @@ def tell(
         post.user,
         kind,
         post_id=post.pk,
-        post_title=title_of(post.caption, post.copies),
+        post_title=title_of(post.title, post.caption),
         platform=platform,
         platform_count=platform_count,
     )

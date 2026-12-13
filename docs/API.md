@@ -261,25 +261,27 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 ### 4.6 Posts (B, `PostsRepository`)
 
-**Post.** The API never sends the post's status or title. The app derives them (`derivePostStatus` with `cases/post_status.json`, and `Post.title`).
+**Post.** The API never sends the post's status. The app derives it (`derivePostStatus` with `cases/post_status.json`). `title` is what the creator typed, at most 100 characters, `""` without one: it names the post and is YouTube's title, and no other platform gets it. The name lists show is the title, else the caption's first line (`Post.title` in the app, `title_of` on the server).
 
 ```
-{id, video: VideoAsset, caption, copies: [{platform, title?, text}], cover_at_ms,
+{id, video: VideoAsset, title, caption, copies: [{platform, title?, text}], cover_at_ms,
  tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial} | null,
  targets: [{platform, account_id?, scheduled_at?, status, url?, failure_reason?,
             stats: {views, likes, comments, refreshed_at} | null}],
  is_draft, created_at, updated_at}
 ```
 
-Every key is always present. `?` means the value can be `null`. `tiktok` is `null` when TikTok is not a target. Targets are in `PlatformId` order.
+Every key is always present. `?` means the value can be `null`. `tiktok` is `null` when TikTok is not a target. Targets are in `PlatformId` order. A copy's `title` is always `null`: titles are the post's (until 0.3.6, YouTube's copy held it; migration `posts.0003` moved them).
 
 **Draft,** as sent by the app:
 
 ```
-{video_id?, caption, platforms: [..], copies: [{platform, title?, text}], cover_at_ms,
+{video_id?, title, caption, platforms: [..], copies: [{platform, title?, text}], cover_at_ms,
  tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial},
  schedule: Schedule | null}
 ```
+
+`title` may be left out, as the 0.3.5 app does: the title in YouTube's copy then becomes the post's. Copies are stored without titles.
 
 **Schedule:** `{"same_time": time}` or `{"per_platform": {platform: time}}`.
 
@@ -293,7 +295,7 @@ Every key is always present. `?` means the value can be `null`. `tiktok` is `nul
 | `POST posts` | `{draft, draft_id?}`, header `Idempotency-Key` | `201` post | See "Scheduling" | `posts_schedule` |
 | `PUT posts/{id}/schedule` | Schedule | `200` post | `validation`: publishing has started, or the schedule check fails | `posts_reschedule` |
 | `POST posts/{id}/cancel` | — | `204` | `validation`: publishing has started | — |
-| `POST posts/{id}/edit` | `{title?, caption?}` | `200` `[{platform, outcome}]` | `validation`: neither is given | `posts_edit` |
+| `POST posts/{id}/edit` | `{title?, caption?}` | `200` `[{platform, outcome}]` (a new title is the post's whatever its platforms; only those that edit titles are asked) | `validation`: neither is given | `posts_edit` |
 | `POST posts/{id}/deletion` | — | `202` `[{platform, method, outcome}]` | `validation`: a draft | `posts_deletion` |
 | `GET posts/{id}/deletion` | — | `200` `[{platform, method, outcome}]` | `not_found`: no deletion was started | `posts_deletion` |
 | `POST posts/{id}/targets/{platform}/retry` | — | `200` post | `validation`: the target has not failed, or its account has expired | `posts_retry` |
