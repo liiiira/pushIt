@@ -9,11 +9,15 @@ import 'package:pushit/data/remote/google_id_token_source.dart';
 final class _Platform extends GoogleSignInPlatform {
   String? idToken = 'google-id-token';
   Exception? error;
+  Exception? initError;
   final List<InitParameters> inits = [];
   int authentications = 0;
 
   @override
-  Future<void> init(InitParameters params) async => inits.add(params);
+  Future<void> init(InitParameters params) async {
+    inits.add(params);
+    if (initError case final initError?) throw initError;
+  }
 
   @override
   bool supportsAuthenticate() => true;
@@ -78,6 +82,18 @@ void main() {
 
     expect(platform.inits, hasLength(1));
     expect(platform.authentications, 2);
+  });
+
+  test('a failed set-up is tried again on the next sign-in', () async {
+    // Google Play services updating, say: it works a moment later.
+    platform.initError = PlatformException(code: 'unavailable');
+    final source = GoogleSignInIdTokens(serverClientId: _webClientId);
+
+    await expectLater(source.idToken(), throwsA(isA<UnknownFailure>()));
+    platform.initError = null;
+
+    expect(await source.idToken(), 'google-id-token');
+    expect(platform.inits, hasLength(2));
   });
 
   test('closing the account chooser is a cancel, not an error', () async {
