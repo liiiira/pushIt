@@ -10,6 +10,7 @@ import 'package:pushit/core/design_system/widgets/initials_avatar.dart';
 import 'package:pushit/core/design_system/widgets/page_indicator.dart';
 import 'package:pushit/core/design_system/widgets/stat_tile.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
+import 'package:pushit/core/images/kept_frame_image.dart';
 import 'package:pushit/domain/domain.dart';
 
 import '../../../helpers/helpers.dart';
@@ -129,10 +130,10 @@ void main() {
       expect(_decoration(tester).color, AppColors.light.block);
     });
 
-    test('frameImage loads the frame from its link', () {
+    test('frameImage loads the frame from its link, kept for offline', () {
       const frame = VideoFrame(at: Duration.zero, url: 'https://f/0.jpg');
 
-      expect(frameImage(frame), const NetworkImage('https://f/0.jpg'));
+      expect(frameImage(frame), const KeptFrameImage('https://f/0.jpg'));
       expect(frameImage(null), isNull);
     });
 

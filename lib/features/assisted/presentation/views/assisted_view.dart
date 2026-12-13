@@ -33,11 +33,20 @@ void _leave(BuildContext context) =>
 
 /// G2 (assisted posting) and G3 (assisted delete).
 class AssistedView extends StatelessWidget {
-  const new({required this.platform, required this.mode, super.key});
+  const new({
+    required this.platform,
+    required this.mode,
+    this.postIdAfterPosting,
+    super.key,
+  });
 
   /// `null` when the route named an unknown platform.
   final PlatformId? platform;
   final AssistedMode mode;
+
+  /// The post to show once it is posted, instead of going back: set when
+  /// G2 was opened from the G1 reminder, on top of any screen.
+  final String? postIdAfterPosting;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +69,12 @@ class AssistedView extends StatelessWidget {
             if (message == null) return;
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(message)));
-            _leave(context);
+            final shown = postIdAfterPosting;
+            if (state.outcome == AssistedOutcome.done && shown != null) {
+              context.go(RoutePaths.libraryPostFor(shown));
+            } else {
+              _leave(context);
+            }
           },
         ),
         BlocListener<AssistedCubit, AssistedState>(
@@ -108,15 +122,16 @@ class _Content extends StatelessWidget {
   final AssistedMode mode;
 
   /// G2: copies the caption, then the cubit opens the platform's app with
-  /// the video. G3: opens the video's page, or the platform's home.
+  /// the video. G3: opens the video's page; without one, the cubit opens
+  /// the platform's app.
   Future<void> _open(BuildContext context) async {
     final cubit = context.read<AssistedCubit>();
+    final page = post.targetFor(platform)?.url;
     if (mode == AssistedMode.post) {
       await Clipboard.setData(ClipboardData(text: post.captionFor(platform)));
-    } else {
-      final uri = post.targetFor(platform)?.url ?? platformHomeUri(platform);
+    } else if (page != null) {
       try {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        await launchUrl(page, mode: LaunchMode.externalApplication);
       } on Object {
         // The steps stay on screen; the creator can open the app by hand.
       }

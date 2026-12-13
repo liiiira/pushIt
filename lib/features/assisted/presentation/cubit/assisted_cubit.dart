@@ -89,13 +89,20 @@ class AssistedCubit extends Cubit<AssistedState>
   Future<void> openTapped() async {
     final post = state.post;
     final platform = _platform;
-    if (_mode == AssistedMode.post && post != null && platform != null) {
+    if (post != null && platform != null) {
       try {
-        await _videos.open(
-          platform,
-          videoId: post.video.id,
-          caption: post.captionFor(platform),
-        );
+        switch (_mode) {
+          case AssistedMode.post:
+            await _videos.open(
+              platform,
+              videoId: post.video.id,
+              caption: post.captionFor(platform),
+            );
+          // G3 with the video's link: the view opens that page.
+          case AssistedMode.delete when post.targetFor(platform)?.url == null:
+            await _videos.open(platform);
+          case AssistedMode.delete:
+        }
       } on Object {
         // The steps stay on screen; the creator can open the app by hand.
       }

@@ -83,6 +83,35 @@ void main() {
     ], reason: 'posted: the notification goes');
   });
 
+  testWidgets('G1 → G2 → I posted it shows the post, not the page below', (
+    tester,
+  ) async {
+    final deps = testDependencies();
+    final notifications = FakeReminderNotifications();
+    final router = await _pumpApp(tester, deps, notifications);
+    router.go(RoutePaths.plans);
+    await tester.pumpAndSettle();
+
+    await (deps.posts as FakePostsRepository).triggerAssistedReminder(
+      FixtureIds.behindTheDesk,
+      PlatformId.instagram,
+    );
+    await tester.pumpAndSettle();
+    notifications.onResponse!((
+      postId: FixtureIds.behindTheDesk,
+      platform: PlatformId.instagram,
+      action: ReminderAction.tap,
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I posted it'));
+    await tester.pumpAndSettle();
+
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      RoutePaths.libraryPostFor(FixtureIds.behindTheDesk),
+    );
+  });
+
   testWidgets('G1 "Remind me in 30 min" stays where the creator is', (
     tester,
   ) async {

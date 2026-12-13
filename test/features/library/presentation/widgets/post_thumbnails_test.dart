@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
+import 'package:pushit/core/images/kept_frame_image.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/home/presentation/widgets/next_post_card.dart';
 import 'package:pushit/features/library/presentation/widgets/library_post_tile.dart';
@@ -41,7 +42,7 @@ final _post = Post(
 
 String _shownFrame(WidgetTester tester) =>
     (tester.widget<Image>(find.byKey(VideoThumbnail.imageKey)).image
-            as NetworkImage)
+            as KeptFrameImage)
         .url;
 
 void main() {

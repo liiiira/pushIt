@@ -8,6 +8,7 @@ import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
+import 'package:pushit/core/images/kept_frame_image.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_media.dart';
 import 'package:pushit/domain/domain.dart';
@@ -69,7 +70,7 @@ List<String> _shownFrames(WidgetTester tester) => [
   for (final image in tester.widgetList<Image>(
     find.byKey(VideoThumbnail.imageKey),
   ))
-    (image.image as NetworkImage).url,
+    (image.image as KeptFrameImage).url,
 ];
 
 void main() {

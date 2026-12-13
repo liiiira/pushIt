@@ -184,7 +184,7 @@ void main() {
     verify(
       () => router.push<Object?>(
         RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'),
-        extra: const AssistedEntry(isCaptionCopied: true),
+        extra: const AssistedEntry(isCaptionCopied: true, isFromReminder: true),
       ),
     ).called(1);
     expect(launched, isEmpty, reason: 'a tap only opens the steps');
@@ -204,7 +204,11 @@ void main() {
     verify(
       () => router.push<Object?>(
         RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'),
-        extra: const AssistedEntry(isCaptionCopied: true, isAppOpened: true),
+        extra: const AssistedEntry(
+          isCaptionCopied: true,
+          isAppOpened: true,
+          isFromReminder: true,
+        ),
       ),
     ).called(1);
     expect(copied, ['Behind the desk\nWhere every edit happens.']);
@@ -286,7 +290,7 @@ void main() {
     verify(
       () => router.push<Object?>(
         RoutePaths.assistedFor(FixtureIds.behindTheDesk, 'instagram'),
-        extra: const AssistedEntry(isCaptionCopied: true),
+        extra: const AssistedEntry(isCaptionCopied: true, isFromReminder: true),
       ),
     ).called(1);
   });

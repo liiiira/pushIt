@@ -124,12 +124,33 @@ void main() {
   );
 
   blocTest<AssistedCubit, AssistedState>(
-    'in G3 openTapped only ticks: the view opens the video page',
+    "in G3 without the video's link, openTapped opens the platform's app",
     build: () => build(mode: AssistedMode.delete),
     seed: () => ready,
     act: (cubit) => cubit.openTapped(),
     expect: () => [
       ready.copyWith(ticked: {0}),
+    ],
+    verify: (_) => verify(() => videos.open(PlatformId.instagram)).called(1),
+  );
+
+  final withLink = _post.copyWith(
+    targets: [
+      PostTarget(
+        platform: PlatformId.instagram,
+        status: TargetStatus.published,
+        url: Uri.parse('https://www.instagram.com/reel/1'),
+      ),
+    ],
+  );
+
+  blocTest<AssistedCubit, AssistedState>(
+    'in G3 with the link, openTapped only ticks: the view opens the page',
+    build: () => build(mode: AssistedMode.delete),
+    seed: () => ready.copyWith(post: () => withLink),
+    act: (cubit) => cubit.openTapped(),
+    expect: () => [
+      ready.copyWith(post: () => withLink, ticked: {0}),
     ],
     verify: (_) => verifyNever(
       () => videos.open(

@@ -55,6 +55,16 @@ final class KeptVideos implements AssistedVideoRepository {
         // Android could not hand it over: the platform opens without it.
       }
     }
+    // The platform's own app first: its website would open in that app's
+    // web view, inside pushIt's task.
+    try {
+      final opened = await _channel.invokeMethod<bool>('openApp', {
+        'packages': platformAppPackages(platform),
+      });
+      if (opened ?? false) return OpenedWith.platformHome;
+    } on Object {
+      // Android could not open it: the website instead.
+    }
     try {
       await _launch(platformHomeUri(platform));
     } on Object {
