@@ -72,15 +72,150 @@ void main() {
     expect: () => [const AssistedState(status: ViewStatus.loading), ready],
   );
 
-  blocTest<AssistedCubit, AssistedState>(
-    'started loads the post once and ignores later updates',
-    setUp: () => when(() => posts.watchPost('p1')).thenAnswer(
-      (_) => Stream.fromIterable([_post, _post.copyWith(caption: 'Later.')]),
-    ),
-    build: build,
-    act: (cubit) => cubit.started(),
-    expect: () => [const AssistedState(status: ViewStatus.loading), ready],
-  );
+  group('while open, G2 follows the post', () {
+    late StreamController<Post> post; // fresh for each test
+    final waiting = _post.copyWith(
+      targets: const [
+        PostTarget(
+          platform: PlatformId.instagram,
+          status: TargetStatus.awaitingUser,
+        ),
+      ],
+    );
+    final posted = _post.copyWith(
+      targets: const [
+        PostTarget(
+          platform: PlatformId.instagram,
+          status: TargetStatus.published,
+        ),
+      ],
+    );
+
+    setUp(() {
+      post = StreamController();
+      when(() => posts.watchPost('p1')).thenAnswer((_) => post.stream);
+    });
+    tearDown(() => unawaited(post.close()));
+
+    blocTest<AssistedCubit, AssistedState>(
+      'a change to the post shows, and the video is looked for once',
+      build: build,
+      act: (cubit) async {
+        cubit.started();
+        post.add(waiting);
+        await Future<void>.delayed(Duration.zero);
+        post.add(waiting.copyWith(caption: 'Later.'));
+      },
+      expect: () => [
+        const AssistedState(status: ViewStatus.loading),
+        AssistedState(status: ViewStatus.ready, post: waiting),
+        AssistedState(
+          status: ViewStatus.ready,
+          post: waiting.copyWith(caption: 'Later.'),
+        ),
+      ],
+      verify: (_) => verify(() => videos.has('v')).called(1),
+    );
+
+    blocTest<AssistedCubit, AssistedState>(
+      'posted from another phone: nothing to do here any more',
+      build: build,
+      act: (cubit) async {
+        cubit.started();
+        post.add(waiting);
+        await Future<void>.delayed(Duration.zero);
+        post.add(posted);
+      },
+      skip: 2,
+      expect: () => [
+        AssistedState(
+          status: ViewStatus.failure,
+          post: waiting,
+          failure: const NotFoundFailure(),
+        ),
+      ],
+    );
+
+    blocTest<AssistedCubit, AssistedState>(
+      'its own "I posted it" is not overtaken by the post it changes',
+      setUp: () =>
+          when(() => posts.confirmAssisted('p1', any()))
+              .thenAnswer((_) async => post.add(posted)),
+      build: build,
+      act: (cubit) async {
+        cubit.started();
+        post.add(waiting);
+        await Future<void>.delayed(Duration.zero);
+        await cubit.confirmTapped();
+        await Future<void>.delayed(Duration.zero);
+      },
+      skip: 2,
+      expect: () => [
+        AssistedState(
+          status: ViewStatus.ready,
+          post: waiting,
+          outcome: AssistedOutcome.done,
+        ),
+      ],
+    );
+
+    blocTest<AssistedCubit, AssistedState>(
+      'its own "I deleted it" is not overtaken by the post going',
+      setUp: () =>
+          when(() => posts.confirmAssisted('p1', any()))
+              .thenAnswer((_) async => post.addError(const NotFoundFailure())),
+      build: () => build(mode: AssistedMode.delete),
+      act: (cubit) async {
+        cubit.started();
+        post.add(waiting);
+        await Future<void>.delayed(Duration.zero);
+        await cubit.confirmTapped();
+        await Future<void>.delayed(Duration.zero);
+        post.addError(const NotFoundFailure()); // after it, before it leaves
+        await Future<void>.delayed(Duration.zero);
+      },
+      skip: 2,
+      expect: () => [
+        AssistedState(
+          status: ViewStatus.ready,
+          post: waiting,
+          outcome: AssistedOutcome.done,
+        ),
+      ],
+    );
+
+    blocTest<AssistedCubit, AssistedState>(
+      'a refresh that fails keeps the post on screen',
+      build: build,
+      act: (cubit) async {
+        cubit.started();
+        post.add(waiting);
+        await Future<void>.delayed(Duration.zero);
+        post.addError(const NetworkFailure());
+      },
+      skip: 1,
+      expect: () => [AssistedState(status: ViewStatus.ready, post: waiting)],
+    );
+
+    blocTest<AssistedCubit, AssistedState>(
+      'a post deleted meanwhile: nothing to do here any more',
+      build: () => build(mode: AssistedMode.delete),
+      act: (cubit) async {
+        cubit.started();
+        post.add(waiting);
+        await Future<void>.delayed(Duration.zero);
+        post.addError(const NotFoundFailure());
+      },
+      skip: 2,
+      expect: () => [
+        AssistedState(
+          status: ViewStatus.failure,
+          post: waiting,
+          failure: const NotFoundFailure(),
+        ),
+      ],
+    );
+  });
 
   blocTest<AssistedCubit, AssistedState>(
     'an unknown platform cannot be helped with',

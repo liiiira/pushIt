@@ -4,7 +4,7 @@ import datetime as dt
 
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from rest_framework_simplejwt.exceptions import TokenError
@@ -42,14 +42,20 @@ def register(
         fields["time_zone"] = ["unknown"]
     if User.objects.filter(email__iexact=email).exists():
         fields["email"] = ["taken"]
+    message = "The account could not be created."
     if fields:
-        message = "The account could not be created."
         raise ValidationFailed(message, fields=fields)
-    with transaction.atomic():
-        user = User.objects.create_user(
-            email=email, name=name.strip(), password=password, time_zone=time_zone
-        )
-        user_joined.send(sender=User, user=user, referral_code=referral_code)
+    try:
+        with transaction.atomic():
+            user = User.objects.create_user(
+                email=email, name=name.strip(), password=password, time_zone=time_zone
+            )
+            user_joined.send(sender=User, user=user, referral_code=referral_code)
+    except IntegrityError:
+        # Another sign-up with this email got in after the check above.
+        if not User.objects.filter(email__iexact=email).exists():
+            raise
+        raise ValidationFailed(message, fields={"email": ["taken"]}) from None
     emails.send_verification(user)
     return user
 
@@ -132,17 +138,25 @@ def continue_with_google(
     user = User.objects.filter(email__iexact=identity.email).first()
     if user is None:
         _require_time_zone(time_zone)
-        with transaction.atomic():
-            user = User.objects.create_user(
-                email=identity.email,
-                name=identity.name,
-                password=None,
-                time_zone=time_zone,
-                is_email_verified=True,
-            )
-            user_joined.send(sender=User, user=user, referral_code=referral_code)
-            email_verified.send(sender=User, user=user)
-        return user
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    email=identity.email,
+                    name=identity.name,
+                    password=None,
+                    time_zone=time_zone,
+                    is_email_verified=True,
+                )
+                user_joined.send(sender=User, user=user, referral_code=referral_code)
+                email_verified.send(sender=User, user=user)
+        except IntegrityError:
+            # A double tap: the other request made the account after the
+            # lookup above. Sign in to it like any existing one.
+            user = User.objects.filter(email__iexact=identity.email).first()
+            if user is None:
+                raise
+        else:
+            return user
     if not user.is_active:
         message = "This account is deactivated."
         raise ValidationFailed(message, fields={"id_token": ["deactivated"]})

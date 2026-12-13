@@ -22,6 +22,8 @@ Future<GoRouter> _pumpApp(
   Dependencies deps,
   ReminderNotifications notifications,
 ) async {
+  // Signed in, as the router says: G1 only reminds the signed-in creator.
+  await deps.auth.signInWithGoogle();
   final router = buildAppRouter(
     access: ValueNotifier(const AppAccess(isOnboarded: true, isSignedIn: true)),
   );

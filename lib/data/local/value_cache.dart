@@ -57,7 +57,13 @@ final class SqliteValueCaches {
 
   ValueCache named(String name) => _SqliteValue(this, name);
 
-  Future<Database> _open() => _database ??= _openFresh();
+  /// A failed open is not kept: the next use tries again (a full disk
+  /// may have room by then).
+  Future<Database> _open() =>
+      _database ??= _openFresh().catchError((Object error, StackTrace stack) {
+        _database = null;
+        Error.throwWithStackTrace(error, stack);
+      });
 
   Future<Database> _openFresh() async {
     // Read only now: without the sqflite plugin (tests) it throws, and the
