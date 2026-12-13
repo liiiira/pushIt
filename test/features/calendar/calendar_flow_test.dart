@@ -46,9 +46,16 @@ void main() {
 
   testWidgets('E1 → E3: an empty day', (tester) async {
     await _openCalendar(tester);
-    await tester.tap(find.text('10'));
+    await tester.tap(find.text('13'));
     await tester.pumpAndSettle();
-    expect(find.text('Nothing on Tuesday 10'), findsOneWidget);
+    expect(find.text('Nothing on Friday 13'), findsOneWidget);
+  });
+
+  testWidgets('E1: the strip starts today, not on Monday', (tester) async {
+    await _openCalendar(tester);
+    // Thursday 12 to Wednesday 18; Monday 9 is behind.
+    expect(find.text('18'), findsOneWidget);
+    expect(find.text('9'), findsNothing);
   });
 
   testWidgets('firstUse: today is empty', (tester) async {

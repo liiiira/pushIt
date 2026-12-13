@@ -8,12 +8,11 @@ final DateTime _now = DateTime(2026, 11, 12, 15, 48);
 final List<Post> _posts = fixturePosts(_now);
 
 void main() {
-  test('weekOf: Monday to Sunday around the day', () {
-    final week = weekOf(DateTime(2026, 11, 12, 15));
-    expect(week.first, DateTime(2026, 11, 9));
-    expect(week.last, DateTime(2026, 11, 15));
-    expect(weekOf(DateTime(2026, 11, 9)).first, DateTime(2026, 11, 9));
-    expect(weekOf(DateTime(2026, 11, 15)).first, DateTime(2026, 11, 9));
+  test('weekFrom: the day and the six after it, across a month end', () {
+    final week = weekFrom(DateTime(2026, 11, 29, 15));
+    expect(week, hasLength(7));
+    expect(week.first, DateTime(2026, 11, 29));
+    expect(week.last, DateTime(2026, 12, 5));
   });
 
   test('entriesOn: the day posts in time order, without drafts', () {
