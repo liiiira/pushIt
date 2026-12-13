@@ -57,11 +57,15 @@ final class EditEverywhereState extends Equatable {
   int get reach => applicableCount(plan);
 
   /// Where no platform takes the edit, only the title, pushIt's own, can
-  /// change: a new description would no longer match what is posted.
+  /// change: a new description would no longer match what is posted. A
+  /// description can't be removed, but a post scheduled without one can
+  /// still change its title.
   bool get canApply {
     final post = this.post;
-    if (post == null || !hasChanges || isSubmitting) return false;
-    if (caption.trim().isEmpty || needsTitle) return false;
+    if (post == null || !hasChanges || isSubmitting || needsTitle) {
+      return false;
+    }
+    if (caption.trim().isEmpty && caption != post.caption) return false;
     return reach > 0 || caption == post.caption;
   }
 
