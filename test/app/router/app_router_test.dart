@@ -193,7 +193,11 @@ void main() {
     tester,
   ) async {
     final router = await _pumpRouter(tester, access: ValueNotifier(_signedIn));
-    router.go(RoutePaths.assistedFor('p1', 'tiktok', fromReminder: true));
+    // As PushCoordinator opens it: by location only, pushed.
+    openFromOutside(
+      router,
+      RoutePaths.assistedFor('p1', 'tiktok', fromReminder: true),
+    );
     await tester.pumpAndSettle();
 
     final page = tester.widget<AssistedPage>(find.byType(AssistedPage));
