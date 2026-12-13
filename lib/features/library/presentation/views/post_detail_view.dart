@@ -18,6 +18,7 @@ import 'package:pushit/core/design_system/widgets/text_action_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/accounts/accounts.dart';
+import 'package:pushit/features/composer/composer.dart';
 import 'package:pushit/features/library/domain/post_detail_facts.dart';
 import 'package:pushit/features/library/presentation/cubit/post_detail_cubit.dart';
 import 'package:pushit/features/library/presentation/widgets/post_detail_header.dart';
@@ -78,6 +79,14 @@ class _MoreButton extends StatelessWidget {
           builder: (sheetContext) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (canReschedule(post))
+                AppListRow(
+                  title: l10n.libraryDetailChangeTime,
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    unawaited(_changeTime(context, post));
+                  },
+                ),
               AppListRow(
                 title: l10n.libraryDetailEdit,
                 onTap: () {
@@ -122,6 +131,7 @@ class _Body extends StatelessWidget {
               post: post,
               showsStatistics: state.showsStatistics,
               busyPlatform: state.busyPlatform,
+              isRescheduling: state.isRescheduling,
             ),
     );
   }
@@ -132,11 +142,13 @@ class _Content extends StatelessWidget {
     required this.post,
     required this.showsStatistics,
     required this.busyPlatform,
+    required this.isRescheduling,
   });
 
   final Post post;
   final bool showsStatistics;
   final PlatformId? busyPlatform;
+  final bool isRescheduling;
 
   @override
   Widget build(BuildContext context) {
@@ -150,6 +162,15 @@ class _Content extends StatelessWidget {
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (canReschedule(post)) ...[
+            SecondaryButton(
+              label: l10n.libraryDetailChangeTime,
+              onPressed: isRescheduling
+                  ? null
+                  : () => unawaited(_changeTime(context, post)),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           SecondaryButton(
             label: l10n.libraryDetailEdit,
             onPressed: () =>
@@ -208,6 +229,20 @@ class _Content extends StatelessWidget {
       ],
     );
   }
+}
+
+/// F3's Change time: When (D9/D10) from the post's own times, then saves
+/// the new time at once, as E4's Reschedule does. Dismissing changes
+/// nothing.
+Future<void> _changeTime(BuildContext context, Post post) async {
+  final cubit = context.read<PostDetailCubit>();
+  final choice = await showScheduleSheet(
+    context,
+    platforms: {for (final target in post.targets) target.platform},
+    initial: draftFromPost(post).schedule,
+  );
+  if (choice == null) return;
+  await cubit.rescheduleTapped(choice);
 }
 
 /// F4: asks with the reconnect prompt (C5), then reconnects and retries.

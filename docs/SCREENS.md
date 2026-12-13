@@ -42,7 +42,7 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 34 | E4 | Reschedule or cancel | Bottom sheet on E1/E2 | B | F5 | Only before publishing starts | 34 / 88 |
 | 35 | F1 | Library | `/library (tab)` | B | F8 | Filter: All, Scheduled, Published, Failed | 35 / 89 |
 | 36 | F2 | Library, empty | `/library, empty` | B | F8 | Empty state; New post | 36 / 90 |
-| 37 | F3 | Post detail | `/library/:postId` | B | F6, F8, F12 | Totals; per-platform status, stats, link | 37 / 91 |
+| 37 | F3 | Post detail | `/library/:postId` | B | F6, F8, F12 | Totals; per-platform status, stats, link; Change time while every platform is still scheduled (When, saved at once, as E4's Reschedule; not in the design) | 37 / 91 |
 | 38 | F4 | Post, failed | `/library/:postId, failed` | B | F6, F9 | Reconnect and retry (showReconnectDialog) | 38 / 92 |
 | 39 | F5 | Edit everywhere | `/library/:postId/edit` | B | F11 | Editable vs not editable per platform | 39 / 93 |
 | 40 | F6 | Delete everywhere | `/library/:postId/delete` | B | F8 | Per-platform method; confirm | 40 / 94 |

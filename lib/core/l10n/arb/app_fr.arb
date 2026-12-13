@@ -398,6 +398,7 @@
   "libraryDeletingSummary": "{removed} {attention}",
   "libraryDeletingTitle": "Suppression",
   "libraryDetailComments": "Commentaires",
+  "libraryDetailChangeTime": "Changer l’heure",
   "libraryDetailDelete": "Supprimer partout",
   "libraryDetailEdit": "Modifier partout",
   "libraryDetailFailedOther": "{platform} n’a pas accepté la vidéo. Réessayez : elle ne sera pas publiée deux fois.",
