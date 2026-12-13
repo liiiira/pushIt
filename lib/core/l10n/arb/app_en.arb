@@ -2329,6 +2329,10 @@
   "@libraryDetailComments": {
     "description": "F3: label under the total comments."
   },
+  "libraryDetailChangeTime": "Change time",
+  "@libraryDetailChangeTime": {
+    "description": "F3: change when a scheduled post goes out (also in More actions)."
+  },
   "libraryDetailDelete": "Delete everywhere",
   "@libraryDetailDelete": {
     "description": "F3: opens the delete-everywhere confirmation (F6)."

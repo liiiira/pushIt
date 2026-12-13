@@ -9,7 +9,7 @@ import 'package:pushit/domain/domain.dart';
 
 part 'post_detail_state.dart';
 
-/// F3–F4: one post, its platforms, statistics and retry.
+/// F3–F4: one post, its platforms, statistics, retry and a new time.
 class PostDetailCubit extends Cubit<PostDetailState>
     with CubitSubscriptions<PostDetailState> {
   new({
@@ -68,6 +68,25 @@ class PostDetailCubit extends Cubit<PostDetailState>
         if (accountId != null) await _accounts.reconnect(accountId);
         await _posts.retry(_postId, platform);
       });
+
+  /// F3's Change time: moves the post to [choice], until publishing
+  /// starts (`canReschedule`). The post shows the new time at once.
+  Future<void> rescheduleTapped(ScheduleChoice choice) async {
+    emit(state.copyWith(isRescheduling: true, actionFailure: () => null));
+    try {
+      final moved = await _posts.reschedule(_postId, choice);
+      if (isClosed) return;
+      emit(state.copyWith(isRescheduling: false, post: () => moved));
+    } on Object catch (error) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          isRescheduling: false,
+          actionFailure: () => AppFailure.from(error),
+        ),
+      );
+    }
+  }
 
   /// The view showed [PostDetailState.actionFailure].
   void actionFailureShown() => emit(state.copyWith(actionFailure: () => null));

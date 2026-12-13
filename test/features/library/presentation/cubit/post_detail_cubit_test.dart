@@ -43,6 +43,24 @@ final Post _post = Post(
   updatedAt: DateTime(2026, 11, 12),
 );
 
+final DateTime _at = DateTime(2026, 11, 17, 19);
+final DateTime _later = DateTime(2026, 11, 17, 20, 7);
+
+final Post _scheduled = _post.copyWith(
+  targets: [
+    PostTarget(
+      platform: PlatformId.youtube,
+      accountId: 'acc-yt',
+      scheduledAt: _at,
+      status: TargetStatus.scheduled,
+    ),
+  ],
+);
+
+final Post _moved = _scheduled.copyWith(
+  targets: [_scheduled.targets.single.copyWith(scheduledAt: () => _later)],
+);
+
 void main() {
   late _MockPosts posts; // fresh for each test
   late _MockAccounts accounts; // fresh for each test
@@ -235,6 +253,48 @@ void main() {
     done.completeError(const NetworkFailure());
     await expectLater(retrying, completes);
   });
+
+  blocTest<PostDetailCubit, PostDetailState>(
+    'rescheduleTapped moves the post to the new time',
+    setUp: () =>
+        when(() => posts.reschedule('p1', SameTime(_later)))
+            .thenAnswer((_) async => _moved),
+    build: build,
+    seed: () => PostDetailState(status: ViewStatus.ready, post: _scheduled),
+    act: (cubit) => cubit.rescheduleTapped(SameTime(_later)),
+    expect: () => [
+      PostDetailState(
+        status: ViewStatus.ready,
+        post: _scheduled,
+        isRescheduling: true,
+      ),
+      PostDetailState(status: ViewStatus.ready, post: _moved),
+    ],
+    verify: (_) =>
+        verify(() => posts.reschedule('p1', SameTime(_later))).called(1),
+  );
+
+  blocTest<PostDetailCubit, PostDetailState>(
+    'a refused reschedule is reported, the post keeps its time',
+    setUp: () =>
+        when(() => posts.reschedule('p1', SameTime(_later)))
+            .thenThrow(const ValidationFailure()),
+    build: build,
+    seed: () => PostDetailState(status: ViewStatus.ready, post: _scheduled),
+    act: (cubit) => cubit.rescheduleTapped(SameTime(_later)),
+    expect: () => [
+      PostDetailState(
+        status: ViewStatus.ready,
+        post: _scheduled,
+        isRescheduling: true,
+      ),
+      PostDetailState(
+        status: ViewStatus.ready,
+        post: _scheduled,
+        actionFailure: const ValidationFailure(),
+      ),
+    ],
+  );
 }
 
 const _tiktokAccount = ConnectedAccount(

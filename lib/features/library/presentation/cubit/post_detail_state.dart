@@ -7,6 +7,7 @@ final class PostDetailState extends Equatable {
     this.showsStatistics = false,
     this.accounts = const [],
     this.busyPlatform,
+    this.isRescheduling = false,
     this.failure,
     this.actionFailure,
   });
@@ -23,10 +24,13 @@ final class PostDetailState extends Equatable {
   /// The platform a retry or reconnect is running for.
   final PlatformId? busyPlatform;
 
+  /// A new time is being saved (F3's Change time).
+  final bool isRescheduling;
+
   /// Why the post could not load.
   final AppFailure? failure;
 
-  /// Why the last retry or reconnect failed; shown once.
+  /// Why the last retry, reconnect or change of time failed; shown once.
   final AppFailure? actionFailure;
 
   /// The account [platform] posts with: the target's, else any on it.
@@ -42,6 +46,7 @@ final class PostDetailState extends Equatable {
     bool? showsStatistics,
     List<ConnectedAccount>? accounts,
     PlatformId? Function()? busyPlatform,
+    bool? isRescheduling,
     AppFailure? Function()? failure,
     AppFailure? Function()? actionFailure,
   }) => PostDetailState(
@@ -50,6 +55,7 @@ final class PostDetailState extends Equatable {
     showsStatistics: showsStatistics ?? this.showsStatistics,
     accounts: accounts != null ? List.unmodifiable(accounts) : this.accounts,
     busyPlatform: busyPlatform != null ? busyPlatform() : this.busyPlatform,
+    isRescheduling: isRescheduling ?? this.isRescheduling,
     failure: failure != null ? failure() : this.failure,
     actionFailure: actionFailure != null ? actionFailure() : this.actionFailure,
   );
@@ -61,6 +67,7 @@ final class PostDetailState extends Equatable {
     showsStatistics,
     accounts,
     busyPlatform,
+    isRescheduling,
     failure,
     actionFailure,
   ];
