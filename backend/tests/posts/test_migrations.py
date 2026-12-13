@@ -3,7 +3,8 @@
 from importlib import import_module
 
 import pytest
-from django.apps import apps
+from django.db import connection
+from django.db.migrations.loader import MigrationLoader
 
 from pushit.core.choices import Platform
 from pushit.posts.content import Copy
@@ -23,7 +24,9 @@ def test_titles_move_from_the_copies_to_the_post() -> None:
     )
     plain = PostFactory()
 
-    post_title.move_titles(apps, None)
+    # The models as the migration sees them: copies are plain JSON there.
+    state = MigrationLoader(connection).project_state(("posts", "0003_post_title"))
+    post_title.move_titles(state.apps, None)
 
     titled.refresh_from_db()
     plain.refresh_from_db()
