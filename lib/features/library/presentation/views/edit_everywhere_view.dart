@@ -85,7 +85,7 @@ class _Form extends StatelessWidget {
     final cubit = context.read<EditEverywhereCubit>();
     final state = context.watch<EditEverywhereCubit>().state;
     final plan = state.plan;
-    final reach = applicableCount(plan);
+    final reach = state.reach;
     return FooterPageBody(
       footer: PrimaryButton(
         // Where no platform takes it, the edit is still pushIt's own.

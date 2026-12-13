@@ -53,8 +53,17 @@ final class EditEverywhereState extends Equatable {
         title.trim().isEmpty;
   }
 
-  bool get canApply =>
-      hasChanges && caption.trim().isNotEmpty && !needsTitle && !isSubmitting;
+  /// How many platforms the edit reaches.
+  int get reach => applicableCount(plan);
+
+  /// Where no platform takes the edit, only the title, pushIt's own, can
+  /// change: a new description would no longer match what is posted.
+  bool get canApply {
+    final post = this.post;
+    if (post == null || !hasChanges || isSubmitting) return false;
+    if (caption.trim().isEmpty || needsTitle) return false;
+    return reach > 0 || caption == post.caption;
+  }
 
   /// How many platforms took the edit, once [results] are in.
   int get appliedCount =>

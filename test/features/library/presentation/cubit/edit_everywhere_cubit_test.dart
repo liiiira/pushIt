@@ -159,6 +159,20 @@ void main() {
     expect(state.copyWith(title: 'Morning light').canApply, isTrue);
   });
 
+  test('where no platform takes it, the description stays as posted', () {
+    final assistedOnly = _post.copyWith(
+      targets: const [
+        PostTarget(platform: PlatformId.tiktok, status: TargetStatus.published),
+      ],
+    );
+    final state = ready.copyWith(post: () => assistedOnly);
+    expect(state.copyWith(caption: 'New').canApply, isFalse);
+    expect(
+      state.copyWith(title: 'Morning light', caption: 'New').canApply,
+      isFalse,
+    );
+  });
+
   test('appliedCount counts the platforms the edit reached', () {
     expect(ready.appliedCount, 0);
     expect(ready.copyWith(results: () => _results).appliedCount, 1);
