@@ -35,6 +35,18 @@ void main() {
     expect(await accounts.read('u2'), isNull);
   });
 
+  test('a failed open is tried again at the next use', () async {
+    // Something in the way of the file, as on a full or unready disk.
+    final blocker = Directory('${folder.path}/values.db')..createSync();
+    final accounts = open().named('accounts');
+    await expectLater(accounts.read('u1'), throwsA(anything));
+
+    blocker.deleteSync();
+    await accounts.write('u1', _accounts);
+
+    expect(await accounts.read('u1'), _accounts);
+  });
+
   test('what was written survives closing and opening again', () async {
     final first = open();
     await first.named('accounts').write('u1', _accounts);

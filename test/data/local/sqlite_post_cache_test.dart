@@ -30,6 +30,18 @@ void main() {
     expect(await cache.read('u2'), isNull);
   });
 
+  test('a failed open is tried again at the next use', () async {
+    // Something in the way of the file, as on a full or unready disk.
+    final blocker = Directory('${folder.path}/pushit.db')..createSync();
+    final cache = open();
+    await expectLater(cache.read('u1'), throwsA(anything));
+
+    blocker.deleteSync();
+    await cache.write('u1', _posts);
+
+    expect(await cache.read('u1'), _posts);
+  });
+
   test('what was written survives closing and opening again', () async {
     final first = open();
     await first.write('u1', _posts);

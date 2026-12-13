@@ -52,6 +52,31 @@ void main() {
     expect(await open().has('v2'), isTrue);
   });
 
+  test('a file name without a dot does not stop the clean-up', () async {
+    await open().keep('v1', picked.path);
+    final odd = File('${folder.path}/kept/notes')
+      ..writeAsStringSync('?')
+      ..setLastModifiedSync(now);
+
+    await open(at: now.add(const Duration(hours: 25))).keepOnly({});
+
+    expect(odd.existsSync(), isFalse);
+    expect(await open().has('v1'), isFalse);
+  });
+
+  test('a copy cut short goes after a day, even for a kept video', () async {
+    await open().keep('v1', picked.path);
+    // The app died mid-copy, on a later pick of the same video.
+    final part = File('${(await open().pathOf('v1'))!}.part')
+      ..writeAsBytesSync([1])
+      ..setLastModifiedSync(now);
+
+    await open(at: now.add(const Duration(hours: 25))).keepOnly({'v1'});
+
+    expect(part.existsSync(), isFalse);
+    expect(await open().has('v1'), isTrue);
+  });
+
   test('clear forgets every copy', () async {
     final kept = open();
     await kept.keep('v1', picked.path);

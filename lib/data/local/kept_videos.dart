@@ -122,8 +122,10 @@ final class KeptVideos implements AssistedVideoRepository {
     try {
       for (final file in (await _folder()).listSync().whereType<File>()) {
         final base = file.uri.pathSegments.last;
-        final id = base.substring(0, base.indexOf('.'));
-        if (keep.contains(id)) continue;
+        final dot = base.indexOf('.');
+        final id = dot < 0 ? base : base.substring(0, dot);
+        // A `.part` is a copy cut short: never handed out, so never kept.
+        if (keep.contains(id) && !base.endsWith('.part')) continue;
         if (file.lastModifiedSync().isAfter(cutoff)) continue;
         file.deleteSync();
       }
