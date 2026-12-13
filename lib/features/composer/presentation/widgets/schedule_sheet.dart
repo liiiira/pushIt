@@ -9,6 +9,7 @@ import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_bottom_sheet.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_segmented_control.dart';
+import 'package:pushit/core/design_system/widgets/app_time_wheel.dart';
 import 'package:pushit/core/design_system/widgets/platform_logo.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
@@ -74,7 +75,15 @@ class ScheduleSheet extends StatelessWidget {
               at: state.times[platform] ?? state.oneTime,
               isEditing: platform == state.editing,
             ),
-        _TimeStepper(at: state.current),
+        if (isPerPlatform) const SizedBox(height: AppSpacing.xs),
+        AppTimeWheel(
+          hour: state.current.hour,
+          minute: state.current.minute,
+          onHourChanged: cubit.hourSelected,
+          onMinuteChanged: cubit.minuteSelected,
+          hourLabel: l10n.composerWhenHour,
+          minuteLabel: l10n.composerWhenMinute,
+        ),
         if (!isPerPlatform) ...[
           const SizedBox(height: AppSpacing.xs),
           Text(
@@ -99,7 +108,10 @@ class ScheduleSheet extends StatelessWidget {
               ? l10n.composerWhenSetTimes
               : l10n.composerWhenSet,
           onPressed: state.problem == null
-              ? () => Navigator.pop(context, state.choice)
+              ? () {
+                  final choice = cubit.confirmed(context.read<Clock>().now());
+                  if (choice != null) Navigator.pop(context, choice);
+                }
               : null,
         ),
       ],
@@ -200,46 +212,4 @@ class _PlatformTime extends StatelessWidget {
     hasChevron: true,
     onTap: () => context.read<ScheduleSheetCubit>().platformTapped(platform),
   );
-}
-
-class _TimeStepper extends StatelessWidget {
-  const new({required this.at});
-
-  final DateTime at;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final cubit = context.read<ScheduleSheetCubit>();
-    final styles = context.textStyles;
-    final colors = context.colors;
-    Widget neighbour(int steps, String label) => Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: () => cubit.timeShifted(steps),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.minTapTarget),
-          child: Center(
-            child: Text(
-              context.shortTime(shiftQuarters(at, steps)),
-              style: styles.title.copyWith(color: colors.sub),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    return Column(
-      children: [
-        neighbour(-1, l10n.composerWhenEarlier),
-        Text(
-          context.shortTime(at),
-          style: styles.time.copyWith(color: colors.text),
-        ),
-        neighbour(1, l10n.composerWhenLater),
-      ],
-    );
-  }
 }

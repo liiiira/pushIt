@@ -31,8 +31,8 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 23 | D6 | Cover frame | `/compose/post/cover` | B | F4 | Frame strip; selection | 23 / 77 |
 | 24 | D7 | TikTok settings | `/compose/post/tiktok` | B | F4 | Privacy required (no default); switches off by default | 24 / 78 |
 | 25 | D8 | Platform check | `/compose/post/check` | B | F4 | Issues per platform; continue with N | 25 / 79 |
-| 26 | D9 | Schedule, one time | Bottom sheet on D4 | B | F5 | Week strip; time wheel | 26 / 80 |
-| 27 | D10 | Schedule, per platform | Bottom sheet on D4 | B | F5 | Time per platform | 27 / 81 |
+| 26 | D9 | Schedule, one time | Bottom sheet on D4 | B | F5 | Week strip; hour and minute wheels (00–23, 00–59), scrolled a minute at a time, each going round on its own; Set checks the time again | 26 / 80 |
+| 27 | D10 | Schedule, per platform | Bottom sheet on D4 | B | F5 | Time per platform; the wheels show the platform being edited | 27 / 81 |
 | 28 | D11 | Caption variants | Bottom sheet on D5 | B | F16 (Could, Pro) | Use per platform | 28 / 82 |
 | 29 | D12 | Drafts | `/compose/drafts` | B | F19 | Resume, discard; empty | 29 / 83 |
 | 30 | D13 | Scheduled | `/compose/scheduled` | B | F5, F7 | Confirmation; View in calendar | 30 / 84 |

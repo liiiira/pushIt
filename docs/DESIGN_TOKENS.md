@@ -98,6 +98,7 @@ Font: **Hanken Grotesk**, bundled under `assets/fonts` (OFL). The colour comes f
 | `iconCircle` | 64 (round `surface` badge holding a 24 icon, A7) |
 | `illustrationIcon` | 64 (line icon of an onboarding illustration card, Lucide's hairline weight `LucideIcons100`) |
 | `illustrationAspectRatio` | 364 / 330 (onboarding illustration card, `sheet` radius) |
+| `timeWheelWidth` | 88 (one wheel of the D9/D10 time picker; rows are `minTapTarget` high, 5 in view) |
 
 ## Platform logo states
 

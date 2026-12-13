@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/design_system/widgets/app_time_wheel.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_media.dart';
@@ -17,6 +18,30 @@ import 'package:pushit/features/composer/presentation/widgets/schedule_sheet.dar
 import '../../../../helpers/helpers.dart';
 
 class _MockComposer extends MockCubit<ComposerState> implements ComposerCubit;
+
+/// A clock the test moves on, as time passes while a sheet is open.
+final class _MovingClock implements Clock {
+  new(this.instant);
+
+  DateTime instant;
+
+  @override
+  DateTime now() => instant;
+}
+
+/// The time the wheels show.
+(int, int) _wheelTime(WidgetTester tester) {
+  final wheel = tester.widget<AppTimeWheel>(find.byType(AppTimeWheel));
+  return (wheel.hour, wheel.minute);
+}
+
+Future<void> _scrollMinutes(WidgetTester tester, int rows) async {
+  await tester.drag(
+    find.byKey(AppTimeWheel.minuteKey),
+    Offset(0, -AppTimeWheel.itemExtent * rows),
+  );
+  await tester.pumpAndSettle();
+}
 
 final VideoAsset _video = fixtureVideo('gallery-studio-tour');
 final DateTime _at = DateTime(2026, 11, 17, 19);
@@ -154,16 +179,28 @@ void main() {
         ),
       ),
       layout: layout,
+      repositories: [
+        RepositoryProvider<Clock>.value(value: FixedClock(testNow)),
+      ],
     );
 
-    testAcrossLayouts('D9: one time', (tester, layout) async {
+    testAcrossLayouts('D9: one time, on hour and minute wheels', (
+      tester,
+      layout,
+    ) async {
       await pumpSheet(tester, initial: SameTime(_at), layout: layout);
       expect(find.text('One time'), findsOneWidget);
-      expect(find.text('18:45'), findsOneWidget);
-      expect(find.text('19:00'), findsOneWidget);
-      expect(find.text('19:15'), findsOneWidget);
+      expect(_wheelTime(tester), (19, 0));
       expect(find.text('Tue 17 Nov · your local time'), findsOneWidget);
       expect(find.text('Set time'), findsOneWidget);
+    });
+
+    testWidgets('D9: the minute wheel moves one minute per row', (
+      tester,
+    ) async {
+      await pumpSheet(tester, initial: SameTime(_at));
+      await _scrollMinutes(tester, 7);
+      expect(_wheelTime(tester), (19, 7));
     });
 
     testAcrossLayouts('D10: per platform', (tester, layout) async {
@@ -180,8 +217,135 @@ void main() {
       expect(find.text('Set times'), findsOneWidget);
     });
 
+    testWidgets('D10: the wheels show the platform being edited', (
+      tester,
+    ) async {
+      await pumpSheet(
+        tester,
+        initial: PerPlatform({
+          PlatformId.youtube: _at,
+          PlatformId.tiktok: _at.add(const Duration(minutes: 90)),
+        }),
+      );
+      expect(_wheelTime(tester), (19, 0));
+
+      await tester.tap(find.text('TikTok'));
+      await tester.pumpAndSettle();
+      expect(_wheelTime(tester), (20, 30));
+
+      await _scrollMinutes(tester, 1);
+      expect(find.text('20:31'), findsOneWidget);
+      expect(find.text('19:00'), findsOneWidget);
+    });
+
     testWidgets('a past time cannot be set', (tester) async {
       await pumpSheet(tester, initial: SameTime(testNow));
+      expect(find.text('Pick a time later than now.'), findsOneWidget);
+    });
+  });
+
+  group('the When sheet, opened', () {
+    Future<_MovingClock> open(
+      WidgetTester tester, {
+      required Set<PlatformId> platforms,
+      ScheduleChoice? initial,
+      void Function(ScheduleChoice?)? onClosed,
+      TestLayout? layout,
+    }) async {
+      final clock = _MovingClock(testNow);
+      await tester.pumpApp(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () async {
+                  final choice = await showScheduleSheet(
+                    context,
+                    platforms: platforms,
+                    initial: initial,
+                  );
+                  onClosed?.call(choice);
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+        layout: layout,
+        repositories: [RepositoryProvider<Clock>.value(value: clock)],
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      return clock;
+    }
+
+    testAcrossLayouts('D10 fits with every platform', (tester, layout) async {
+      await open(
+        tester,
+        platforms: PlatformId.values.toSet(),
+        initial: PerPlatform({
+          for (final platform in PlatformId.values) platform: _at,
+        }),
+        layout: layout,
+      );
+      expect(find.byType(AppTimeWheel), findsOneWidget);
+      expect(find.text('Set times'), findsOneWidget);
+    });
+
+    testWidgets('dragging the wheel down turns it, not the sheet away', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        platforms: const {PlatformId.youtube},
+        initial: SameTime(_at),
+      );
+      await tester.drag(
+        find.byKey(AppTimeWheel.hourKey),
+        const Offset(0, AppTimeWheel.itemExtent * 2),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ScheduleSheet), findsOneWidget);
+      expect(_wheelTime(tester), (17, 0));
+    });
+
+    testWidgets('Set gives the time to the minute', (tester) async {
+      ScheduleChoice? chosen;
+      await open(
+        tester,
+        platforms: const {PlatformId.youtube},
+        initial: SameTime(_at),
+        onClosed: (choice) => chosen = choice,
+      );
+      await _scrollMinutes(tester, 7);
+      await tester.tap(find.text('Set time'));
+      await tester.pumpAndSettle();
+      expect(chosen, SameTime(DateTime(2026, 11, 17, 19, 7)));
+    });
+
+    testWidgets('Set checks the time again: it may have passed meanwhile', (
+      tester,
+    ) async {
+      ScheduleChoice? chosen;
+      var closed = false;
+      final soon = testNow.add(const Duration(minutes: 2));
+      final clock = await open(
+        tester,
+        platforms: const {PlatformId.youtube},
+        initial: SameTime(soon),
+        onClosed: (choice) {
+          closed = true;
+          chosen = choice;
+        },
+      );
+      expect(find.text('Pick a time later than now.'), findsNothing);
+
+      clock.instant = soon;
+      await tester.tap(find.text('Set time'));
+      await tester.pumpAndSettle();
+
+      expect(closed, isFalse);
+      expect(chosen, isNull);
       expect(find.text('Pick a time later than now.'), findsOneWidget);
     });
   });

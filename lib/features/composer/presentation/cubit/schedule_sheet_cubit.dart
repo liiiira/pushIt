@@ -20,8 +20,20 @@ class ScheduleSheetCubit extends Cubit<ScheduleSheetState> {
 
   void daySelected(DateTime day) => _update((at) => withDay(at, day));
 
-  void timeShifted(int quarters) =>
-      _update((at) => shiftQuarters(at, quarters));
+  /// The hour wheel moved; the minute stays.
+  void hourSelected(int hour) =>
+      _update((at) => withTime(at, hour: hour, minute: at.minute));
+
+  /// The minute wheel moved; the hour stays, even going round past 59.
+  void minuteSelected(int minute) =>
+      _update((at) => withTime(at, hour: at.hour, minute: minute));
+
+  /// "Set": checks again against [now], since the sheet may have stayed
+  /// open past the time. The choice, or `null` with the problem shown.
+  ScheduleChoice? confirmed(DateTime now) {
+    emit(state.copyWith(now: now));
+    return state.problem == null ? state.choice : null;
+  }
 
   void _update(DateTime Function(DateTime) change) {
     final editing = state.editing;

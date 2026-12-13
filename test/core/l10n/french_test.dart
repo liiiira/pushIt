@@ -60,6 +60,7 @@ const Set<String> _sameInBothLanguages = {
   'composerSeconds',
   'composerTooLongFacebook',
   'composerUploadPause',
+  'composerWhenMinute',
   'homeNoTime',
   'libraryDeletingSummary',
   'libraryRowWithTime',

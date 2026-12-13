@@ -4,6 +4,7 @@ import 'package:pushit/app/app.dart';
 import 'package:pushit/app/router/app_redirect.dart';
 import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
+import 'package:pushit/core/design_system/widgets/app_time_wheel.dart';
 import 'package:pushit/data/fake/scenario.dart';
 
 import '../../helpers/helpers.dart';
@@ -53,7 +54,8 @@ void main() {
     await tester.tap(find.text('Continue with 2 platforms'));
     await tester.pumpAndSettle();
     expect(find.text('When'), findsOneWidget);
-    expect(find.text('17:00'), findsOneWidget);
+    final wheel = tester.widget<AppTimeWheel>(find.byType(AppTimeWheel));
+    expect((wheel.hour, wheel.minute), (17, 0));
 
     await tester.tap(find.text('Set time'));
     await tester.pumpAndSettle();
@@ -101,6 +103,11 @@ void main() {
   });
 
   testWidgets('dismissing When keeps every platform selected', (tester) async {
+    // A phone's height, so the scrim shows above the sheet.
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await _toCheck(tester);
     await tester.tap(find.text('Continue with 2 platforms'));
     await tester.pumpAndSettle();

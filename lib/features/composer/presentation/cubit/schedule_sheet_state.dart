@@ -67,13 +67,14 @@ final class ScheduleSheetState extends Equatable {
       validateSchedule(choice, platforms: platforms.toSet(), now: now);
 
   ScheduleSheetState copyWith({
+    DateTime? now,
     DateTime? oneTime,
     Map<PlatformId, DateTime>? times,
     ScheduleMode? mode,
     PlatformId? editing,
   }) => ScheduleSheetState(
     platforms: platforms,
-    now: now,
+    now: now ?? this.now,
     oneTime: oneTime ?? this.oneTime,
     times: times != null ? Map.unmodifiable(times) : this.times,
     mode: mode ?? this.mode,
