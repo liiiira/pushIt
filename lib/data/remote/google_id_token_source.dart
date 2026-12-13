@@ -35,7 +35,7 @@ final class GoogleSignInIdTokens implements GoogleIdTokenSource {
   Future<String> idToken() async {
     final google = GoogleSignIn.instance;
     try {
-      await (_ready ??= google.initialize(serverClientId: _serverClientId));
+      await (_ready ??= _setUp(google));
       final account = await google.authenticate();
       return account.authentication.idToken ??
           (throw const UnknownFailure('Google gave no ID token'));
@@ -45,6 +45,17 @@ final class GoogleSignInIdTokens implements GoogleIdTokenSource {
           : UnknownFailure(error);
     } on PlatformException catch (error) {
       throw UnknownFailure(error);
+    }
+  }
+
+  /// A set-up that fails (Google Play services updating, say) is forgotten,
+  /// so the next sign-in tries again instead of failing until a restart.
+  Future<void> _setUp(GoogleSignIn google) async {
+    try {
+      await google.initialize(serverClientId: _serverClientId);
+    } on Object {
+      _ready = null;
+      rethrow;
     }
   }
 }

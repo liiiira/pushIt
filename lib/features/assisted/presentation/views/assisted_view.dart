@@ -14,12 +14,14 @@ import 'package:pushit/core/design_system/widgets/app_checkbox.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_top_bar.dart';
 import 'package:pushit/core/design_system/widgets/empty_state_view.dart';
+import 'package:pushit/core/design_system/widgets/error_state_view.dart';
 import 'package:pushit/core/design_system/widgets/footer_page_body.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/secondary_button.dart';
 import 'package:pushit/core/design_system/widgets/skeleton_list.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
+import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
@@ -103,9 +105,14 @@ class AssistedView extends StatelessWidget {
             platform: platform,
             mode: mode,
           ),
-          ViewStatus.failure => EmptyStateView(
-            icon: LucideIcons.circleCheck,
-            title: l10n.assistedNotFound,
+          ViewStatus.failure when state.failure is NotFoundFailure =>
+            EmptyStateView(
+              icon: LucideIcons.circleCheck,
+              title: l10n.assistedNotFound,
+            ),
+          // Offline, say: the post may well still wait, as F3 shows.
+          ViewStatus.failure => ErrorStateView(
+            onRetry: context.read<AssistedCubit>().started,
           ),
           _ => const SkeletonList(rowCount: 2),
         },
