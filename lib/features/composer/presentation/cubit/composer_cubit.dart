@@ -286,10 +286,10 @@ class ComposerCubit extends Cubit<ComposerState>
   }
 
   /// Saves the post as a draft when it has a video ("Drafts are saved
-  /// automatically"). Resolves to whether a draft was saved; closing never
-  /// waits on a failure.
+  /// automatically"), unless it was just scheduled. Resolves to whether a
+  /// draft was saved; closing never waits on a failure.
   Future<bool> closeTapped() async {
-    if (state.draft.video == null) return false;
+    if (state.draft.video == null || state.scheduledPost != null) return false;
     try {
       final saved = await _posts.saveDraft(state.draft, draftId: state.draftId);
       if (!isClosed) emit(state.copyWith(draftId: () => saved.id));

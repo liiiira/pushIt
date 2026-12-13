@@ -1,27 +1,30 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app.dart';
 import 'package:pushit/app/router/app_redirect.dart';
 import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/design_system/widgets/app_time_wheel.dart';
+import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/scenario.dart';
 
 import '../../helpers/helpers.dart';
 
 const _signedIn = AppAccess(isOnboarded: true, isSignedIn: true);
 
-/// Opens the composer, uploads the first gallery video, names it for
-/// YouTube and goes to D8.
-Future<void> _toCheck(
+/// Opens the composer, uploads the first gallery video and names it for
+/// YouTube (D4).
+Future<GoRouter> _toPost(
   WidgetTester tester, {
   Scenario scenario = Scenario.populated,
+  Dependencies? dependencies,
 }) async {
   final router = buildAppRouter(access: ValueNotifier(_signedIn));
   addTearDown(router.dispose);
   await tester.pumpWidget(
     PushItApp(
-      dependencies: testDependencies(scenario: scenario),
+      dependencies: dependencies ?? testDependencies(scenario: scenario),
       preferences: InMemoryAppPreferences(),
       router: router,
     ),
@@ -36,9 +39,55 @@ Future<void> _toCheck(
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('composer-title')), 'Studio');
   await tester.pumpAndSettle();
+  return router;
+}
+
+/// [_toPost], then D8.
+Future<GoRouter> _toCheck(
+  WidgetTester tester, {
+  Scenario scenario = Scenario.populated,
+  Dependencies? dependencies,
+}) async {
+  final router = await _toPost(
+    tester,
+    scenario: scenario,
+    dependencies: dependencies,
+  );
   await tester.tap(find.text('Schedule'));
   await tester.pumpAndSettle();
+  return router;
 }
+
+/// The drafts in [dependencies], by title. The fakes answer on a timer, so
+/// this reads them outside the test's fake clock.
+Future<List<String>> _drafts(
+  WidgetTester tester,
+  Dependencies dependencies,
+) async {
+  final posts = await tester.runAsync(
+    () => dependencies.posts.watchPosts().first,
+  );
+  return [
+    for (final post in posts!)
+      if (post.isDraft) post.givenTitle,
+  ];
+}
+
+/// Android's back button, as many times as it takes to leave the composer.
+Future<void> _backOutOfComposer(WidgetTester tester, GoRouter router) async {
+  for (var i = 0; i < 5; i++) {
+    if (!_inComposer(router)) return;
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+}
+
+bool _inComposer(GoRouter router) => router
+    .routerDelegate
+    .currentConfiguration
+    .uri
+    .path
+    .startsWith(RoutePaths.compose);
 
 void main() {
   testWidgets('D8 → D9 → D13: schedule on the ready platforms', (tester) async {
@@ -119,5 +168,41 @@ void main() {
     expect(find.text('When'), findsNothing);
     expect(find.text('2 problems to fix before scheduling.'), findsOneWidget);
     expect(find.text('Sign in again to post'), findsOneWidget);
+  });
+
+  testWidgets('Android back on D13 leaves the composer and keeps no draft', (
+    tester,
+  ) async {
+    final dependencies = testDependencies();
+    final router = await _toCheck(tester, dependencies: dependencies);
+    final draftsBefore = await _drafts(tester, dependencies);
+    await tester.tap(find.text('Continue with 2 platforms'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Set time'));
+    await tester.pumpAndSettle();
+    expect(find.text('Scheduled'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_inComposer(router), isFalse);
+    // Nothing left to close and save: the old path went back to D1, whose ×
+    // saved the scheduled post as a draft too.
+    await _backOutOfComposer(tester, router);
+    expect(await _drafts(tester, dependencies), draftsBefore);
+    expect(find.text('Saved to drafts'), findsNothing);
+  });
+
+  testWidgets('Android back out of the composer saves a draft, as × does', (
+    tester,
+  ) async {
+    final dependencies = testDependencies();
+    final router = await _toPost(tester, dependencies: dependencies);
+    final draftsBefore = await _drafts(tester, dependencies);
+    expect(draftsBefore, isNot(contains('Studio')));
+
+    await _backOutOfComposer(tester, router);
+    expect(_inComposer(router), isFalse);
+    expect(await _drafts(tester, dependencies), ['Studio', ...draftsBefore]);
+    expect(find.text('Saved to drafts'), findsOneWidget);
   });
 }
