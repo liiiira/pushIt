@@ -61,7 +61,13 @@ void main() {
         .thenAnswer((_) async => null);
   });
 
-  Future<void> pump(WidgetTester tester, {_Videos? videos}) async {
+  /// Signed in by default: G1 only reminds the signed-in creator.
+  Future<void> pump(
+    WidgetTester tester, {
+    _Videos? videos,
+    bool signedIn = true,
+  }) async {
+    if (signedIn) await deps.auth.signInWithGoogle();
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
@@ -126,6 +132,69 @@ void main() {
     await tester.pump();
     expect(notifications.shown, hasLength(2));
     expect(notifications.permissionRequests, 1, reason: 'asked once');
+  });
+
+  group('signing out', () {
+    testWidgets('removes every notification of the app', (tester) async {
+      await pump(tester);
+      await remindBehindTheDesk(tester);
+      expect(notifications.allCancelled, 0);
+
+      await deps.auth.signOut();
+      await tester.pump();
+
+      expect(notifications.allCancelled, 1);
+    });
+
+    testWidgets('no reminder shows while signed out', (tester) async {
+      await pump(tester);
+      await deps.auth.signOut();
+      await tester.pump();
+
+      await remindBehindTheDesk(tester);
+      await (deps.posts as FakePostsRepository).triggerAssistedReminder(
+        FixtureIds.studioTour,
+        PlatformId.instagram,
+      );
+      await tester.pump();
+
+      expect(notifications.shown, isEmpty);
+    });
+
+    testWidgets('signed in after the start, the next change reminds', (
+      tester,
+    ) async {
+      // As on the fakes: the posts arrive before anyone signs in.
+      await pump(tester, signedIn: false);
+      await deps.auth.signInWithGoogle();
+      await tester.pump();
+
+      await remindBehindTheDesk(tester);
+
+      expect(
+        notifications.shown.single.reminder.postId,
+        FixtureIds.behindTheDesk,
+      );
+    });
+
+    testWidgets('the next account starts a new baseline', (tester) async {
+      await pump(tester);
+      await deps.auth.signOut();
+      await tester.pump();
+      await deps.auth.signIn(email: 'other@example.com', password: 'secret');
+      await tester.pump();
+
+      // The new account's first posts: what already waits is not notified.
+      await remindBehindTheDesk(tester);
+      expect(notifications.shown, isEmpty);
+
+      await (deps.posts as FakePostsRepository).triggerAssistedReminder(
+        FixtureIds.studioTour,
+        PlatformId.instagram,
+      );
+      await tester.pump();
+      expect(notifications.shown.single.reminder.postId, FixtureIds.studioTour);
+    });
   });
 
   testWidgets('nothing is shown when assisted reminders are off (H4)', (

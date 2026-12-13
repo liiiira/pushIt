@@ -65,6 +65,10 @@ abstract interface class ReminderNotifications {
   /// Removes [reminder]'s notification, once it is handled in the app.
   Future<void> cancel(AssistedReminder reminder);
 
+  /// Removes every notification the app shows, reminders and pushes alike:
+  /// once signed out, nothing of the account stays in the tray.
+  Future<void> cancelAll();
+
   /// The response that started the app: a tap after Android closed it,
   /// which never reaches `onResponse`.
   Future<ReminderResponse?> launchResponse();
