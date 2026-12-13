@@ -25,14 +25,19 @@ class VerifyEmailCubit extends Cubit<VerifyEmailState> {
   StreamSubscription<User?>? _user;
   StreamSubscription<void>? _countdown;
 
-  /// The link was just sent (A6), so the countdown starts at once.
-  void started() {
+  /// After A6 the link was just sent, so the countdown starts at once.
+  /// Opened later (B1's reminder), it can be sent again right away.
+  void started({bool linkJustSent = true}) {
     _user = _auth.watchUser().listen(
       (user) => emit(state.copyWith(email: () => user?.email)),
       // Without a user, A7 simply shows no address.
       onError: (Object _) {},
     );
-    _startCountdown();
+    if (linkJustSent) {
+      _startCountdown();
+    } else {
+      emit(state.copyWith(secondsLeft: 0));
+    }
   }
 
   Future<void> resendTapped() async {
@@ -44,8 +49,9 @@ class VerifyEmailCubit extends Cubit<VerifyEmailState> {
     if (failure == null) _startCountdown();
   }
 
-  /// Leaves by signing out: the account is not finished until verified,
-  /// and the router then opens sign-in.
+  /// Leaves by signing out, when A7 is where the router sent a new account:
+  /// it is not finished until verified, and the router then opens sign-in.
+  /// Opened from B1, the back arrow simply goes back.
   Future<void> backTapped() async {
     final failure = await attemptAuth(_auth.signOut);
     if (isClosed || failure == null) return;

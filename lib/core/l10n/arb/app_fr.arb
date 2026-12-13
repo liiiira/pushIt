@@ -382,6 +382,8 @@
   "homeStepConnect": "Connecter un compte",
   "homeStepCreateAccount": "Créer votre compte",
   "homeStepSchedule": "Programmer une vidéo",
+  "homeVerifyEmail": "Vérifier",
+  "homeVerifyEmailNeeded": "Votre e-mail n'est pas encore vérifié",
   "homeViews": "Vues",
   "libraryDeleteAssisted": "Vous la supprimez dans {platform}. Nous ouvrons la vidéo pour vous.",
   "libraryDeleteAutomatic": "Supprimée automatiquement",

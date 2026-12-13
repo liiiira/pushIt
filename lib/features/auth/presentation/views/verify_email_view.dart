@@ -14,7 +14,8 @@ import 'package:pushit/features/auth/presentation/widgets/auth_labels.dart';
 import 'package:pushit/features/auth/presentation/widgets/open_email_app.dart';
 
 /// A7: where the link went, Open email app, and Send again after a
-/// countdown. The back arrow signs out (the router then opens sign-in).
+/// countdown. The back arrow signs out (the router then opens sign-in),
+/// unless A7 was opened on top of B1: then it goes back.
 class VerifyEmailView extends StatelessWidget {
   const new({super.key});
 
@@ -28,7 +29,7 @@ class VerifyEmailView extends StatelessWidget {
         final failure = state.failure;
         return AuthFormLayout(
           hasBack: true,
-          onBack: cubit.backTapped,
+          onBack: Navigator.canPop(context) ? null : cubit.backTapped,
           icon: LucideIcons.mail,
           title: l10n.authCheckEmailTitle,
           subtitle: email == null

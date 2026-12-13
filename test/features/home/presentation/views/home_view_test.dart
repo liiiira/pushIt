@@ -17,14 +17,24 @@ import 'package:pushit/features/home/presentation/pages/home_page.dart';
 
 import '../../../../helpers/helpers.dart';
 
-/// Pumps Home on [dependencies], signed in as the fixture user.
+/// Pumps Home on [dependencies], signed in as the fixture user (or just
+/// registered, with the email not verified yet).
 Future<void> _pump(
   WidgetTester tester,
   Dependencies dependencies, {
   TestLayout? layout,
   MockGoRouter? router,
+  bool isEmailVerified = true,
 }) async {
-  unawaited(dependencies.auth.signInWithGoogle());
+  unawaited(
+    isEmailVerified
+        ? dependencies.auth.signInWithGoogle()
+        : dependencies.auth.register(
+            name: 'Lyes B.',
+            email: 'lyes@example.com',
+            password: 'secret-123',
+          ),
+  );
   await tester.pumpApp(
     const HomePage(),
     layout: layout,
@@ -203,6 +213,32 @@ void main() {
     await tester.tap(find.text('Studio tour, part 2'));
     verify(() => router.push<Object?>(RoutePaths.libraryPostFor(next.id)))
         .called(1);
+  });
+
+  testAcrossLayouts('B1 reminds an unverified email, and opens A7', (
+    tester,
+    layout,
+  ) async {
+    final router = MockGoRouter();
+    when(() => router.push<Object?>(any())).thenAnswer((_) async => null);
+    await _pump(
+      tester,
+      testDependencies(),
+      layout: layout,
+      router: router,
+      isEmailVerified: false,
+    );
+
+    expect(find.text('Your email is not verified yet'), findsOneWidget);
+    await tester.tap(find.text('Verify'));
+
+    verify(() => router.push<Object?>(RoutePaths.verifyEmail)).called(1);
+  });
+
+  testWidgets('B1 says nothing once the email is verified', (tester) async {
+    await _pump(tester, testDependencies());
+
+    expect(find.text('Your email is not verified yet'), findsNothing);
   });
 
   testWidgets('B2 opens add account', (tester) async {
