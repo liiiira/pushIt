@@ -102,6 +102,7 @@ class ActivityCubit extends Cubit<ActivityState>
     emit(
       state.copyWith(
         status: items.isEmpty ? ViewStatus.empty : ViewStatus.ready,
+        failure: () => null,
         groups: _group(items, now: _clock.now()),
         failedTargets: {
           for (final post in posts)
@@ -113,8 +114,9 @@ class ActivityCubit extends Cubit<ActivityState>
     );
   }
 
+  /// Keeps listening: a refresh (the app resumed, the connection came back)
+  /// brings what failed, and the screen shows it.
   void _failed(Object error) {
-    cancelSubscriptions();
     emit(
       state.copyWith(
         status: ViewStatus.failure,

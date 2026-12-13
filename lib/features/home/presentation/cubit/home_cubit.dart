@@ -42,7 +42,12 @@ class HomeCubit extends Cubit<HomeState> with CubitSubscriptions<HomeState> {
 
   void started() {
     _user = _auth.watchUser().listen(
-      (user) => emit(state.copyWith(userName: () => user?.name)),
+      (user) => emit(
+        state.copyWith(
+          userName: () => user?.name,
+          isEmailVerified: user?.isEmailVerified ?? true,
+        ),
+      ),
       // Without a user, Home simply shows no name.
       onError: (Object _) {},
     );

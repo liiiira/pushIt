@@ -78,6 +78,7 @@ class AccountsCubit extends Cubit<AccountsState>
     emit(
       state.copyWith(
         status: accounts.isEmpty ? ViewStatus.empty : ViewStatus.ready,
+        failure: () => null,
         accounts: accounts,
         risks: {
           for (final account in accounts.where(canReconnect))
@@ -87,8 +88,9 @@ class AccountsCubit extends Cubit<AccountsState>
     );
   }
 
+  /// Keeps listening: a refresh (the app resumed, the connection came back)
+  /// brings what failed, and the screen shows it.
   void _failed(Object error) {
-    cancelSubscriptions();
     emit(
       state.copyWith(
         status: ViewStatus.failure,

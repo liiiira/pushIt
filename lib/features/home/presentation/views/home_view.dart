@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,6 +48,7 @@ class HomeView extends StatelessWidget {
                 children: [
                   const SizedBox(height: AppSpacing.xs),
                   HomeHeader(userName: state.userName),
+                  if (!state.isEmailVerified) const _VerifyEmailRow(),
                   Expanded(
                     child: switch (state.status) {
                       ViewStatus.failure => ErrorStateView(
@@ -110,6 +113,42 @@ class _Dashboard extends StatelessWidget {
           _LastSevenDays(stats: week, accountCount: dashboard.accountCount),
         ],
       ],
+    );
+  }
+}
+
+/// "Your email is not verified yet · Verify": opens A7, to send the link
+/// again. Until then the account is unfinished (and an invite's credit waits).
+class _VerifyEmailRow extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenMargin,
+        AppSpacing.md,
+        AppSpacing.screenMargin,
+        0,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.homeVerifyEmailNeeded,
+              style: context.textStyles.body.copyWith(color: colors.text),
+            ),
+          ),
+          TextActionButton(
+            label: l10n.homeVerifyEmail,
+            size: AppButtonSize.small,
+            isUnderlined: true,
+            onPressed: () => unawaited(context.push(RoutePaths.verifyEmail)),
+          ),
+        ],
+      ),
     );
   }
 }
