@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/core/clock.dart';
@@ -61,6 +63,25 @@ void main() {
     expect(cubit.state.status, ViewStatus.loading);
     await pumpEventQueue();
     expect(cubit.state.status, ViewStatus.failure);
+  });
+
+  test('recovers by itself once the accounts arrive after a failure', () async {
+    final stream = StreamController<List<ConnectedAccount>>.broadcast();
+    addTearDown(stream.close);
+    final accounts = _MockAccounts();
+    when(accounts.watchAccounts).thenAnswer((_) => stream.stream);
+    final cubit = build(accounts: accounts)..started();
+    addTearDown(cubit.close);
+    stream.addError(const NetworkFailure());
+    await pumpEventQueue();
+    expect(cubit.state.status, ViewStatus.failure);
+
+    // A refresh (the app resumed, the connection came back) brings them.
+    stream.add(await testDependencies().accounts.watchAccounts().first);
+    await pumpEventQueue();
+
+    expect(cubit.state.status, ViewStatus.ready);
+    expect(cubit.state.failure, isNull);
   });
 
   test('reconnects; the account then reads as connected', () async {
