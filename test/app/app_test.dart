@@ -228,11 +228,46 @@ void main() {
 
       expect(router.state.uri.path, RoutePaths.verifyEmail);
       expect(find.textContaining('lyes@example.com'), findsOneWidget);
+      // The link was just sent: Send again waits.
+      expect(find.textContaining('Send again in'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
 
       expect(router.state.uri.path, RoutePaths.signIn);
+    });
+
+    testWidgets('home reminds an unverified email; A7 then goes back home', (
+      tester,
+    ) async {
+      final router = await pumpSignedOut(tester);
+      await tester.tap(find.text('New here? Create an account'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('Name'), 'Lyes B.');
+      await tester.enterText(field('Email'), 'lyes@example.com');
+      await tester.enterText(field('Password'), 'longenough');
+      final terms = find.text('I agree to the terms and privacy policy');
+      await tester.ensureVisible(terms);
+      await tester.tap(terms);
+      await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.verifyEmail);
+
+      // As after a restart: the splash opens home, still unverified.
+      router.go(RoutePaths.home);
+      await tester.pumpAndSettle();
+      expect(find.text('Your email is not verified yet'), findsOneWidget);
+
+      await tester.tap(find.text('Verify'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoutePaths.verifyEmail);
+      expect(find.text('Send again'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, RoutePaths.home);
+      expect(find.text('Your email is not verified yet'), findsOneWidget);
     });
 
     testWidgets('reset password opens on top of sign-in and goes back', (
