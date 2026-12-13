@@ -79,4 +79,8 @@ abstract final class AppSizes {
 
   /// Width over height of an onboarding illustration card (364 × 330).
   static const double illustrationAspectRatio = 364 / 330;
+
+  /// One wheel of the time picker (D9, D10): two digits and room to drag.
+  /// Its rows are [minTapTarget] high.
+  static const double timeWheelWidth = 88;
 }

@@ -1935,13 +1935,9 @@
       }
     }
   },
-  "composerWhenEarlier": "15 minutes earlier",
-  "@composerWhenEarlier": {
-    "description": "D9: screen reader label of the earlier time."
-  },
-  "composerWhenLater": "15 minutes later",
-  "@composerWhenLater": {
-    "description": "D9: screen reader label of the later time."
+  "composerWhenHour": "Hour",
+  "@composerWhenHour": {
+    "description": "D9/D10: screen reader name of the hour wheel."
   },
   "composerWhenLocalTime": "{date} · your local time",
   "@composerWhenLocalTime": {
@@ -1952,6 +1948,10 @@
         "example": "Tue 17 Nov"
       }
     }
+  },
+  "composerWhenMinute": "Minute",
+  "@composerWhenMinute": {
+    "description": "D9/D10: screen reader name of the minute wheel."
   },
   "composerWhenOneTime": "One time",
   "@composerWhenOneTime": {

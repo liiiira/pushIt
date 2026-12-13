@@ -77,6 +77,7 @@ void main() {
     expect(AppSizes.illustrationIcon, 64);
     expect(AppSizes.illustrationAspectRatio, 364 / 330);
     expect(AppSizes.pageDotActiveWidth, 24);
+    expect(AppSizes.timeWheelWidth, 88);
   });
 
   test('durations', () {

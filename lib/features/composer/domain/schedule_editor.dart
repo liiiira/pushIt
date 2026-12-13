@@ -1,16 +1,17 @@
 import 'package:pushit/domain/domain.dart';
 
-/// The step of the time picker (D9, D10).
-const Duration scheduleStep = Duration(minutes: 15);
+/// What the first proposal is rounded up to.
+const int _proposalRoundingMinutes = 15;
 
 /// A first proposal: an hour from now, rounded up to the next quarter.
+/// The wheels then move it a minute at a time (D9, D10).
 DateTime defaultScheduleTime(DateTime now) {
   final inAnHour = now.add(const Duration(hours: 1));
   final minutes = inAnHour.minute;
   final rounded =
-      (minutes + scheduleStep.inMinutes - 1) ~/
-      scheduleStep.inMinutes *
-      scheduleStep.inMinutes;
+      (minutes + _proposalRoundingMinutes - 1) ~/
+      _proposalRoundingMinutes *
+      _proposalRoundingMinutes;
   return DateTime(
     inAnHour.year,
     inAnHour.month,
@@ -32,5 +33,6 @@ List<DateTime> scheduleDays(DateTime now, {int count = 7}) {
 DateTime withDay(DateTime at, DateTime day) =>
     DateTime(day.year, day.month, day.day, at.hour, at.minute);
 
-/// [at] moved by [steps] quarters of an hour (negative goes back).
-DateTime shiftQuarters(DateTime at, int steps) => at.add(scheduleStep * steps);
+/// [at]'s day at [hour]:[minute], to the minute.
+DateTime withTime(DateTime at, {required int hour, required int minute}) =>
+    DateTime(at.year, at.month, at.day, hour, minute);

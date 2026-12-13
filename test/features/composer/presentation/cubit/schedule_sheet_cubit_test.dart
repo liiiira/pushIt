@@ -24,11 +24,17 @@ void main() {
       expect(days.last, DateTime(2026, 11, 18));
     });
 
-    test('withDay keeps the time; shiftQuarters moves by 15 minutes', () {
-      final at = DateTime(2026, 11, 12, 19);
-      expect(withDay(at, DateTime(2026, 11, 17)), DateTime(2026, 11, 17, 19));
-      expect(shiftQuarters(at, -1), DateTime(2026, 11, 12, 18, 45));
-      expect(shiftQuarters(at, 2), DateTime(2026, 11, 12, 19, 30));
+    test('withDay keeps the time', () {
+      final at = DateTime(2026, 11, 12, 19, 7);
+      expect(
+        withDay(at, DateTime(2026, 11, 17)),
+        DateTime(2026, 11, 17, 19, 7),
+      );
+    });
+
+    test('withTime keeps the day, to the minute', () {
+      final at = DateTime(2026, 11, 12, 19, 7, 30);
+      expect(withTime(at, hour: 8, minute: 3), DateTime(2026, 11, 12, 8, 3));
     });
   });
 
@@ -56,13 +62,24 @@ void main() {
     });
 
     blocTest<ScheduleSheetCubit, ScheduleSheetState>(
-      'one time: day and time move together for every platform',
+      'one time: day, hour and minute set every platform, to the minute',
       build: build,
       act: (cubit) => cubit
         ..daySelected(DateTime(2026, 11, 17))
-        ..timeShifted(8),
+        ..hourSelected(19)
+        ..minuteSelected(7),
       verify: (cubit) =>
-          expect(cubit.state.choice, SameTime(DateTime(2026, 11, 17, 19))),
+          expect(cubit.state.choice, SameTime(DateTime(2026, 11, 17, 19, 7))),
+    );
+
+    blocTest<ScheduleSheetCubit, ScheduleSheetState>(
+      'the hour keeps the minute and the minute keeps the hour',
+      build: build,
+      act: (cubit) => cubit
+        ..minuteSelected(59)
+        ..hourSelected(18),
+      verify: (cubit) =>
+          expect(cubit.state.current, DateTime(2026, 11, 12, 18, 59)),
     );
 
     blocTest<ScheduleSheetCubit, ScheduleSheetState>(
@@ -71,12 +88,12 @@ void main() {
       act: (cubit) => cubit
         ..modeChanged(ScheduleMode.perPlatform)
         ..platformTapped(PlatformId.tiktok)
-        ..timeShifted(2),
+        ..minuteSelected(31),
       verify: (cubit) => expect(
         cubit.state.choice,
         PerPlatform({
           PlatformId.youtube: DateTime(2026, 11, 12, 17),
-          PlatformId.tiktok: DateTime(2026, 11, 12, 17, 30),
+          PlatformId.tiktok: DateTime(2026, 11, 12, 17, 31),
         }),
       ),
     );
@@ -84,8 +101,35 @@ void main() {
     blocTest<ScheduleSheetCubit, ScheduleSheetState>(
       'a time in the past is a problem',
       build: build,
-      act: (cubit) => cubit.timeShifted(-6),
+      act: (cubit) => cubit
+        ..hourSelected(15)
+        ..minuteSelected(48),
       verify: (cubit) => expect(cubit.state.problem, ScheduleProblem.inThePast),
     );
+
+    test('a minute after now is fine', () {
+      final cubit = build()
+        ..hourSelected(15)
+        ..minuteSelected(49);
+      expect(cubit.state.problem, isNull);
+    });
+
+    test('confirmed gives the choice while it is still ahead', () {
+      final cubit = build()
+        ..hourSelected(15)
+        ..minuteSelected(50);
+      expect(
+        cubit.confirmed(_now.add(const Duration(minutes: 1))),
+        SameTime(DateTime(2026, 11, 12, 15, 50)),
+      );
+    });
+
+    test('confirmed checks again: the sheet may have stayed open', () {
+      final cubit = build()
+        ..hourSelected(15)
+        ..minuteSelected(50);
+      expect(cubit.confirmed(DateTime(2026, 11, 12, 15, 50)), isNull);
+      expect(cubit.state.problem, ScheduleProblem.inThePast);
+    });
   });
 }
