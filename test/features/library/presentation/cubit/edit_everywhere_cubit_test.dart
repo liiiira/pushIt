@@ -188,6 +188,18 @@ void main() {
     );
   });
 
+  test('a post scheduled without a description can still be edited', () {
+    final noDescription = EditEverywhereState(
+      status: ViewStatus.ready,
+      post: _post.copyWith(caption: ''),
+      title: 'Morning b-roll',
+    );
+    expect(noDescription.copyWith(title: 'Morning light').canApply, isTrue);
+    expect(noDescription.copyWith(caption: 'Now with words.').canApply, isTrue);
+    // Spaces are no description: nothing to send.
+    expect(noDescription.copyWith(caption: '  ').canApply, isFalse);
+  });
+
   blocTest<EditEverywhereCubit, EditEverywhereState>(
     'applyTapped sends only what changed, then reports the results',
     setUp: () => when(
