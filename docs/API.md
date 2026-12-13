@@ -177,6 +177,8 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 | `GET settings/notifications`, `PUT settings/notifications` | `{published, failed, reconnect_reminders, assisted, weekly_plan}` → `200` the preferences | `settings_notifications` |
 | `POST feedback` | `{kind, message, device_details}` → `204` | — |
 | `POST devices` | `{fcm_token}` → `204`, see Push | — |
+| `GET health` | no auth → `200 {status: "ok"}`, or `503 {status: "unavailable"}` when the database is unreachable. The proxy, the deploy and the app's connectivity check call it. | — |
+| `GET health/publishing` | no auth → `200 {late: 0}`, or `503 {late: n}` while posts are late (spec R4); for an outside uptime monitor (`docs/BACKEND.md` §8) | — |
 
 **Activity**
 - The list holds the last 30 days, counted back from now. A daily task deletes older items.

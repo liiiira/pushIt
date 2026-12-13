@@ -29,8 +29,9 @@ def retry(user: User, post_id: uuid.UUID, platform: Platform) -> None:
         post, target = _owned_target(user, post_id, platform)
         if target.status != TargetStatus.FAILED:
             raise refused("status", "notFailed")
-        # A disconnected account left the target without one; a reconnected
-        # one is a new account.
+        # A disconnected account left the target without one: the platform's
+        # account connected since then takes it. (Reconnecting keeps the same
+        # account, so a target still pointing to one keeps it.)
         account = (
             target.account
             or ConnectedAccount.objects.filter(

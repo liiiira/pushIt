@@ -1,4 +1,5 @@
-"""The S3 client for video storage: Cloudflare R2 in production, moto locally.
+"""The S3 client for video storage: any S3-compatible storage in production
+(Cloudflare R2 planned, DigitalOcean Spaces on the demo server), moto locally.
 
 Videos never pass through the API: the app uploads with presigned URLs
 (docs/BACKEND.md §5). The buckets need no CORS rule, as no browser reaches
