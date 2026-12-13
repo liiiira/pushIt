@@ -39,23 +39,17 @@ void main() {
     );
 
     blocTest<ComposerCubit, ComposerState>(
-      'copyChanged sets the title and the text of one platform',
+      'copyChanged sets the text of one platform',
       build: build,
       seed: () => _base,
-      act: (cubit) => cubit
-        ..copyChanged(PlatformId.youtube, title: 'Studio tour')
-        ..copyChanged(PlatformId.youtube, text: 'Description'),
+      act: (cubit) => cubit.copyChanged(PlatformId.youtube, text: 'Own'),
       verify: (cubit) => expect(cubit.state.draft.copies, const [
-        PlatformCopy(
-          platform: PlatformId.youtube,
-          title: 'Studio tour',
-          text: 'Description',
-        ),
+        PlatformCopy(platform: PlatformId.youtube, text: 'Own'),
       ]),
     );
 
     blocTest<ComposerCubit, ComposerState>(
-      'a copy that matches the main caption without a title is dropped',
+      'a copy that matches the main caption is dropped',
       build: build,
       seed: () => _base,
       act: (cubit) => cubit
@@ -65,64 +59,45 @@ void main() {
     );
 
     blocTest<ComposerCubit, ComposerState>(
-      'texts that follow the main caption keep following it',
+      'own texts stay when the main caption changes',
       build: build,
       seed: () => _base,
       act: (cubit) => cubit
-        ..copyChanged(PlatformId.youtube, title: 'Studio tour')
         ..copyChanged(PlatformId.tiktok, text: 'Own TikTok text')
         ..captionChanged('New main caption'),
-      verify: (cubit) => expect(cubit.state.draft.copies, const [
-        PlatformCopy(
-          platform: PlatformId.youtube,
-          title: 'Studio tour',
-          text: 'New main caption',
-        ),
-        PlatformCopy(platform: PlatformId.tiktok, text: 'Own TikTok text'),
-      ]),
+      verify: (cubit) {
+        expect(cubit.state.draft.caption, 'New main caption');
+        expect(cubit.state.draft.copies, const [
+          PlatformCopy(platform: PlatformId.tiktok, text: 'Own TikTok text'),
+        ]);
+      },
     );
 
     blocTest<ComposerCubit, ComposerState>(
-      "titleChanged sets YouTube's title; its text keeps following the caption",
+      "titleChanged sets the post's title, with or without YouTube",
       build: build,
-      seed: () => _base,
-      act: (cubit) => cubit
-        ..titleChanged('Studio tour')
-        ..captionChanged('New main caption'),
-      verify: (cubit) => expect(cubit.state.draft.copies, const [
-        PlatformCopy(
-          platform: PlatformId.youtube,
-          title: 'Studio tour',
-          text: 'New main caption',
-        ),
-      ]),
+      seed: () => _base.copyWith(
+        draft: _base.draft.copyWith(platforms: {PlatformId.tiktok}),
+      ),
+      act: (cubit) => cubit.titleChanged('Studio tour'),
+      verify: (cubit) {
+        expect(cubit.state.draft.title, 'Studio tour');
+        expect(cubit.state.draft.copies, isEmpty);
+      },
     );
 
     blocTest<ComposerCubit, ComposerState>(
-      'a title cleared again leaves no copy',
-      build: build,
-      seed: () => _base,
-      act: (cubit) => cubit
-        ..titleChanged('Studio tour')
-        ..titleChanged(''),
-      verify: (cubit) => expect(cubit.state.draft.copies, isEmpty),
-    );
-
-    blocTest<ComposerCubit, ComposerState>(
-      'copyReset puts the main caption back and keeps the title',
+      'copyReset puts the main caption back',
       build: build,
       seed: () => _base,
       act: (cubit) => cubit
         ..titleChanged('Studio tour')
         ..copyChanged(PlatformId.youtube, text: 'Own description')
         ..copyReset(PlatformId.youtube),
-      verify: (cubit) => expect(cubit.state.draft.copies, const [
-        PlatformCopy(
-          platform: PlatformId.youtube,
-          title: 'Studio tour',
-          text: 'Main caption',
-        ),
-      ]),
+      verify: (cubit) {
+        expect(cubit.state.draft.copies, isEmpty);
+        expect(cubit.state.draft.title, 'Studio tour');
+      },
     );
 
     blocTest<ComposerCubit, ComposerState>(

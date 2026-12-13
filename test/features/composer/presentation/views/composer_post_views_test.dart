@@ -26,19 +26,14 @@ final VideoAsset _studio = fixtureVideo('gallery-studio-tour');
 final ComposerState _studioTour = ComposerState(
   draft: PostDraft(
     video: _studio,
+    title: 'Studio tour, part 2',
     caption: 'Second half of the studio tour.',
     platforms: const {
       PlatformId.youtube,
       PlatformId.instagram,
       PlatformId.tiktok,
     },
-    copies: const [
-      PlatformCopy(
-        platform: PlatformId.youtube,
-        title: 'Studio tour, part 2',
-        text: 'x',
-      ),
-    ],
+    copies: const [PlatformCopy(platform: PlatformId.youtube, text: 'x')],
     coverAt: const Duration(seconds: 4),
   ),
   upload: Uploaded(_studio),
@@ -162,9 +157,7 @@ void main() {
       }
     });
 
-    testWidgets('with YouTube, the title comes above the caption', (
-      tester,
-    ) async {
+    testWidgets('the title comes above the description', (tester) async {
       await pump(tester, const ComposerView(), _studioTour);
 
       expect(
@@ -182,16 +175,37 @@ void main() {
       verify(() => composer.titleChanged('a' * 100)).called(1);
     });
 
-    testWidgets('without YouTube there is no title', (tester) async {
+    testWidgets('without YouTube the title is there, and optional', (
+      tester,
+    ) async {
       await pump(
         tester,
         const ComposerView(),
         _studioTour.copyWith(
-          draft: _studioTour.draft.copyWith(platforms: {PlatformId.tiktok}),
+          draft: _studioTour.draft.copyWith(
+            title: '',
+            platforms: {PlatformId.tiktok},
+          ),
         ),
       );
-      expect(find.byKey(_title), findsNothing);
+      expect(find.byKey(_title), findsOneWidget);
       expect(find.byKey(_caption), findsOneWidget);
+      expect(find.text('Title (optional)'), findsOneWidget);
+      final schedule = tester.widget<PrimaryButton>(
+        find.widgetWithText(PrimaryButton, 'Schedule'),
+      );
+      expect(schedule.onPressed, isNotNull);
+
+      await tester.enterText(find.byKey(_title), 'Desk setup');
+      verify(() => composer.titleChanged('Desk setup')).called(1);
+    });
+
+    testWidgets('screen readers hear Title and Description', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester, const ComposerView(), _studioTour);
+      expect(find.bySemanticsLabel(RegExp('^Title')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Description')), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('without a title, YouTube asks for one and Schedule waits', (
@@ -200,7 +214,7 @@ void main() {
       await pump(
         tester,
         const ComposerView(),
-        _studioTour.copyWith(draft: _studioTour.draft.copyWith(copies: [])),
+        _studioTour.copyWith(draft: _studioTour.draft.copyWith(title: '')),
       );
 
       expect(find.text('Title (required for YouTube)'), findsOneWidget);
@@ -219,9 +233,7 @@ void main() {
       expect(find.text('Description, posted with the video'), findsOneWidget);
     });
 
-    testWidgets('a title alone is no change to the text per platform', (
-      tester,
-    ) async {
+    testWidgets('a copy that holds the main text is no change', (tester) async {
       await pump(
         tester,
         const ComposerView(),
@@ -230,7 +242,6 @@ void main() {
             copies: const [
               PlatformCopy(
                 platform: PlatformId.youtube,
-                title: 'Studio tour, part 2',
                 text: 'Second half of the studio tour.',
               ),
             ],

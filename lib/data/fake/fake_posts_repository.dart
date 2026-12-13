@@ -55,6 +55,7 @@ final class FakePostsRepository implements PostsRepository {
         final post = Post(
           id: existing?.id ?? _database.newId('draft'),
           video: video,
+          givenTitle: draft.title,
           caption: draft.caption,
           copies: draft.copies,
           coverAt: draft.coverAt,
@@ -105,6 +106,7 @@ final class FakePostsRepository implements PostsRepository {
         final post = Post(
           id: _database.newId('post'),
           video: video,
+          givenTitle: draft.title,
           caption: draft.caption,
           copies: draft.copies,
           coverAt: draft.coverAt,
@@ -205,8 +207,9 @@ final class FakePostsRepository implements PostsRepository {
     ];
     _put(
       post.copyWith(
+        givenTitle: title,
         caption: caption,
-        copies: _editedCopies(post, title: title, caption: caption),
+        copies: _editedCopies(post, caption: caption),
         updatedAt: _database.now(),
       ),
     );
@@ -381,27 +384,15 @@ final class FakePostsRepository implements PostsRepository {
         ),
   ];
 
-  List<PlatformCopy> _editedCopies(
-    Post post, {
-    required String? title,
-    required String? caption,
-  }) {
-    final youtube = post.copyFor(PlatformId.youtube);
-    // Titles are YouTube's: a post that is not on YouTube keeps no title.
-    final isOnYouTube = post.targetFor(PlatformId.youtube) != null;
-    if (youtube == null && (title == null || !isOnYouTube)) return post.copies;
-    final edited =
-        (youtube ??
-                PlatformCopy(
-                  platform: PlatformId.youtube,
-                  text: caption ?? post.caption,
-                ))
-            .copyWith(title: title == null ? null : () => title, text: caption);
-    return [
-      ...post.copies.where((c) => c.platform != PlatformId.youtube),
-      edited,
-    ];
-  }
+  /// A new caption is YouTube's text too, as on the server; the other
+  /// copies keep their own text. Titles are the post's, not a copy's.
+  List<PlatformCopy> _editedCopies(Post post, {required String? caption}) => [
+    for (final copy in post.copies)
+      if (caption != null && copy.platform == PlatformId.youtube)
+        copy.copyWith(text: caption)
+      else
+        copy,
+  ];
 }
 
 /// One "delete everywhere" in progress.

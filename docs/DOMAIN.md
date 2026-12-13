@@ -32,12 +32,12 @@ GalleryItem(id, uri, fileName, duration?, sizeBytes, width?, height?)  // uri: t
 VideoAsset(id, fileName, duration, sizeBytes, width, height, frames = [])  // frames: the stills the server cut (cover choices of D6), in time order; none in the fake scenarios
 VideoFrame(at, url)                                  // a JPEG link, signed for 7 days (docs/API.md §4.5)
 TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false)
-PlatformCopy(platform, title?, text)                 // per-platform caption override
+PlatformCopy(platform, title?, text)                 // per-platform text override; title: only on posts saved before 0.3.6, when YouTube's title lived there
 PostStats(views, likes, comments, refreshedAt)
 PostTarget(platform, accountId?, scheduledAt?, status, url?, stats?, failureReason?)
-Post(id, video, caption, copies, coverAt, tiktok?, targets, isDraft, createdAt, updatedAt)
-     derived: status, nextScheduledAt, totals (PostStats summed over targets, removed ones left out), coverFrame (video.frameAt(coverAt): the frame at the cover, else the last before it, else the first)
-PostDraft(video?, caption, platforms, copies, coverAt, tiktok, schedule?)
+Post(id, video, givenTitle = '', caption, copies, coverAt, tiktok?, targets, isDraft, createdAt, updatedAt)
+     derived: title (givenTitle, else an older post's YouTube copy title, else the caption's first line), status, nextScheduledAt, totals (PostStats summed over targets, removed ones left out), coverFrame (video.frameAt(coverAt): the frame at the cover, else the last before it, else the first)
+PostDraft(video?, title = '', caption, platforms, copies, coverAt, tiktok, schedule?)  // title: at most maxTitleLength (100); YouTube needs one, other platforms get the caption only
 sealed ScheduleChoice: SameTime(DateTime at) | PerPlatform(Map<PlatformId, DateTime> times)
 sealed PlatformCheckIssue: DurationTooLong(platform, limit, actual) | FileTooLarge(limitBytes, actualBytes)
                           | PrivacyNotChosen() | NotConnected(platform) | PaidPlanRequired(platform)

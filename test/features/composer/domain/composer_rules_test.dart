@@ -125,16 +125,7 @@ void main() {
       caption: 'Main',
       platforms: {PlatformId.youtube, PlatformId.tiktok},
     );
-    PostDraft titled(String title) => draft.copyWith(
-      copies: [
-        PlatformCopy(platform: PlatformId.youtube, title: title, text: 'Main'),
-      ],
-    );
-
-    test("is YouTube's own title, empty without one", () {
-      expect(titleOf(draft), '');
-      expect(titleOf(titled('Studio tour')), 'Studio tour');
-    });
+    PostDraft titled(String title) => draft.copyWith(title: title);
 
     test('is needed while YouTube is selected and it is blank', () {
       expect(needsTitle(draft), isTrue);
@@ -146,16 +137,22 @@ void main() {
       );
     });
 
+    test('is optional without YouTube', () {
+      final tiktokOnly = titled('').copyWith(platforms: {PlatformId.tiktok});
+      expect(needsTitle(tiktokOnly), isFalse);
+      expect(needsTitle(tiktokOnly.copyWith(title: 'Desk')), isFalse);
+    });
+
     test('holds at most what YouTube takes', () {
       expect(maxTitleLength, 100);
     });
   });
 
-  test('ownTexts: platforms with their own text; a title alone is none', () {
+  test('ownTexts: platforms with their own text, not the main one', () {
     const draft = PostDraft(
       caption: 'Main',
       copies: [
-        PlatformCopy(platform: PlatformId.youtube, title: 'T', text: 'Main'),
+        PlatformCopy(platform: PlatformId.youtube, text: 'Main'),
         PlatformCopy(platform: PlatformId.tiktok, text: 'POV'),
       ],
     );

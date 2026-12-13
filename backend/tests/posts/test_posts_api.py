@@ -41,6 +41,7 @@ def draft_of(video: VideoAsset | None, **changes: Any) -> dict:
     """A draft as the app sends it (draftToJson in lib/data/remote)."""
     return {
         "video_id": video and str(video.pk),
+        "title": "",
         "caption": "First light.",
         "platforms": ["youtube"],
         "copies": [],
@@ -114,11 +115,12 @@ class TestDrafts:
             "is_commercial": False,
         }
         copies = [
-            {"platform": "youtube", "title": "Tour", "text": "On YouTube"},
+            {"platform": "youtube", "title": None, "text": "On YouTube"},
             {"platform": "tiktok", "title": None, "text": "On TikTok "},
         ]
         draft = draft_of(
             video,
+            title="Studio tour",
             caption="  Spaces stay.\n",
             platforms=["tiktok", "youtube"],
             copies=copies,
@@ -134,7 +136,7 @@ class TestDrafts:
 
         post = save(client, draft).json()
 
-        assert post["caption"] == "  Spaces stay.\n"
+        assert (post["title"], post["caption"]) == ("Studio tour", "  Spaces stay.\n")
         assert (post["copies"], post["cover_at_ms"]) == (copies, 1500)
         assert post["tiktok"] == tiktok
         assert [(t["platform"], t["scheduled_at"]) for t in post["targets"]] == [
@@ -142,6 +144,38 @@ class TestDrafts:
             ("tiktok", "2026-12-05T08:00:00Z"),
         ]
         assert client.get(f"/api/v1/posts/{post['id']}").json() == post
+
+    def test_a_post_has_a_title_whatever_its_platforms(self, client, video) -> None:
+        draft = draft_of(video, title="Desk setup", platforms=["tiktok"])
+
+        assert save(client, draft).json()["title"] == "Desk setup"
+
+    def test_an_older_app_names_the_post_in_youtubes_copy(self, client, video) -> None:
+        """The 0.3.5 app sends no title: YouTube's copy held it."""
+        draft = draft_of(
+            video,
+            copies=[{"platform": "youtube", "title": " Tour ", "text": "On YouTube"}],
+        )
+        del draft["title"]
+
+        post = save(client, draft).json()
+
+        assert post["title"] == "Tour"
+        assert post["copies"] == [
+            {"platform": "youtube", "title": None, "text": "On YouTube"}
+        ]
+
+    def test_the_title_wins_over_a_title_left_in_a_copy(self, client, video) -> None:
+        draft = draft_of(
+            video,
+            title="New",
+            copies=[{"platform": "youtube", "title": "Old", "text": "On YouTube"}],
+        )
+
+        post = save(client, draft).json()
+
+        assert post["title"] == "New"
+        assert post["copies"][0]["title"] is None
 
     def test_tiktok_is_null_when_it_is_not_a_target(self, client, video) -> None:
         assert save(client, draft_of(video)).json()["tiktok"] is None
@@ -176,6 +210,8 @@ class TestDrafts:
             {"platforms": ["myspace"]},
             {"cover_at_ms": -1},
             {"caption": None},
+            {"title": None},
+            {"title": "x" * 101},
             {"copies": [{"platform": "youtube"}]},
             {"tiktok": {"privacy": "nobody"}},
             {"schedule": {}},

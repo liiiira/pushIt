@@ -27,6 +27,24 @@ Post _post(List<PostTarget> targets, {TikTokSettings? tiktok}) => Post(
 );
 
 void main() {
+  test("carries the post's title", () {
+    final post = _post(const []).copyWith(givenTitle: 'Lav mic');
+    expect(draftFromPost(post).title, 'Lav mic');
+  });
+
+  test("an older post's title moves out of YouTube's copy", () {
+    final post = _post(const []).copyWith(
+      copies: const [
+        PlatformCopy(platform: PlatformId.youtube, title: 'Old', text: 'yt'),
+      ],
+    );
+    final draft = draftFromPost(post);
+    expect(draft.title, 'Old');
+    expect(draft.copies, const [
+      PlatformCopy(platform: PlatformId.youtube, text: 'yt'),
+    ]);
+  });
+
   test('copies the content and the platforms', () {
     final draft = draftFromPost(
       _post(const [

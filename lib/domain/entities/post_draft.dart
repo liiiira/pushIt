@@ -7,10 +7,15 @@ import 'package:pushit/domain/entities/tiktok_settings.dart';
 import 'package:pushit/domain/entities/video_asset.dart';
 import 'package:pushit/domain/enums/platform_id.dart';
 
+/// The most a post's title holds: YouTube's limit, since it becomes its
+/// title there. The server keeps the same limit.
+const maxTitleLength = 100;
+
 /// What the composer (D1–D11) builds before saving or scheduling.
 final class PostDraft extends Equatable {
   const new({
     this.video,
+    this.title = '',
     this.caption = '',
     this._platforms = const {},
     this._copies = const [],
@@ -21,6 +26,11 @@ final class PostDraft extends Equatable {
 
   /// `null` until the upload finishes.
   final VideoAsset? video;
+
+  /// The post's title (D4), `''` without one; YouTube requires one.
+  final String title;
+
+  /// The description every platform gets, unless it has its own copy.
   final String caption;
   final Set<PlatformId> _platforms;
   final List<PlatformCopy> _copies;
@@ -33,6 +43,7 @@ final class PostDraft extends Equatable {
 
   PostDraft copyWith({
     VideoAsset? Function()? video,
+    String? title,
     String? caption,
     Set<PlatformId>? platforms,
     List<PlatformCopy>? copies,
@@ -41,6 +52,7 @@ final class PostDraft extends Equatable {
     ScheduleChoice? Function()? schedule,
   }) => PostDraft(
     video: video != null ? video() : this.video,
+    title: title ?? this.title,
     caption: caption ?? this.caption,
     platforms: platforms ?? _platforms,
     copies: copies ?? _copies,
@@ -52,6 +64,7 @@ final class PostDraft extends Equatable {
   @override
   List<Object?> get props => [
     video,
+    title,
     caption,
     _platforms,
     _copies,

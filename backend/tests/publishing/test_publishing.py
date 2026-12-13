@@ -107,8 +107,9 @@ class TestPublishing:
 
         monkeypatch.setattr(pipeline, "adapter_for", Spy)
         post = PostFactory(
+            title="Tour",
             caption="Shared caption",
-            copies=[{"platform": "youtube", "title": "Tour", "text": "For YouTube"}],
+            copies=[{"platform": "youtube", "title": None, "text": "For YouTube"}],
         )
         target = TargetFactory(post=post)
 
@@ -118,6 +119,25 @@ class TestPublishing:
         assert request.reference == str(target.pk)
         assert (request.title, request.caption) == ("Tour", "For YouTube")
         assert post.video.storage_key in request.video_url
+
+    def test_a_platform_without_titles_gets_none(
+        self, run, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: list[PublishRequest] = []
+
+        class Spy(SandboxAdapter):
+            def publish(self, credentials, request):
+                asked.append(request)
+                return super().publish(credentials, request)
+
+        monkeypatch.setattr(pipeline, "adapter_for", Spy)
+        post = PostFactory(title="Tour", caption="Shared caption")
+        TargetFactory(post=post, platform=Platform.FACEBOOK)
+
+        run()
+
+        [request] = asked
+        assert (request.title, request.caption) == (None, "Shared caption")
 
 
 class TestAssisted:
@@ -423,10 +443,8 @@ class TestActivity:
             (ActivityKind.PUBLISHED, "", 1),
         ]
 
-    def test_the_title_is_the_youtube_title_or_the_first_line(self, run) -> None:
-        titled = PostFactory(
-            copies=[{"platform": "youtube", "title": " Tour ", "text": "x"}]
-        )
+    def test_the_title_is_the_posts_title_or_the_first_line(self, run) -> None:
+        titled = PostFactory(title=" Tour ")
         TargetFactory(post=titled, account=None)
         plain = TargetFactory(account=None)
 

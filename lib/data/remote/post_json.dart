@@ -21,6 +21,8 @@ VideoAsset videoFromJson(JsonMap json) => VideoAsset(
 Post postFromJson(JsonMap json) => Post(
   id: json.string('id'),
   video: videoFromJson(json.object('video')),
+  // A post kept from before 0.3.6 has no title of its own.
+  givenTitle: json.stringOrNull('title') ?? '',
   caption: json.string('caption'),
   copies: [
     for (final copy in json.objects('copies'))
@@ -91,6 +93,7 @@ JsonMap draftToJson(PostDraft draft) {
   final tiktok = draft.tiktok;
   return {
     'video_id': draft.video?.id,
+    'title': draft.title,
     'caption': draft.caption,
     'platforms': [
       for (final platform in PlatformId.values)

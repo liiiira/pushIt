@@ -98,17 +98,17 @@ class _Content extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        if (draft.platforms.contains(PlatformId.youtube)) ...[
-          _PageText(
-            key: const Key('composer-title'),
-            label: l10n.composerTitleField,
-            hint: l10n.composerTitleHint,
-            initialValue: titleOf(draft),
-            onChanged: cubit.titleChanged,
-            isTitle: true,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-        ],
+        _PageText(
+          key: const Key('composer-title'),
+          label: l10n.composerTitleField,
+          hint: draft.platforms.contains(PlatformId.youtube)
+              ? l10n.composerTitleHint
+              : l10n.composerTitleHintOptional,
+          initialValue: draft.title,
+          onChanged: cubit.titleChanged,
+          isTitle: true,
+        ),
+        const SizedBox(height: AppSpacing.xs),
         _PageText(
           key: const Key('composer-caption'),
           label: l10n.composerCaptionField,
@@ -224,9 +224,10 @@ class _PlatformToggle extends StatelessWidget {
   }
 }
 
-/// D4's title and caption: text on the page, as the design draws the
-/// caption, the caption growing with what is written, so the rows under it
-/// stay in view. Screen readers hear each by its [label].
+/// D4's title and description (the caption): text on the page, as the
+/// design draws the caption, the description growing with what is written,
+/// so the rows under it stay in view. Screen readers hear each by its
+/// [label].
 class _PageText extends StatelessWidget {
   const new({
     required this.label,

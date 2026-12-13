@@ -75,8 +75,8 @@ def test_a_platform_not_yet_published_takes_the_whole_edit(edits) -> None:
     assert outcomes(response) == {"youtube": "applied", "tiktok": "applied"}
     assert edits == []
     post.refresh_from_db()
-    assert post.caption == "New caption"
-    assert post.copies == [Copy(Platform.YOUTUBE, "New title", "New caption")]
+    assert (post.title, post.caption) == ("New title", "New caption")
+    assert post.copies == []
 
 
 def test_a_published_platform_follows_its_capabilities(edits) -> None:
@@ -165,14 +165,37 @@ def test_the_post_is_marked_changed() -> None:
     assert post.updated_at == NOW
 
 
-def test_a_title_is_kept_only_for_a_post_on_youtube() -> None:
+def test_any_post_keeps_its_new_title() -> None:
     post = PostFactory()
     TargetFactory(post=post, platform=Platform.TIKTOK)
 
     edit(post, {"title": "New title"})
 
     post.refresh_from_db()
-    assert post.copies == []
+    assert (post.title, post.copies) == ("New title", [])
+
+
+def test_a_new_title_only_stays_in_pushit_where_platforms_have_none(edits) -> None:
+    post = PostFactory(title="Old title")
+    on_platform(post, Platform.TIKTOK)
+
+    response = edit(post, {"title": "New title"})
+
+    assert outcomes(response) == {"tiktok": "notSupported"}
+    assert edits == []
+    post.refresh_from_db()
+    assert post.title == "New title"
+
+
+def test_youtubes_own_text_follows_the_new_caption() -> None:
+    copies = [{"platform": "youtube", "title": None, "text": "YouTube's own"}]
+    post = PostFactory(copies=copies)
+    TargetFactory(post=post)
+
+    edit(post, {"caption": "New caption"})
+
+    post.refresh_from_db()
+    assert post.copies == [Copy(Platform.YOUTUBE, None, "New caption")]
 
 
 def test_other_copies_keep_their_own_text() -> None:
@@ -186,8 +209,10 @@ def test_other_copies_keep_their_own_text() -> None:
     assert post.copies == [Copy(Platform.TIKTOK, None, "TikTok's own")]
 
 
-@pytest.mark.parametrize("body", [{}, {"title": None, "caption": None}])
-def test_neither_field_is_refused(body: dict) -> None:
+@pytest.mark.parametrize(
+    "body", [{}, {"title": None, "caption": None}, {"title": "x" * 101}]
+)
+def test_an_edit_without_a_fitting_field_is_refused(body: dict) -> None:
     post = PostFactory()
     TargetFactory(post=post)
 

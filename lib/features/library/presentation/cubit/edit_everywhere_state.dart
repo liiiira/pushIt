@@ -30,20 +30,31 @@ final class EditEverywhereState extends Equatable {
     return post == null ? const [] : editPlanFor(post);
   }
 
-  /// Only YouTube has titles: the field shows when the post is on it.
-  bool get hasTitle => post?.targetFor(PlatformId.youtube) != null;
-
-  bool get isTitleEdited {
+  /// The title the post has, as the field starts: empty without one, not
+  /// the caption's first line that lists show.
+  String get savedTitle {
     final post = this.post;
-    return hasTitle && post != null && title != post.title;
+    return post == null ? '' : draftFromPost(post).title;
   }
+
+  /// Every post has a title, whatever its platforms; only YouTube gets it.
+  bool get isTitleEdited => post != null && title != savedTitle;
 
   bool get hasChanges {
     final post = this.post;
     return post != null && (isTitleEdited || caption != post.caption);
   }
 
-  bool get canApply => hasChanges && caption.trim().isNotEmpty && !isSubmitting;
+  /// As on D4: a post still on YouTube keeps a title.
+  bool get needsTitle {
+    final youtube = post?.targetFor(PlatformId.youtube);
+    return youtube != null &&
+        youtube.status != TargetStatus.removed &&
+        title.trim().isEmpty;
+  }
+
+  bool get canApply =>
+      hasChanges && caption.trim().isNotEmpty && !needsTitle && !isSubmitting;
 
   /// How many platforms took the edit, once [results] are in.
   int get appliedCount =>

@@ -23,6 +23,7 @@ const _video = VideoAsset(
 
 PostDraft _draft({ScheduleChoice? schedule}) => PostDraft(
   video: _video,
+  title: 'Desk tour 2',
   caption: 'Desk tour, the sequel',
   platforms: const {PlatformId.youtube, PlatformId.instagram},
   schedule: schedule,
@@ -148,12 +149,14 @@ void main() {
           expect(draft.createdAt, testNow);
           expect(draft.targets.map((t) => t.scheduledAt), [null, null]);
 
+          expect(draft.givenTitle, 'Desk tour 2');
+
           final updated = await repository.saveDraft(
-            _draft().copyWith(caption: 'Changed'),
+            _draft().copyWith(title: 'Renamed', caption: 'Changed'),
             draftId: draft.id,
           );
           expect(updated.id, draft.id);
-          expect(updated.caption, 'Changed');
+          expect((updated.givenTitle, updated.caption), ('Renamed', 'Changed'));
           final drafts = (await repository.watchPosts().first).where(
             (p) => p.id == draft.id,
           );
@@ -329,12 +332,13 @@ void main() {
           ),
         ]);
         final post = await _post(repository, FixtureIds.morningBroll);
+        expect(post.givenTitle, 'Morning light');
         expect(post.title, 'Morning light');
         expect(post.caption, 'New caption');
         expect(post.updatedAt, testNow);
       });
 
-      test('a title edit never invents a YouTube copy', () async {
+      test('any post takes a new title, without a YouTube copy', () async {
         await repository.editEverywhere(
           FixtureIds.behindTheDesk,
           title: 'Desk',
@@ -342,7 +346,18 @@ void main() {
         );
         final post = await _post(repository, FixtureIds.behindTheDesk);
         expect(post.copyFor(PlatformId.youtube), isNull);
-        expect(post.caption, 'New caption');
+        expect((post.title, post.caption), ('Desk', 'New caption'));
+      });
+
+      test("YouTube's own text follows a new caption", () async {
+        final before = await _post(repository, FixtureIds.morningBroll);
+        expect(before.copyFor(PlatformId.youtube), isNotNull);
+        await repository.editEverywhere(
+          FixtureIds.morningBroll,
+          caption: 'New caption',
+        );
+        final post = await _post(repository, FixtureIds.morningBroll);
+        expect(post.captionFor(PlatformId.youtube), 'New caption');
       });
 
       group('deleteEverywhere', () {

@@ -41,6 +41,7 @@
           }
         ]
       },
+      "title": "",
       "caption": "Unboxing the lav mic",
       "copies": [],
       "cover_at_ms": 0,
@@ -96,6 +97,7 @@
           }
         ]
       },
+      "title": "Morning b-roll",
       "caption": "First light.",
       "copies": [],
       "cover_at_ms": 0,
@@ -171,11 +173,12 @@
           }
         ]
       },
+      "title": "Studio tour, part 2",
       "caption": "The second half of the studio.",
       "copies": [
         {
           "platform": "youtube",
-          "title": "Studio tour, part 2",
+          "title": null,
           "text": "The second half of the studio."
         }
       ],
