@@ -1,11 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pushit/app/kept_videos_coordinator.dart';
+import 'package:pushit/app/kept_data_coordinator.dart';
+import 'package:pushit/core/images/kept_frames.dart';
 import 'package:pushit/data/fake/fixtures/fixture_posts.dart';
 import 'package:pushit/domain/domain.dart';
 
 import '../helpers/helpers.dart';
+
+/// Records what the coordinator asks of the kept frames.
+final class _Frames implements KeptFrames {
+  final List<Set<String>> keptOnly = [];
+  int cleared = 0;
+
+  @override
+  Future<void> keepOnly(Set<String> urls) async => keptOnly.add(urls);
+
+  @override
+  Future<void> clear() async => cleared++;
+}
 
 /// Records what the coordinator asks of the phone's copies.
 final class _Videos implements AssistedVideoRepository {
@@ -41,16 +54,19 @@ const _sara = User(
 
 void main() {
   late _Videos videos;
+  late _Frames frames;
   late StreamController<List<Post>> posts;
   late StreamController<User?> users;
-  late KeptVideosCoordinator coordinator;
+  late KeptDataCoordinator coordinator;
 
   setUp(() {
     videos = _Videos();
+    frames = _Frames();
     posts = StreamController.broadcast();
     users = StreamController.broadcast();
-    coordinator = KeptVideosCoordinator(
+    coordinator = KeptDataCoordinator(
       videos: videos,
+      frames: frames,
       posts: () => posts.stream,
       users: users.stream,
     )..start();
@@ -70,6 +86,7 @@ void main() {
     await pumpEventQueue();
 
     expect(videos.keptOnly, [videosStillNeeded(all)]);
+    expect(frames.keptOnly, [framesStillNeeded(all)]);
   });
 
   test('nobody signed in: every copy goes', () async {
@@ -81,6 +98,7 @@ void main() {
     await pumpEventQueue();
 
     expect(videos.cleared, 1);
+    expect(frames.cleared, 1);
   });
 
   test('a failure of the posts changes nothing', () async {
@@ -91,5 +109,6 @@ void main() {
 
     expect(videos.keptOnly, isEmpty);
     expect(videos.cleared, 0);
+    expect(frames.keptOnly, isEmpty);
   });
 }
