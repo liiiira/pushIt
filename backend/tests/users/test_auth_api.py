@@ -8,6 +8,18 @@ from tests.users.factories import UserFactory
 PASSWORD = "correct horse"
 
 
+def check_misses_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first lookup of the email misses: the other request commits just after."""
+    lookup = User.objects.filter
+    calls: list[None] = []
+
+    def missing_first(*args, **kwargs):
+        calls.append(None)
+        return User.objects.none() if len(calls) == 1 else lookup(*args, **kwargs)
+
+    monkeypatch.setattr(User.objects, "filter", missing_first)
+
+
 def register(client: APIClient, **overrides) -> dict:
     body = {
         "name": "Lyes B.",
@@ -82,6 +94,21 @@ def test_an_email_registers_once_whatever_its_case(api_client) -> None:
 
     assert response.status_code == 400
     assert fields_of(response) == ["email"]
+
+
+@pytest.mark.django_db
+def test_two_sign_ups_at_once_with_one_email_refuse_the_later(
+    api_client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Both pass the check; the database's unique email refuses one: not a 500."""
+    UserFactory(email="LYES@example.com")
+    check_misses_once(monkeypatch)
+
+    response = register(api_client)
+
+    assert response.status_code == 400
+    assert fields_of(response) == ["email"]
+    assert User.objects.count() == 1
 
 
 @pytest.mark.django_db

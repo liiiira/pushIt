@@ -33,6 +33,18 @@ def google(monkeypatch: pytest.MonkeyPatch, settings: Any) -> dict:
     return claims
 
 
+def check_misses_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first lookup of the email misses: the other request commits just after."""
+    lookup = User.objects.filter
+    calls: list[None] = []
+
+    def missing_first(*args, **kwargs):
+        calls.append(None)
+        return User.objects.none() if len(calls) == 1 else lookup(*args, **kwargs)
+
+    monkeypatch.setattr(User.objects, "filter", missing_first)
+
+
 def continue_with_google(client: APIClient, token: str = GOOD_TOKEN, **extra: str):
     body = {"id_token": token, "time_zone": "Africa/Algiers"} | extra
     return client.post("/api/v1/auth/google", body, format="json")
@@ -52,6 +64,21 @@ def test_a_new_creator_gets_a_verified_account(api_client: APIClient) -> None:
     )
     assert user.is_email_verified
     assert not user.has_usable_password()
+
+
+@pytest.mark.django_db
+def test_two_sign_ins_at_once_share_one_new_account(
+    api_client: APIClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A double tap: both find no account; the later signs in to the other's."""
+    user = UserFactory(email="lyes@example.com", is_email_verified=True)
+    check_misses_once(monkeypatch)
+
+    response = continue_with_google(api_client)
+
+    assert response.status_code == 200
+    assert response.json()["user"]["id"] == str(user.id)
+    assert User.objects.count() == 1
 
 
 @pytest.mark.django_db
