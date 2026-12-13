@@ -53,8 +53,8 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
   StreamSubscription<List<Post>>? _subscription;
   StreamSubscription<User?>? _user;
 
-  /// Set once the user stream says nobody is signed in.
-  bool _isSignedOut = false;
+  /// Whether someone is signed in; `null` until the user stream says.
+  bool? _isSignedIn;
 
   /// The posts last seen; `null` until the first emission, which is only a
   /// baseline.
@@ -90,11 +90,12 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
   }
 
   void _onUser(User? user) {
-    _isSignedOut = user == null;
-    if (!_isSignedOut) return;
-    // The next account's first posts are a new baseline.
-    _posts = null;
+    final wasSignedIn = _isSignedIn ?? false;
+    _isSignedIn = user != null;
+    if (user != null) return;
     unawaited(widget.notifications.cancelAll());
+    // A sign-out: the next account's first posts are a new baseline.
+    if (wasSignedIn) _posts = null;
   }
 
   Future<void> _start() async {
@@ -105,11 +106,11 @@ class _AssistedReminderListenerState extends State<AssistedReminderListener> {
   }
 
   void _onPosts(List<Post> posts) {
-    if (!_firstPosts.isCompleted) _firstPosts.complete(posts);
-    if (_isSignedOut) return;
     final before = _posts;
     _posts = posts;
-    if (before == null) return;
+    if (!_firstPosts.isCompleted) _firstPosts.complete(posts);
+    // Signed out, the posts only keep the baseline current.
+    if (before == null || _isSignedIn == false) return;
     for (final ended in endedReminders(before, posts)) {
       unawaited(widget.notifications.cancel(ended));
     }

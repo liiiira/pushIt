@@ -61,9 +61,13 @@ void main() {
         .thenAnswer((_) async => null);
   });
 
-  /// Signed in: G1 only reminds the signed-in creator.
-  Future<void> pump(WidgetTester tester, {_Videos? videos}) async {
-    await deps.auth.signInWithGoogle();
+  /// Signed in by default: G1 only reminds the signed-in creator.
+  Future<void> pump(
+    WidgetTester tester, {
+    _Videos? videos,
+    bool signedIn = true,
+  }) async {
+    if (signedIn) await deps.auth.signInWithGoogle();
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
@@ -155,6 +159,22 @@ void main() {
       await tester.pump();
 
       expect(notifications.shown, isEmpty);
+    });
+
+    testWidgets('signed in after the start, the next change reminds', (
+      tester,
+    ) async {
+      // As on the fakes: the posts arrive before anyone signs in.
+      await pump(tester, signedIn: false);
+      await deps.auth.signInWithGoogle();
+      await tester.pump();
+
+      await remindBehindTheDesk(tester);
+
+      expect(
+        notifications.shown.single.reminder.postId,
+        FixtureIds.behindTheDesk,
+      );
     });
 
     testWidgets('the next account starts a new baseline', (tester) async {
