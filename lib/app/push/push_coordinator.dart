@@ -84,7 +84,7 @@ String routeFor(PushMessage message) {
       RoutePaths.libraryPostFor(postId),
     ActivityKind.reconnectNeeded => RoutePaths.accounts,
     ActivityKind.assistedReminder when postId != null && platform != null =>
-      RoutePaths.assistedFor(postId, platform.name),
+      RoutePaths.assistedFor(postId, platform.name, fromReminder: true),
     _ => RoutePaths.activity,
   };
 }

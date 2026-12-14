@@ -26,6 +26,15 @@ final class FakeAssistedVideoRepository implements AssistedVideoRepository {
   }
 
   @override
+  Future<void> openPage(PlatformId platform, Uri page) async {
+    try {
+      await launchUrl(page, mode: LaunchMode.externalApplication);
+    } on Object {
+      // No browser in tests; the steps stay on screen.
+    }
+  }
+
+  @override
   Future<void> keep(String videoId, String filePath) async =>
       _kept.add(videoId);
 

@@ -15,6 +15,10 @@ abstract interface class AssistedVideoRepository {
     String caption = '',
   });
 
+  /// Opens [page], the post's page on [platform] (G3), in the platform's
+  /// app on a task of its own, else wherever Android opens links.
+  Future<void> openPage(PlatformId platform, Uri page);
+
   /// Keeps a copy of [filePath], the picked video, as [videoId].
   Future<void> keep(String videoId, String filePath);
 

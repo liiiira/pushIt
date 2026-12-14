@@ -28,4 +28,19 @@ void main() {
     expect(manifest, contains('android.intent.action.SEND'));
     expect(manifest, contains('android:mimeType="video/*"'));
   });
+
+  test("G3's link opens in the platform's app, in its own task", () {
+    final activity = File(
+      'android/app/src/main/kotlin/app/pushit/pushit/MainActivity.kt',
+    ).readAsStringSync();
+    final openLink = RegExp(
+      r'private fun openLink\(.*?\n    }\n',
+      dotAll: true,
+    ).firstMatch(activity)?.group(0);
+
+    expect(activity, contains('"openLink" ->'));
+    expect(openLink, isNotNull);
+    expect(openLink, contains('Intent.ACTION_VIEW'));
+    expect(openLink, contains('Intent.FLAG_ACTIVITY_NEW_TASK'));
+  });
 }

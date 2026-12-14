@@ -26,7 +26,6 @@ import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/assisted/presentation/cubit/assisted_cubit.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// Back to where G2/G3 was opened from, or home when it was opened on its
 /// own (from the G1 notification).
@@ -129,19 +128,11 @@ class _Content extends StatelessWidget {
   final AssistedMode mode;
 
   /// G2: copies the caption, then the cubit opens the platform's app with
-  /// the video. G3: opens the video's page; without one, the cubit opens
-  /// the platform's app.
+  /// the video. G3: the cubit opens the video's page, or the app.
   Future<void> _open(BuildContext context) async {
     final cubit = context.read<AssistedCubit>();
-    final page = post.targetFor(platform)?.url;
     if (mode == AssistedMode.post) {
       await Clipboard.setData(ClipboardData(text: post.captionFor(platform)));
-    } else if (page != null) {
-      try {
-        await launchUrl(page, mode: LaunchMode.externalApplication);
-      } on Object {
-        // The steps stay on screen; the creator can open the app by hand.
-      }
     }
     await cubit.openTapped();
   }

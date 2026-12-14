@@ -33,6 +33,9 @@ final class _Videos implements AssistedVideoRepository {
   }) async => OpenedWith.platformHome;
 
   @override
+  Future<void> openPage(PlatformId platform, Uri page) async {}
+
+  @override
   Future<void> keep(String videoId, String filePath) async {}
 
   @override

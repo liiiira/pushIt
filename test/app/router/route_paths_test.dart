@@ -27,6 +27,10 @@ void main() {
       );
       expect(RoutePaths.assistedFor('p1', 'tiktok'), '/assisted/p1/tiktok');
       expect(
+        RoutePaths.assistedFor('p1', 'tiktok', fromReminder: true),
+        '/assisted/p1/tiktok?from=reminder',
+      );
+      expect(
         RoutePaths.assistedDeleteFor('p1', 'tiktok'),
         '/assisted/p1/tiktok/delete',
       );

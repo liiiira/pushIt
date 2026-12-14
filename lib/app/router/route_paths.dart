@@ -24,6 +24,10 @@ abstract final class RouteSegments {
 
   static const platform = 'platform';
 
+  /// G2's query when a reminder opens it: `?from=reminder`.
+  static const from = 'from';
+  static const reminder = 'reminder';
+
   static const plans = 'plans';
   static const notifications = 'notifications';
   static const invite = 'invite';
@@ -111,9 +115,18 @@ abstract final class RoutePaths {
   static String libraryPostDeleteResultFor(String postId) =>
       '${libraryPostDeleteFor(postId)}/${RouteSegments.result}';
 
-  /// [platform] is the `PlatformId` name, e.g. `tiktok`.
-  static String assistedFor(String postId, String platform) =>
-      '/assisted/${_encode(postId)}/${_encode(platform)}';
+  /// G2. [platform] is the `PlatformId` name, e.g. `tiktok`. [fromReminder]
+  /// when a reminder opens it, so that once posted it shows the post (see
+  /// `AssistedEntry.isFromReminder`).
+  static String assistedFor(
+    String postId,
+    String platform, {
+    bool fromReminder = false,
+  }) {
+    final path = '/assisted/${_encode(postId)}/${_encode(platform)}';
+    if (!fromReminder) return path;
+    return '$path?${RouteSegments.from}=${RouteSegments.reminder}';
+  }
 
   static String assistedDeleteFor(String postId, String platform) =>
       '${assistedFor(postId, platform)}/${RouteSegments.delete}';
