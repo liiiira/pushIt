@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pushit/app/app.dart';
-import 'package:pushit/app/kept_videos_coordinator.dart';
+import 'package:pushit/app/kept_data_coordinator.dart';
 import 'package:pushit/app/push/push_coordinator.dart';
 import 'package:pushit/app/refresh_on_reconnect.dart';
 import 'package:pushit/app/refresh_on_resume.dart';
@@ -14,7 +14,7 @@ import 'package:pushit/app/router/open_from_outside.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/dev_tools.dart';
-import 'package:pushit/core/images/kept_frame_image.dart';
+import 'package:pushit/core/images/kept_frames.dart';
 import 'package:pushit/core/preferences/app_preferences.dart';
 import 'package:pushit/data/dependencies.dart';
 import 'package:pushit/data/fake/fake_posts_repository.dart';
@@ -172,18 +172,13 @@ final class _Session {
       open: (location) => openFromOutside(session.router, location),
     )..start();
     cleanUps.insert(0, coordinator.dispose);
-    final videos = KeptVideosCoordinator(
+    final kept = KeptDataCoordinator(
       videos: dependencies.assistedVideos,
+      frames: DeviceKeptFrames(clock: dependencies.clock),
       posts: dependencies.posts.watchPosts,
       users: dependencies.auth.watchUser(),
     )..start();
-    cleanUps.insert(0, videos.dispose);
-    // The kept frames go with the rest of the kept data.
-    final frames = dependencies.auth
-        .watchUser()
-        .where((user) => user == null)
-        .listen((_) => unawaited(clearKeptFrames()));
-    cleanUps.insert(0, () => unawaited(frames.cancel()));
+    cleanUps.insert(0, kept.dispose);
     return session;
   }
 

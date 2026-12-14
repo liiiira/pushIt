@@ -120,7 +120,9 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - **The phone keeps the last answers (I1)** in SQLite: the posts (`PostCache`), and the accounts, plan, usage and activity (`ValueCache`, through `RemoteCache`'s `kept`). They are the API's JSON, for the signed-in user.
   - A start without network shows them before the network answers, and instead of an error while there is none: Home opens offline.
   - When nobody is signed in, after a sign-out, a session the server ended, or a start without a session, everything kept is deleted.
-- **Thumbnails are kept too** (`KeptFrameImage`, `lib/core/images/kept_frame_image.dart`): each video frame shown once is saved in `files/kept_frames`, so offline thumbnails are not grey. `clearKeptFrames` deletes them with the rest at sign-out.
+- **Thumbnails are kept too** (`KeptFrameImage`, `lib/core/images/kept_frame_image.dart`): each video frame shown once is saved in `files/kept_frames`, so offline thumbnails are not grey.
+  - The frames download over one shared `HttpClient`, and a download silent for 15 s fails, so the thumbnail is tried again.
+  - `KeptDataCoordinator` (`lib/app`, through `KeptFrames`) keeps only the frames of the posts (`framesStillNeeded`); a frame no post shows goes once a day old. Whenever nobody is signed in, they all go, and a frame still downloading then is shown but not kept.
 
 **Repositories**
 - `lib/data/remote/<name>_repository.dart` (`RemoteXRepository`), each owned like its feature (`docs/PLAN.md`).
@@ -131,7 +133,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - `ConnectivityRepository`: `DeviceConnectivityRepository` on `connectivity_plus`. Any network counts as online, and so does a state the device can't read: a lost API shows as a `NetworkFailure`.
 - picking a video: Android's photo picker, with no media permission (#130). Closing it without choosing returns `null`.
 - **Kept videos (`AssistedVideoRepository`, `KeptVideos`):** when an upload completes, the picked file is copied to `files/assisted_videos/<video id>.<ext>`, so assisted posting can hand the video to the platform's app without downloading it again.
-  - `KeptVideosCoordinator` (`lib/app`) keeps only what `videosStillNeeded` returns: drafts, and posts still scheduled or waiting for the creator. A copy no post needs goes once a day old.
+  - `KeptDataCoordinator` (`lib/app`) keeps only what `videosStillNeeded` returns: drafts, and posts still scheduled or waiting for the creator. A copy no post needs goes once a day old.
   - Whenever nobody is signed in, every copy is deleted.
   - Best effort: without a copy, the creator picks the video from the gallery.
   - G3's link to the video: `openPage` opens it in the platform's app (`openLink` on the channel below), in its own task, else wherever Android opens links; `url_launcher` is only the last resort.

@@ -54,4 +54,27 @@ void main() {
       isEmpty,
     );
   });
+
+  test("framesStillNeeded: every frame of every post's video, drafts too", () {
+    VideoFrame frame(String url) => VideoFrame(at: Duration.zero, url: url);
+    final published = _post('v1', [TargetStatus.published]);
+    final draft = _post('v2', [], isDraft: true);
+
+    expect(
+      framesStillNeeded([
+        published.copyWith(
+          video: published.video.copyWith(
+            frames: [
+              frame('https://s/f/v1/0.jpg'),
+              frame('https://s/f/v1/1.jpg'),
+            ],
+          ),
+        ),
+        draft.copyWith(
+          video: draft.video.copyWith(frames: [frame('https://s/f/v2/0.jpg')]),
+        ),
+      ]),
+      {'https://s/f/v1/0.jpg', 'https://s/f/v1/1.jpg', 'https://s/f/v2/0.jpg'},
+    );
+  });
 }
