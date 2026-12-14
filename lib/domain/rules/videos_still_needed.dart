@@ -14,3 +14,10 @@ Set<String> videosStillNeeded(List<Post> posts) => {
         ))
       post.video.id,
 };
+
+/// The frames the phone keeps for thumbnails: every frame of every post's
+/// video, drafts too (the cover shows in lists; D6 offers all of them).
+Set<String> framesStillNeeded(List<Post> posts) => {
+  for (final post in posts)
+    for (final frame in post.video.frames) frame.url,
+};

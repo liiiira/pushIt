@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -10,10 +11,21 @@ import 'package:path_provider/path_provider.dart';
 Future<Directory> keptFramesFolder() async =>
     Directory('${(await getApplicationSupportDirectory()).path}/kept_frames');
 
+/// The file a frame is kept in: its link without the signature, which
+/// changes each time the server signs the same file again.
+String keptFrameName(String url) {
+  final uri = Uri.parse(url);
+  return '${uri.host}${uri.path}'.replaceAll(RegExp('[^A-Za-z0-9.-]'), '_');
+}
+
+/// Counts the clean-ups, so a download that ends after one is not kept.
+int _clearings = 0;
+
 /// Forgets every kept frame, with the rest of the kept data at sign-out.
 Future<void> clearKeptFrames({
   Future<Directory> Function() folder = keptFramesFolder,
 }) async {
+  _clearings++;
   try {
     final kept = await folder();
     if (kept.existsSync()) kept.deleteSync(recursive: true);
@@ -22,18 +34,71 @@ Future<void> clearKeptFrames({
   }
 }
 
-Future<Uint8List> _download(Uri uri) async {
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+/// Deletes the kept frames of no link in [urls] once older than [grace]
+/// (the covers of a video still being composed are in no post yet), and
+/// any write cut short.
+Future<void> keepOnlyKeptFrames(
+  Set<String> urls, {
+  required DateTime now,
+  Future<Directory> Function() folder = keptFramesFolder,
+  Duration grace = const Duration(days: 1),
+}) async {
+  final keep = {for (final url in urls) keptFrameName(url)};
+  final cutoff = now.subtract(grace);
   try {
-    final response = await (await client.getUrl(uri)).close();
-    if (response.statusCode != HttpStatus.ok) {
-      throw HttpException('HTTP ${response.statusCode}', uri: uri);
+    final kept = await folder();
+    if (!kept.existsSync()) return;
+    for (final file in kept.listSync().whereType<File>()) {
+      final name = file.uri.pathSegments.last;
+      try {
+        if (keep.contains(name)) continue;
+        if (file.lastModifiedSync().isAfter(cutoff)) continue;
+        file.deleteSync();
+      } on Object {
+        // Gone already, or busy: the next change of the posts tries again.
+      }
     }
-    return await consolidateHttpClientResponseBytes(response);
-  } finally {
-    client.close();
+  } on Object {
+    // No folder to read: nothing kept.
   }
 }
+
+/// One client for every frame, so a long list reuses its connections
+/// instead of opening one, and shaking hands, per thumbnail.
+final HttpClient _client = HttpClient()
+  ..connectionTimeout = const Duration(seconds: 15);
+
+const Duration _stall = Duration(seconds: 15);
+
+/// Downloads a frame. Fails when the server stays silent for [stall], before
+/// answering or halfway through, so the thumbnail can be tried again.
+@visibleForTesting
+Future<Uint8List> downloadFrame(
+  Uri uri, {
+  HttpClient? client,
+  Duration stall = _stall,
+}) async {
+  final request = await (client ?? _client).getUrl(uri);
+  final response = await request.close().timeout(
+    stall,
+    onTimeout: () {
+      request.abort();
+      throw TimeoutException('No answer for $uri', stall);
+    },
+  );
+  if (response.statusCode != HttpStatus.ok) {
+    // Read to the end, so the connection serves the next frame.
+    unawaited(
+      response.drain<void>().timeout(stall).then((_) {}, onError: (_) {}),
+    );
+    throw HttpException('HTTP ${response.statusCode}', uri: uri);
+  }
+  final bytes = BytesBuilder(copy: false);
+  await response.timeout(stall).forEach(bytes.add);
+  return bytes.takeBytes();
+}
+
+Future<Uint8List> _download(Uri uri) => downloadFrame(uri);
 
 /// A video frame's picture (the D6 covers), kept on the phone once loaded,
 /// so thumbnails still show offline. The same file signed again is the
@@ -48,10 +113,7 @@ final class KeptFrameImage extends ImageProvider<KeptFrameImage> {
   final Future<Uint8List> Function(Uri uri) fetch;
 
   /// The file's place, without the link's signature.
-  String get _name {
-    final uri = Uri.parse(url);
-    return '${uri.host}${uri.path}'.replaceAll(RegExp('[^A-Za-z0-9.-]'), '_');
-  }
+  String get _name => keptFrameName(url);
 
   @override
   Future<KeptFrameImage> obtainKey(ImageConfiguration configuration) =>
@@ -86,6 +148,7 @@ final class KeptFrameImage extends ImageProvider<KeptFrameImage> {
   /// The kept copy, or else the download, which is then kept.
   @visibleForTesting
   Future<Uint8List> bytes() async {
+    final clearings = _clearings; // before any wait
     File? file;
     try {
       file = File('${(await folder()).path}/$_name');
@@ -94,7 +157,8 @@ final class KeptFrameImage extends ImageProvider<KeptFrameImage> {
       file = null; // No folder (tests): straight from the link.
     }
     final bytes = await fetch(Uri.parse(url));
-    if (file != null) {
+    // Signed out meanwhile: shown, but nothing of the account is kept.
+    if (file != null && clearings == _clearings) {
       try {
         file.parent.createSync(recursive: true);
         // Written aside first, so a half file is never read back.
