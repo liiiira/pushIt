@@ -73,6 +73,26 @@ final class KeptVideos implements AssistedVideoRepository {
     return OpenedWith.platformHome;
   }
 
+  @override
+  Future<void> openPage(PlatformId platform, Uri page) async {
+    // Through MainActivity: url_launcher would start the platform's app
+    // inside pushIt's task, as the TikTok hand-off once did.
+    try {
+      final opened = await _channel.invokeMethod<bool>('openLink', {
+        'url': page.toString(),
+        'packages': platformAppPackages(platform),
+      });
+      if (opened ?? false) return;
+    } on Object {
+      // Android could not open it: url_launcher instead.
+    }
+    try {
+      await _launch(page);
+    } on Object {
+      // The steps stay on screen; the creator can open the app by hand.
+    }
+  }
+
   static Future<Directory> _defaultFolder() async => Directory(
     '${(await getApplicationSupportDirectory()).path}/assisted_videos',
   );

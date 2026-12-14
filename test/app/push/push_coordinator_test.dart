@@ -189,7 +189,8 @@ void main() {
           postId: 'p1',
           platform: PlatformId.instagram,
         ),
-        RoutePaths.assistedFor('p1', 'instagram'),
+        // From a reminder: once posted, G2 shows the post.
+        RoutePaths.assistedFor('p1', 'instagram', fromReminder: true),
       ),
       // Without what the screen needs: the activity list.
       (const PushMessage(kind: ActivityKind.published), RoutePaths.activity),

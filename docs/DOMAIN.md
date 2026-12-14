@@ -74,7 +74,8 @@ FeedbackRepository: send(kind, message, includeDeviceDetails)
 ConnectivityRepository: watchOnline() -> Stream<bool>
 PushTokenRepository: register(token)   // the device's FCM token; Dependencies.pushTokens, the fake keeps lastToken
 AssistedVideoRepository: keep(videoId, filePath), has(videoId), keepOnly(videoIds), clear(),
-                         open(platform, {videoId, caption}) -> OpenedWith (app | shareSheet | platformHome)
+                         open(platform, {videoId, caption}) -> OpenedWith (app | shareSheet | platformHome),
+                         openPage(platform, page)   // G3's link to the video, in the platform's app, in its own task
                          // the phone's copy of each uploaded video, for assisted posting (G2); best effort
 ```
 `AppFailure` (sealed, in `lib/core`, written by A): `NetworkFailure`, `NotFoundFailure`, `LimitReachedFailure`, `ValidationFailure`, `CanceledFailure`, `UnknownFailure`. Cubits catch these and map them to state. `CanceledFailure` means the creator backed out (closed the sign-in browser of a connection): a cubit stops and shows nothing.

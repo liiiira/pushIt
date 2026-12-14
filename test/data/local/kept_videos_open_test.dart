@@ -26,7 +26,10 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
           if (answer is Exception) throw answer! as Exception;
-          return call.method == 'openApp' ? hasApp : answer;
+          return switch (call.method) {
+            'openApp' || 'openLink' => hasApp,
+            _ => answer,
+          };
         });
   });
   tearDown(() {
@@ -108,5 +111,31 @@ void main() {
       OpenedWith.platformHome,
     );
     expect(launched, [Uri.parse('https://www.tiktok.com')]);
+  });
+
+  group('openPage (G3, the link to the video)', () {
+    final page = Uri.parse('https://www.tiktok.com/@me/video/1');
+
+    test("opens it in the platform's app, in a task of its own", () async {
+      final kept = await withCopyOf('v1');
+
+      await kept.openPage(PlatformId.tiktok, page);
+
+      expect(calls.single.method, 'openLink');
+      expect(calls.single.arguments, {
+        'url': 'https://www.tiktok.com/@me/video/1',
+        'packages': ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill'],
+      });
+      expect(launched, isEmpty);
+    });
+
+    test('when Android cannot open it, it opens as before', () async {
+      hasApp = false;
+      final kept = await withCopyOf('v1');
+
+      await kept.openPage(PlatformId.tiktok, page);
+
+      expect(launched, [page]);
+    });
   });
 }

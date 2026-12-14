@@ -134,6 +134,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
   - `KeptVideosCoordinator` (`lib/app`) keeps only what `videosStillNeeded` returns: drafts, and posts still scheduled or waiting for the creator. A copy no post needs goes once a day old.
   - Whenever nobody is signed in, every copy is deleted.
   - Best effort: without a copy, the creator picks the video from the gallery.
+  - G3's link to the video: `openPage` opens it in the platform's app (`openLink` on the channel below), in its own task, else wherever Android opens links; `url_launcher` is only the last resort.
   - The hand-off: `open` sends the copy to the platform's app over the `app.pushit/assisted` channel (`MainActivity.kt`). That is an `ACTION_SEND` of a `content://` URI from `AssistedVideoProvider`, a FileProvider over `files/assisted_videos` only, to the first installed package of `platformAppPackages`, else to Android's share menu. Without a copy, or if Android refuses, it opens the platform's app through its launcher (`openApp` on the same channel), in its own task; only without the app does it open `platformHomeUri`, since the website would open in that app's web view, inside pushIt's task.
   - The manifest's `<queries>` lists `ACTION_SEND video/*` and each platform app's `<package>`, so Android 11 and later let the app see TikTok and the others. The packages are also in `platformAppPackages`; keep the two lists equal.
   - TikTok mostly ignores the text sent with a video, so G2 still copies the caption to the clipboard.
