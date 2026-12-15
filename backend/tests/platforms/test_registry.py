@@ -18,6 +18,7 @@ from pushit.core.choices import Platform
 from pushit.platforms import registry
 from pushit.platforms.adapter import PlatformError
 from pushit.platforms.choices import TargetFailureReason
+from pushit.platforms.instagram import InstagramAdapter
 from pushit.platforms.sandbox import SandboxAdapter
 from pushit.platforms.youtube import YoutubeAdapter
 from pushit.posts.choices import TargetStatus
@@ -66,6 +67,20 @@ def test_with_its_keys_youtube_is_real_and_the_others_stay_sandboxed() -> None:
     for platform in set(Platform) - {Platform.YOUTUBE}:
         assert isinstance(registry.adapter_for(platform), SandboxAdapter)
         assert registry.has_our_consent_page(platform)
+
+
+@pytest.fixture
+def meta_keys(settings: Any) -> None:
+    settings.META_APP_ID = "app"
+    settings.META_APP_SECRET = "secret"
+    settings.META_LOGIN_CONFIG_ID = "config"
+
+
+@pytest.mark.usefixtures("meta_keys")
+def test_with_its_keys_instagram_is_real() -> None:
+    assert isinstance(registry.adapter_for(Platform.INSTAGRAM), InstagramAdapter)
+    assert not registry.has_our_consent_page(Platform.INSTAGRAM)
+    assert isinstance(registry.adapter_for(Platform.YOUTUBE), SandboxAdapter)
 
 
 @pytest.mark.usefixtures("youtube_keys", "no_sandbox")

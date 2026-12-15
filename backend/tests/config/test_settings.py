@@ -284,3 +284,31 @@ def test_production_without_email_needs_no_sender() -> None:
     result = start_production(EMAIL_URL=None, DEFAULT_FROM_EMAIL="")
 
     assert result.returncode == 0, result.stderr
+
+
+_META = {
+    "META_APP_ID": "1",
+    "META_APP_SECRET": "secret",
+    "META_LOGIN_CONFIG_ID": "2",
+}
+
+
+def test_tests_never_reach_instagram_whatever_the_env_says() -> None:
+    names = ", ".join(f"repr(s.{name})" for name in _META)
+    result = subprocess.run(  # noqa: S603 (fixed arguments, no shell)
+        [sys.executable, "-c", f"import config.settings.test as s; print({names})"],
+        env=os.environ | _META,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.stdout.split() == ["''", "''", "''"], result.stderr
+
+
+@pytest.mark.parametrize("missing", list(_META))
+def test_one_meta_key_without_the_others_is_refused(missing: str) -> None:
+    result = start_production(**(_META | {missing: ""}))
+
+    assert result.returncode != 0
+    assert "META_APP_SECRET and META_LOGIN_CONFIG_ID go together" in result.stderr
