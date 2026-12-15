@@ -5,33 +5,26 @@ checks what is on YouTube, not which calls were made.
 `fail` queues an answer, or an exception, for the next call to an address.
 """
 
-import io
-import json
-from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
-from urllib.parse import parse_qs, urlsplit
 
 import requests
+
+from tests.platforms.fake_http import (
+    VIDEO_URL,
+    Failures,
+    answer,
+    query_of,
+    stored_video,
+)
+
+__all__ = ["VIDEO_URL", "FakeGoogle", "answer", "query_of", "refusal"]
 
 TOKEN = "https://oauth2.googleapis.com/token"
 REVOKE = "https://oauth2.googleapis.com/revoke"
 API = "https://youtube.googleapis.com/youtube/v3"
 UPLOAD = "https://youtube.googleapis.com/upload/youtube/v3/videos"
-VIDEO_URL = "https://storage.example/videos/tour.mp4?signature=s3cret"
 
 YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube"
-
-
-def answer(
-    status: int, body: Any = None, headers: Mapping[str, str] | None = None
-) -> requests.Response:
-    response = requests.Response()
-    response.status_code = status
-    data = body if isinstance(body, bytes) else json.dumps(body or {}).encode()
-    response.raw = io.BytesIO(data)
-    response.headers.update(headers or {})
-    return response
 
 
 def refusal(status: int, reason: str) -> requests.Response:
@@ -49,16 +42,7 @@ class Upload:
 
 
 @dataclass
-class Failure:
-    method: str
-    url: str
-    result: requests.Response | Exception
-    after_it_worked: bool
-    skip: int
-
-
-@dataclass
-class FakeGoogle:
+class FakeGoogle(Failures):
     video: bytes = b"0123456789"
     channel: dict | None = field(
         default_factory=lambda: {
@@ -71,22 +55,7 @@ class FakeGoogle:
     videos: dict[str, dict] = field(default_factory=dict)
     uploads: dict[str, Upload] = field(default_factory=dict)
     revoked: list[str] = field(default_factory=list)
-    calls: list[tuple[str, str, dict]] = field(default_factory=list)
-    _failures: list[Failure] = field(default_factory=list)
     _tokens: int = 0
-
-    def fail(
-        self,
-        method: str,
-        url: str,
-        result: requests.Response | Exception,
-        *,
-        after_it_worked: bool = False,
-        skip: int = 0,
-    ) -> None:
-        """The next such call fails, or the one after `skip` others.
-        `after_it_worked`: Google did what was asked, then its answer was lost."""
-        self._failures.append(Failure(method, url, result, after_it_worked, skip))
 
     @property
     def finished(self) -> list[str]:
@@ -98,30 +67,6 @@ class FakeGoogle:
             if len(upload.received) == upload.size
         ]
 
-    def calls_to(self, method: str, url: str) -> list[dict]:
-        return [k for m, u, k in self.calls if m == method and u.startswith(url)]
-
-    def request(self, method: str, url: str, **kwargs: Any) -> requests.Response:
-        assert kwargs.get("timeout"), f"{method} {url} would wait for ever"
-        self.calls.append((method, url, kwargs))
-        failure = self._next_failure(method, url)
-        if failure is None:
-            return self._answer(method, url, kwargs)
-        if failure.after_it_worked:
-            self._answer(method, url, kwargs)
-        if isinstance(failure.result, Exception):
-            raise failure.result
-        return failure.result
-
-    def _next_failure(self, method: str, url: str) -> Failure | None:
-        for failure in self._failures:
-            if failure.method == method and url.startswith(failure.url):
-                if failure.skip == 0:
-                    self._failures.remove(failure)
-                    return failure
-                failure.skip -= 1
-        return None
-
     def _answer(self, method: str, url: str, kwargs: dict) -> requests.Response:
         if url == TOKEN:
             return self._token(kwargs["data"])
@@ -129,17 +74,8 @@ class FakeGoogle:
             self.revoked.append(kwargs["data"]["token"])
             return answer(200)
         if url == VIDEO_URL:
-            return self._stored_video(kwargs.get("headers", {}))
+            return stored_video(self.video, kwargs.get("headers", {}))
         return self._youtube(method, url, kwargs)
-
-    def _stored_video(self, headers: dict) -> requests.Response:
-        assert set(headers) <= {"Range"}, "the storage must not see Google's token"
-        if "Range" not in headers:
-            return answer(200, self.video, {"Content-Length": str(len(self.video))})
-        start = int(headers["Range"].removeprefix("bytes=").removesuffix("-"))
-        rest = self.video[start:]
-        assert rest, "the storage answers 416"
-        return answer(206, rest, {"Content-Length": str(len(rest))})
 
     def _youtube(self, method: str, url: str, kwargs: dict) -> requests.Response:
         bearer = kwargs["headers"]["Authorization"]
@@ -209,7 +145,3 @@ class FakeGoogle:
             return answer(204)
         found = self.videos.get(video_id)
         return answer(200, {"items": [found] if found else []})
-
-
-def query_of(url: str) -> dict[str, str]:
-    return {key: values[0] for key, values in parse_qs(urlsplit(url).query).items()}
