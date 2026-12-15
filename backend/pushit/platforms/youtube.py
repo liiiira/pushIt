@@ -5,6 +5,7 @@ https://developers.google.com/youtube/v3/docs
 
 import datetime as dt
 import logging
+from dataclasses import asdict, dataclass
 from http import HTTPStatus
 from typing import Any
 
@@ -69,6 +70,26 @@ _TRY_LATER = frozenset({"rateLimitExceeded", "userRateLimitExceeded"})
 _OURS_TO_FIX = frozenset({"quotaExceeded", "dailyLimitExceeded", "accessNotConfigured"})
 
 
+@dataclass(frozen=True)
+class _Upload:
+    """A resumable session: one video, however many attempts it takes. Kept in
+    the cache by the post's reference."""
+
+    url: str
+    size: int
+    # What the session was opened with.
+    title: str
+    description: str
+
+
+@dataclass(frozen=True)
+class _Progress:
+    """What YouTube has of an upload: its first bytes, or the whole video."""
+
+    received: int = 0
+    video_id: str | None = None
+
+
 class YoutubeAdapter:
     # Google's words: "Revocation removes all OAuth 2.0 scopes previously
     # granted to a project, invalidating any issued access or refresh tokens".
@@ -130,41 +151,37 @@ class YoutubeAdapter:
         google_oauth.revoke(self._http, credentials)
 
     def publish(self, credentials: Credentials, request: PublishRequest) -> RemotePost:
-        """Streams the video from our storage to YouTube, in one resumable
-        session. Its address is kept before the first byte leaves, so exists()
-        can ask YouTube what became of it."""
+        """Streams the video from our storage to YouTube. A later attempt goes
+        on with the upload an earlier one opened: YouTube lists its video from
+        then on, so a second upload would be a second video."""
         token = self._access_token(credentials)
-        with self._open_video(request.video_url) as video:
-            size = int(video.headers["Content-Length"])
-            session = self._start_session(token, request, size)
-            cache.set(
-                _session_key(request.reference),
-                {"url": session, "size": size},
-                timeout=int(_UPLOADS_KEPT.total_seconds()),
+        upload = _kept_upload(request.reference)
+        progress = self._progress(upload, token) if upload else None
+        if upload is None or progress is None:
+            upload, progress = None, _Progress()
+        video_id = progress.video_id
+        if video_id is None:
+            with self._open_video(request.video_url, progress.received) as video:
+                if upload is None:
+                    upload = self._start_upload(token, request, video)
+                video_id = self._send(video, upload, progress.received, token)
+        if upload and (upload.title, upload.description) != _text(request):
+            self.edit(
+                credentials, video_id, title=request.title, caption=request.caption
             )
-            video_id = self._send(video, session=session, size=size, token=token)
         return RemotePost(video_id, RemoteStatus.PROCESSING)
 
     def exists(self, credentials: Credentials, reference: str) -> RemotePost | None:
         """Asks the upload session: one that finished gives the answer it gave
-        then, however long ago."""
-        session = cache.get(_session_key(reference))
-        if session is None:
+        then, however long ago. An unfinished one is no post yet: publish()
+        goes on with it."""
+        upload = _kept_upload(reference)
+        if upload is None:
             return None
-        token = self._access_token(credentials)
-        response = self._put(
-            session["url"], token, content_range=f"bytes */{session['size']}"
-        )
-        if is_outage(response) or response.status_code == HTTPStatus.UNAUTHORIZED:
-            raise _refusal(response)
-        if not response.ok or response.status_code == _INCOMPLETE:
+        progress = self._progress(upload, self._access_token(credentials))
+        if progress is None or progress.video_id is None:
             return None
-        video_id = _video_id(response)
-        video = self._one("videos", token, part="status", id=video_id)
-        if video is not None and video["status"]["uploadStatus"] in _GIVEN_UP:
-            return None
-        # One YouTube doesn't list (yet) counts too: never a second post.
-        return RemotePost(video_id, RemoteStatus.PROCESSING)
+        return RemotePost(progress.video_id, RemoteStatus.PROCESSING)
 
     def status(self, credentials: Credentials, post_id: str) -> RemotePost:
         video = self._one(
@@ -225,20 +242,46 @@ class YoutubeAdapter:
             comments=int(counts.get("commentCount", 0)),
         )
 
-    def _open_video(self, url: str) -> requests.Response:
-        response = send(self._http, "GET", url, stream=True)
+    def _progress(self, upload: _Upload, token: str) -> _Progress | None:
+        """None when nothing can come of this upload any more."""
+        response = self._put(upload.url, token, content_range=f"bytes */{upload.size}")
+        if is_outage(response) or response.status_code == HTTPStatus.UNAUTHORIZED:
+            raise _refusal(response)
+        if response.status_code == _INCOMPLETE:
+            received = _received(response)
+            if received == upload.size:
+                message = "YouTube has the whole video and is not done with it."
+                raise PlatformError(TargetFailureReason.NETWORK, message)
+            return _Progress(received)
+        if not response.ok:
+            logger.warning("YouTube dropped an upload: %s", response.status_code)
+            return None
+        video_id = _video_id(response)
+        video = self._one("videos", token, part="status", id=video_id)
+        if video is not None and video["status"]["uploadStatus"] in _GIVEN_UP:
+            return None
+        # One YouTube doesn't list (yet) counts too: never a second post.
+        return _Progress(upload.size, video_id)
+
+    def _open_video(self, url: str, start: int) -> requests.Response:
+        """Our copy of the video, from the byte `start` on."""
+        part = {"headers": {"Range": f"bytes={start}-"}} if start else {}
+        response = send(self._http, "GET", url, stream=True, **part)
         if is_outage(response):
             message = f"The storage answered {response.status_code}."
             raise PlatformError(TargetFailureReason.NETWORK, message)
-        if (
-            response.status_code != HTTPStatus.OK
-            or "Content-Length" not in response.headers
-        ):
+        expected = HTTPStatus.PARTIAL_CONTENT if start else HTTPStatus.OK
+        if response.status_code != expected or "Content-Length" not in response.headers:
             message = f"No video in the storage ({response.status_code})."
             raise PlatformError(TargetFailureReason.UNKNOWN, message)
         return response
 
-    def _start_session(self, token: str, request: PublishRequest, size: int) -> str:
+    def _start_upload(
+        self, token: str, request: PublishRequest, video: requests.Response
+    ) -> _Upload:
+        """Kept before the first byte leaves, so a later attempt finds it."""
+        size = int(video.headers["Content-Length"])
+        title, description = _text(request)
         response = send(
             self._http,
             "POST",
@@ -250,10 +293,7 @@ class YoutubeAdapter:
                 "X-Upload-Content-Type": "video/*",
             },
             json={
-                "snippet": {
-                    "title": _title(request.title),
-                    "description": _description(request.caption),
-                },
+                "snippet": {"title": title, "description": description},
                 "status": {"privacyStatus": settings.YOUTUBE_PRIVACY},
             },
         )
@@ -262,20 +302,26 @@ class YoutubeAdapter:
         if "Location" not in response.headers:
             message = "YouTube gave no address to upload to."
             raise PlatformError(TargetFailureReason.UNKNOWN, message)
-        return response.headers["Location"]
+        upload = _Upload(response.headers["Location"], size, title, description)
+        cache.set(
+            _upload_key(request.reference),
+            asdict(upload),
+            timeout=int(_UPLOADS_KEPT.total_seconds()),
+        )
+        return upload
 
     def _send(
-        self, video: requests.Response, *, session: str, size: int, token: str
+        self, video: requests.Response, upload: _Upload, sent: int, token: str
     ) -> str:
-        """The video's id, once YouTube has all of it."""
-        sent = 0
+        """The video's id, once YouTube has all of it. `video` starts after the
+        `sent` bytes it has already."""
         try:
             for chunk in video.iter_content(_CHUNK):
                 end = sent + len(chunk)
                 response = self._put(
-                    session,
+                    upload.url,
                     token,
-                    content_range=f"bytes {sent}-{end - 1}/{size}",
+                    content_range=f"bytes {sent}-{end - 1}/{upload.size}",
                     data=chunk,
                 )
                 sent = end
@@ -283,7 +329,7 @@ class YoutubeAdapter:
                     if not response.ok:
                         raise _refusal(response)
                     return _video_id(response)
-                if response.headers.get("Range") != f"bytes=0-{sent - 1}":
+                if _received(response) != sent:
                     message = "YouTube kept only a part of what was sent."
                     raise PlatformError(TargetFailureReason.NETWORK, message)
         except requests.RequestException as error:
@@ -332,8 +378,23 @@ def _client() -> GoogleClient:
     return GoogleClient(settings.YOUTUBE_CLIENT_ID, settings.YOUTUBE_CLIENT_SECRET)
 
 
-def _session_key(reference: str) -> str:
+def _upload_key(reference: str) -> str:
     return f"youtube:upload:{reference}"
+
+
+def _kept_upload(reference: str) -> _Upload | None:
+    kept = cache.get(_upload_key(reference))
+    return _Upload(**kept) if kept else None
+
+
+def _received(response: requests.Response) -> int:
+    """How many bytes a "Resume Incomplete" says YouTube has."""
+    kept = response.headers.get("Range")
+    return int(kept.rpartition("-")[2]) + 1 if kept else 0
+
+
+def _text(request: PublishRequest) -> tuple[str, str]:
+    return _title(request.title), _description(request.caption)
 
 
 def _video_id(response: requests.Response) -> str:

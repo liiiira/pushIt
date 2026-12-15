@@ -44,8 +44,8 @@ def refusal(status: int, reason: str) -> requests.Response:
 class Upload:
     body: dict
     size: int
+    video_id: str
     received: bytes = b""
-    video_id: str | None = None
 
 
 @dataclass
@@ -88,6 +88,16 @@ class FakeGoogle:
         `after_it_worked`: Google did what was asked, then its answer was lost."""
         self._failures.append(Failure(method, url, result, after_it_worked, skip))
 
+    @property
+    def finished(self) -> list[str]:
+        """The videos YouTube has whole. An unfinished upload has one too, that
+        nobody can watch."""
+        return [
+            upload.video_id
+            for upload in self.uploads.values()
+            if len(upload.received) == upload.size
+        ]
+
     def calls_to(self, method: str, url: str) -> list[dict]:
         return [k for m, u, k in self.calls if m == method and u.startswith(url)]
 
@@ -119,9 +129,17 @@ class FakeGoogle:
             self.revoked.append(kwargs["data"]["token"])
             return answer(200)
         if url == VIDEO_URL:
-            assert "headers" not in kwargs, "the storage must not see Google's token"
-            return answer(200, self.video, {"Content-Length": str(len(self.video))})
+            return self._stored_video(kwargs.get("headers", {}))
         return self._youtube(method, url, kwargs)
+
+    def _stored_video(self, headers: dict) -> requests.Response:
+        assert set(headers) <= {"Range"}, "the storage must not see Google's token"
+        if "Range" not in headers:
+            return answer(200, self.video, {"Content-Length": str(len(self.video))})
+        start = int(headers["Range"].removeprefix("bytes=").removesuffix("-"))
+        rest = self.video[start:]
+        assert rest, "the storage answers 416"
+        return answer(206, rest, {"Content-Length": str(len(rest))})
 
     def _youtube(self, method: str, url: str, kwargs: dict) -> requests.Response:
         bearer = kwargs["headers"]["Authorization"]
@@ -148,7 +166,17 @@ class FakeGoogle:
         assert kwargs["params"]["uploadType"] == "resumable"
         url = f"{UPLOAD}?upload_id={len(self.uploads) + 1}"
         size = int(kwargs["headers"]["X-Upload-Content-Length"])
-        self.uploads[url] = Upload(body=kwargs["json"], size=size)
+        video_id = f"video-{len(self.uploads) + 1}"
+        self.uploads[url] = Upload(kwargs["json"], size, video_id)
+        # The real one lists the video now, before its first byte: a second
+        # upload is a second video, whatever came of the first (seen on
+        # 15 December 2026).
+        self.videos[video_id] = {
+            "id": video_id,
+            "snippet": {"categoryId": "22", **kwargs["json"]["snippet"]},
+            "status": {"uploadStatus": "uploaded", **kwargs["json"]["status"]},
+            "statistics": {"viewCount": "0"},
+        }
         return answer(200, headers={"Location": url})
 
     def _receive(self, upload: Upload, kwargs: dict) -> requests.Response:
@@ -156,7 +184,7 @@ class FakeGoogle:
             kwargs["headers"]["Content-Range"].removeprefix("bytes ").partition("/")
         )
         assert int(total) == upload.size
-        if span != "*":
+        if span != "*" and len(upload.received) < upload.size:
             start, _, end = span.partition("-")
             assert int(start) == len(upload.received)
             upload.received += kwargs["data"]
@@ -164,14 +192,6 @@ class FakeGoogle:
         if len(upload.received) < upload.size:
             kept = f"bytes=0-{len(upload.received) - 1}" if upload.received else None
             return answer(308, headers={"Range": kept} if kept else {})
-        if upload.video_id is None:
-            upload.video_id = f"video-{len(self.videos) + 1}"
-            self.videos[upload.video_id] = {
-                "id": upload.video_id,
-                "snippet": {"categoryId": "22", **upload.body["snippet"]},
-                "status": {"uploadStatus": "uploaded", **upload.body["status"]},
-                "statistics": {"viewCount": "0"},
-            }
         return answer(200, {"id": upload.video_id})
 
     def _videos(self, method: str, kwargs: dict) -> requests.Response:

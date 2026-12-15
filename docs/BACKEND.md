@@ -215,7 +215,11 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - Revoking one token ends every token the Google project has for that account. So a reconnect doesn't revoke the old one (`revoking_ends_every_sign_in`); disconnecting, or going assisted, does.
   - **Known gap:** a sign-in with no known end that the creator withdraws at Google still shows as connected. The next call fails with `signInExpired`.
 - **Upload:** one resumable session, streamed from storage in 8 MiB chunks. `YOUTUBE_PRIVACY` says who sees the video: `private` unless set, as YouTube's own default is public.
-- **Never twice:** the session's address is kept in the cache for 7 days, by the target's id, before the first byte leaves. `exists` asks that session: one that finished gives its answer again, so a lost answer is found. Nothing is added to the creator's video.
+- **Never twice:** YouTube lists a video from the moment a session opens, even if nothing arrives, so a second session is a second video. The session's address is therefore kept in the cache for 7 days, by the target's id, before the first byte leaves.
+  - `exists` asks that session: one that finished gives its answer again, so a lost answer is found.
+  - `publish` goes on with an unfinished one, from the byte YouTube stopped at. If the creator edited the text in between, the video gets it at the end.
+  - Only a session YouTube has dropped is replaced by a new one. The old one then leaves an unwatchable video in YouTube Studio: pushIt never learns its id, so the creator deletes it. The same happens when the answer that opens a session is lost.
+  - Nothing is added to the creator's video. Each failed attempt is logged with its reason.
 - **Text:** the title is cut at 100 characters and the description at 5,000. `<` and `>`, which YouTube refuses, become look-alikes. No title at all becomes "Untitled".
 - **Errors:** an outage or a rate limit is `network`; an ended sign-in, `signInExpired`; pushIt's own quota or keys, `unknown`, so no creator's sign-in ends for them; anything else, `rejectedByPlatform`. Error messages carry YouTube's reason, never a token or a link.
 - **Not sent:** the cover frame (`cover_at`).

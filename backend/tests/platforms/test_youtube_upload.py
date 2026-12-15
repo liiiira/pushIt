@@ -171,7 +171,7 @@ def test_why_an_upload_failed(
     google.fail(method, url, failure)
 
     assert failure_of(lambda: youtube.publish(SIGNED_IN, request())) == reason
-    assert google.videos == {}
+    assert google.finished == []
 
 
 def test_a_video_that_stops_half_way_is_tried_again(
@@ -183,7 +183,129 @@ def test_a_video_that_stops_half_way_is_tried_again(
     reason = failure_of(lambda: youtube.publish(SIGNED_IN, request()))
 
     assert reason == TargetFailureReason.NETWORK
-    assert google.videos == {}
+    assert google.finished == []
+
+
+class TestGoingOn:
+    """A later attempt goes on with the upload an earlier one opened: YouTube
+    lists its video from then on, so a second upload is a second video."""
+
+    def cut_after(self, chunks: int, youtube: YoutubeAdapter, google: Any) -> None:
+        google.fail("PUT", UPLOAD, LOST, skip=chunks)
+        reason = failure_of(lambda: youtube.publish(SIGNED_IN, request()))
+        assert reason == TargetFailureReason.NETWORK
+        google.calls.clear()
+
+    @pytest.mark.parametrize(("chunks", "asked"), [(1, "bytes=4-"), (2, "bytes=8-")])
+    def test_sends_only_the_rest(
+        self, youtube: YoutubeAdapter, google: FakeGoogle, chunks: int, asked: str
+    ) -> None:
+        self.cut_after(chunks, youtube, google)
+
+        post = youtube.publish(SIGNED_IN, request())
+
+        assert post == RemotePost("video-1", RemoteStatus.PROCESSING)
+        assert list(google.videos) == google.finished == ["video-1"]
+        [upload] = google.uploads.values()
+        assert upload.received == google.video
+        [read] = google.calls_to("GET", VIDEO_URL)
+        assert read["headers"] == {"Range": asked}
+
+    def test_sends_it_all_when_nothing_arrived(
+        self, youtube: YoutubeAdapter, google: FakeGoogle
+    ) -> None:
+        self.cut_after(0, youtube, google)
+
+        youtube.publish(SIGNED_IN, request())
+
+        assert list(google.videos) == google.finished == ["video-1"]
+        assert len(google.uploads) == 1
+
+    def test_one_that_just_finished_is_not_sent_again(
+        self, youtube: YoutubeAdapter, google: FakeGoogle
+    ) -> None:
+        """For some two seconds after the last byte, YouTube says it has
+        nothing yet: exists() then finds no video, but publish() does."""
+        google.fail("PUT", UPLOAD, LOST, after_it_worked=True, skip=2)
+        failure_of(lambda: youtube.publish(SIGNED_IN, request()))
+        google.fail("PUT", UPLOAD, answer(308))
+
+        assert youtube.exists(SIGNED_IN, "target-1") is None
+        post = youtube.publish(SIGNED_IN, request())
+
+        assert post == RemotePost("video-1", RemoteStatus.PROCESSING)
+        assert list(google.videos) == ["video-1"]
+
+    def test_waits_for_one_youtube_has_whole_but_has_not_finished(
+        self, youtube: YoutubeAdapter, google: FakeGoogle
+    ) -> None:
+        self.cut_after(1, youtube, google)
+        google.fail("PUT", UPLOAD, answer(308, headers={"Range": "bytes=0-9"}))
+
+        reason = failure_of(lambda: youtube.publish(SIGNED_IN, request()))
+
+        assert reason == TargetFailureReason.NETWORK
+        assert len(google.uploads) == 1
+
+    @pytest.mark.parametrize("failure", [LOST, answer(503)])
+    def test_no_answer_never_starts_a_second_upload(
+        self, youtube: YoutubeAdapter, google: FakeGoogle, failure: Any
+    ) -> None:
+        self.cut_after(1, youtube, google)
+        google.fail("PUT", UPLOAD, failure)
+
+        reason = failure_of(lambda: youtube.publish(SIGNED_IN, request()))
+
+        assert reason == TargetFailureReason.NETWORK
+        assert len(google.uploads) == 1
+
+    # 499 is what YouTube answered for an upload that was cancelled.
+    @pytest.mark.parametrize("gone", [answer(404), answer(410), answer(499)])
+    def test_starts_again_once_youtube_dropped_the_upload(
+        self, youtube: YoutubeAdapter, google: FakeGoogle, gone: Any
+    ) -> None:
+        self.cut_after(1, youtube, google)
+        google.fail("PUT", UPLOAD, gone)
+
+        post = youtube.publish(SIGNED_IN, request())
+
+        assert google.finished == [post.post_id] == ["video-2"]
+
+    @pytest.mark.parametrize("state", ["failed", "rejected", "deleted"])
+    def test_starts_again_when_youtube_gave_up_on_the_video(
+        self, youtube: YoutubeAdapter, google: FakeGoogle, state: str
+    ) -> None:
+        youtube.publish(SIGNED_IN, request())
+        google.videos["video-1"]["status"]["uploadStatus"] = state
+
+        post = youtube.publish(SIGNED_IN, request())
+
+        assert post.post_id == "video-2"
+
+    def test_takes_the_text_edited_in_between(
+        self, youtube: YoutubeAdapter, google: FakeGoogle
+    ) -> None:
+        """The upload began with the old text."""
+        self.cut_after(1, youtube, google)
+
+        youtube.publish(SIGNED_IN, request(title="New title", caption="New text"))
+
+        snippet = google.videos["video-1"]["snippet"]
+        assert (snippet["title"], snippet["description"]) == ("New title", "New text")
+
+    def test_a_storage_that_ignores_the_range_is_refused(
+        self, youtube: YoutubeAdapter, google: FakeGoogle
+    ) -> None:
+        """The start of the video would land in its middle."""
+        self.cut_after(1, youtube, google)
+        google.fail(
+            "GET", VIDEO_URL, answer(200, google.video, {"Content-Length": "10"})
+        )
+
+        reason = failure_of(lambda: youtube.publish(SIGNED_IN, request()))
+
+        assert reason == TargetFailureReason.UNKNOWN
+        assert google.finished == []
 
 
 class TestExists:
@@ -231,16 +353,16 @@ class TestExists:
         assert youtube.exists(SIGNED_IN, "target-1") is None
         assert google.calls == []
 
-    def test_an_upload_cut_short_made_no_video(
+    def test_an_upload_cut_short_is_no_post_yet(
         self, youtube: YoutubeAdapter, google: FakeGoogle
     ) -> None:
-        google.fail("PUT", UPLOAD, LOST)
+        google.fail("PUT", UPLOAD, LOST, skip=1)
         failure_of(lambda: youtube.publish(SIGNED_IN, request()))
 
         assert youtube.exists(SIGNED_IN, "target-1") is None
 
     @pytest.mark.parametrize(
-        "gone", [answer(404), answer(410), refusal(400, "invalidVideo")]
+        "gone", [answer(404), answer(410), answer(499), refusal(400, "invalidVideo")]
     )
     def test_a_session_that_ended_or_was_refused_made_no_video(
         self, youtube: YoutubeAdapter, google: FakeGoogle, gone: Any

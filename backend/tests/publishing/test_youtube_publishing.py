@@ -8,7 +8,7 @@ import pytest
 import requests
 
 from pushit.core.choices import Platform
-from pushit.platforms import registry
+from pushit.platforms import registry, youtube
 from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.youtube import YoutubeAdapter
 from pushit.posts.choices import TargetStatus
@@ -65,17 +65,32 @@ def test_an_upload_whose_answer_was_lost_is_never_sent_twice(
     assert list(google.videos) == ["video-1"]
 
 
-def test_an_upload_cut_short_is_sent_again(
-    target: PostTarget, google: FakeGoogle
+def test_an_upload_cut_short_goes_on_where_it_stopped(
+    target: PostTarget, google: FakeGoogle, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    google.fail("PUT", UPLOAD, requests.ConnectionError())
+    monkeypatch.setattr(youtube, "_CHUNK", 4)
+    google.fail("PUT", UPLOAD, requests.ConnectionError(), skip=1)
 
     assert pipeline.publish(target.pk) == Retry(after=dt.timedelta(minutes=1))
     assert pipeline.publish(target.pk) is None
 
     target.refresh_from_db()
     assert target.status == TargetStatus.PROCESSING
-    assert list(google.videos) == ["video-1"]
+    assert list(google.videos) == google.finished == ["video-1"]
+
+
+def test_the_log_says_why_an_attempt_failed(
+    target: PostTarget, google: FakeGoogle, caplog: pytest.LogCaptureFixture
+) -> None:
+    google.fail("PUT", UPLOAD, requests.ReadTimeout("upload_id=secret"))
+
+    pipeline.publish(target.pk)
+
+    [record] = caplog.records
+    assert record.getMessage() == (
+        f"Attempt 1 to publish target {target.pk} (youtube) failed: "
+        "network, ReadTimeout"
+    )
 
 
 def test_a_sign_in_google_ended_fails_the_target(
