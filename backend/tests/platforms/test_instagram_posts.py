@@ -9,6 +9,7 @@ import requests
 
 from pushit.platforms.adapter import (
     Credentials,
+    NotPermittedError,
     PlatformError,
     PublishRequest,
     RemotePost,
@@ -390,15 +391,15 @@ class TestDelete:
         assert post.status == RemoteStatus.REMOVED
         assert meta.media == {}
 
-    def test_without_the_permission_it_is_refused(
-        self, instagram: InstagramAdapter, meta: FakeMeta
+    @pytest.mark.parametrize("code", [10, 200])
+    def test_without_the_permission_the_creator_must(
+        self, instagram: InstagramAdapter, meta: FakeMeta, code: int
     ) -> None:
         instagram.publish(SIGNED_IN, request())
-        meta.fail("DELETE", f"{GRAPH}/media-1", refusal(400, 10))
+        meta.fail("DELETE", f"{GRAPH}/media-1", refusal(400, code))
 
-        reason = failure_of(lambda: instagram.delete(SIGNED_IN, "media-1"))
-
-        assert reason == TargetFailureReason.REJECTED_BY_PLATFORM
+        with pytest.raises(NotPermittedError):
+            instagram.delete(SIGNED_IN, "media-1")
 
 
 def test_a_published_caption_cannot_be_edited(instagram: InstagramAdapter) -> None:

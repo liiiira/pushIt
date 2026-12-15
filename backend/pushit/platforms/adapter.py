@@ -75,6 +75,14 @@ class PlatformError(Exception):
         super().__init__(message or reason.value)
 
 
+class NotPermittedError(PlatformError):
+    """The platform does this, but not for pushIt: only the creator can. Asking
+    again never helps."""
+
+    def __init__(self, message: str = "") -> None:
+        super().__init__(TargetFailureReason.REJECTED_BY_PLATFORM, message)
+
+
 class PlatformAdapter(Protocol):
     @property
     def capabilities(self) -> PlatformCapability: ...

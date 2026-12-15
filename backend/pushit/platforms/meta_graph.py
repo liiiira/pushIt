@@ -24,6 +24,8 @@ _AUTHORIZE = f"https://www.facebook.com/{_VERSION}/dialog/oauth"
 _SIGN_IN_ENDED = frozenset({102, 190})
 # Meta's own trouble (1, 2), then too many calls.
 _TRY_LATER = frozenset({1, 2, 4, 17, 32, 341, 613})
+_NO_PERMISSION = 10
+_PERMISSIONS = range(200, 300)
 # "Object does not exist, cannot be loaded due to missing permissions, or does
 # not support this operation": code, then subcode.
 _NO_SUCH_OBJECT = (100, 33)
@@ -103,6 +105,12 @@ def is_no_such_object(response: requests.Response) -> bool:
     """Gone, or no longer ours to see: Meta doesn't say which."""
     error = _error_of(response)
     return (error.get("code"), error.get("error_subcode")) == _NO_SUCH_OBJECT
+
+
+def is_not_permitted(response: requests.Response) -> bool:
+    """The sign-in doesn't carry the permission this needs."""
+    code = _error_of(response).get("code")
+    return code == _NO_PERMISSION or code in _PERMISSIONS
 
 
 def refusal(response: requests.Response) -> PlatformError:

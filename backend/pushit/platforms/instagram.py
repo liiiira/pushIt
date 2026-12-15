@@ -24,6 +24,7 @@ from pushit.platforms import meta_graph
 from pushit.platforms.adapter import (
     Connection,
     Credentials,
+    NotPermittedError,
     PlatformError,
     PublishRequest,
     RemotePost,
@@ -196,6 +197,10 @@ class InstagramAdapter:
         response = meta_graph.call(self._http, "DELETE", post_id, token)
         if response.status_code == HTTPStatus.OK:
             return
+        if meta_graph.is_not_permitted(response):
+            # instagram_manage_contents, that a login configuration may lack.
+            message = "The sign-in may not delete posts."
+            raise NotPermittedError(message)
         if not meta_graph.is_no_such_object(response):
             raise refusal(response)
         self._account_id(token)  # Gone, unless it is the account that is.
