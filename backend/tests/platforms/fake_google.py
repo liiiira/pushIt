@@ -49,6 +49,15 @@ class Upload:
 
 
 @dataclass
+class Failure:
+    method: str
+    url: str
+    result: requests.Response | Exception
+    after_it_worked: bool
+    skip: int
+
+
+@dataclass
 class FakeGoogle:
     video: bytes = b"0123456789"
     channel: dict | None = field(
@@ -63,15 +72,21 @@ class FakeGoogle:
     uploads: dict[str, Upload] = field(default_factory=dict)
     revoked: list[str] = field(default_factory=list)
     calls: list[tuple[str, str, dict]] = field(default_factory=list)
-    _failures: list[tuple[str, str, Any, bool]] = field(default_factory=list)
+    _failures: list[Failure] = field(default_factory=list)
     _tokens: int = 0
 
     def fail(
-        self, method: str, url: str, failure: Any, *, after_it_worked: bool = False
+        self,
+        method: str,
+        url: str,
+        result: requests.Response | Exception,
+        *,
+        after_it_worked: bool = False,
+        skip: int = 0,
     ) -> None:
-        """The next such call fails. `after_it_worked`: Google did what was
-        asked, then its answer was lost."""
-        self._failures.append((method, url, failure, after_it_worked))
+        """The next such call fails, or the one after `skip` others.
+        `after_it_worked`: Google did what was asked, then its answer was lost."""
+        self._failures.append(Failure(method, url, result, after_it_worked, skip))
 
     def calls_to(self, method: str, url: str) -> list[dict]:
         return [k for m, u, k in self.calls if m == method and u.startswith(url)]
@@ -82,18 +97,19 @@ class FakeGoogle:
         failure = self._next_failure(method, url)
         if failure is None:
             return self._answer(method, url, kwargs)
-        result, after_it_worked = failure
-        if after_it_worked:
+        if failure.after_it_worked:
             self._answer(method, url, kwargs)
-        if isinstance(result, Exception):
-            raise result
-        return result
+        if isinstance(failure.result, Exception):
+            raise failure.result
+        return failure.result
 
-    def _next_failure(self, method: str, url: str) -> tuple[Any, bool] | None:
-        for item in self._failures:
-            if item[0] == method and url.startswith(item[1]):
-                self._failures.remove(item)
-                return item[2], item[3]
+    def _next_failure(self, method: str, url: str) -> Failure | None:
+        for failure in self._failures:
+            if failure.method == method and url.startswith(failure.url):
+                if failure.skip == 0:
+                    self._failures.remove(failure)
+                    return failure
+                failure.skip -= 1
         return None
 
     def _answer(self, method: str, url: str, kwargs: dict) -> requests.Response:
