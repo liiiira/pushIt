@@ -206,7 +206,20 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - Without it, a platform with no real adapter is unavailable: `connect` and `reconnect` refuse it (`docs/API.md` §4.2) and the consent page answers 404.
   - So production offers no platform until its real adapter ships.
   - Accounts and targets made while it had an adapter (a copied database, a withdrawn adapter) fail as `unknown`, like any platform error: renewal tries again at the next run, a target, deletion step or edit fails, and a revocation is only logged.
-- Real adapters follow in Phase 3; each one replaces the sandbox for its platform everywhere (`pushit/platforms/registry.py`).
+- A real adapter replaces the sandbox for its platform everywhere on a server that has its keys (`pushit/platforms/registry.py`). YouTube has one; the others follow in Phase 3.
+
+**YouTube** (`platforms/youtube.py`, `platforms/google_oauth.py`, `platforms/http.py`)
+- Real where `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` are set (§6). Without them it is the sandbox's, as on the demo server. Tests blank both and answer for Google themselves (`tests/platforms/fake_google.py`).
+- **Sign-in:** Google's access tokens last an hour, so each adapter call asks for a new one with the refresh token. `sign_in_expires_at` is the end of the refresh token when Google gives one, else `null`; never the access token's hour, which would show every account as expiring and remind the creator every hour.
+  - The creator can untick YouTube on Google's page, or have no channel: the connection is refused (`rejected`).
+  - Revoking one token ends every token the Google project has for that account. So a reconnect doesn't revoke the old one (`revoking_ends_every_sign_in`); disconnecting, or going assisted, does.
+  - **Known gap:** a sign-in with no known end that the creator withdraws at Google still shows as connected. The next call fails with `signInExpired`.
+- **Upload:** one resumable session, streamed from storage in 8 MiB chunks. `YOUTUBE_PRIVACY` says who sees the video: `private` unless set, as YouTube's own default is public.
+- **Never twice:** the session's address is kept in the cache for 7 days, by the target's id, before the first byte leaves. `exists` asks that session: one that finished gives its answer again, so a lost answer is found. Nothing is added to the creator's video.
+- **Text:** the title is cut at 100 characters and the description at 5,000. `<` and `>`, which YouTube refuses, become look-alikes. No title at all becomes "Untitled".
+- **Errors:** an outage or a rate limit is `network`; an ended sign-in, `signInExpired`; pushIt's own quota or keys, `unknown`, so no creator's sign-in ends for them; anything else, `rejectedByPlatform`. Error messages carry YouTube's reason, never a token or a link.
+- **Not sent:** the cover frame (`cover_at`).
+- **Quota** (the Google project's, per day): 100 uploads, and 10,000 units for the rest: a read costs 1, an edit or a delete 50.
 
 ## 6. Running locally
 
@@ -259,6 +272,18 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 - Without `GOOGLE_SERVER_CLIENT_ID`, as in CI, "Continue with Google" on the API fails at once with the generic error. The fakes ignore it.
 - The device needs Google Play services and a Google account: on the emulator, a system image with Google Play or Google APIs.
 - Android's Credential Manager reports a missing or wrong Android client (package name, SHA-1) as a cancel: the chooser closes and nothing happens. Check the client first when that happens.
+
+**Real YouTube** (§5) needs its own Google Cloud project, apart from Google sign-in's: disconnecting YouTube revokes everything the project has for that account.
+1. Enable **YouTube Data API v3**.
+2. Under Google Auth Platform, fill in the branding and choose **External**. Keep the app in Testing, and add each Google account that will connect as a test user (100 at most).
+3. Under Data Access, add the scope `https://www.googleapis.com/auth/youtube`.
+4. Create a client of type **Web application** with the redirect URI `http://localhost:8000/oauth/youtube/callback` (`OAUTH_REDIRECT_BASE_URL` and `/oauth/youtube/callback`).
+5. Set `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` in `backend/.env`, then restart the API, the worker and beat.
+
+- Google shows a warning that it hasn't verified the app: expected in Testing.
+- In Testing, Google ends each sign-in after 7 days: the creator reconnects.
+- Uploads are private unless `YOUTUBE_PRIVACY` says `unlisted` or `public`.
+- Before a public server gets the keys: the app link of `docs/API.md` §4.2, the server's own redirect URI, and Google's verification of the app.
 
 ## 7. Testing
 
