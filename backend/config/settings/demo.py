@@ -1,9 +1,10 @@
 """A public demo server, such as the course hand-in: production's settings
 and checks, with the sandbox platforms and purchases on.
 
-No real platform adapter or Google Play billing exists yet (Phase 3), so on
-production settings nobody could connect an account, schedule a post or
-change plan. This is not a production server: its posts never leave it.
+Only YouTube has a real adapter, and no Google Play billing exists yet (Phase
+3), so on production settings nobody could try the other platforms or change
+plan. This is not a production server: without YOUTUBE_CLIENT_ID, which it
+must not have yet (docs/API.md §4.2, Known limit), its posts never leave it.
 """
 
 import os

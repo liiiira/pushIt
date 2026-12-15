@@ -20,5 +20,10 @@ PLATFORMS_SANDBOX = True
 PUSH_SENDER = "pushit.activity.push.LogSender"
 FCM_CREDENTIALS_FILE = ""
 
+# Nor a real upload: YouTube is the sandbox's, and the tests of its adapter
+# set their own keys and a fake Google.
+YOUTUBE_CLIENT_ID = ""
+YOUTUBE_CLIENT_SECRET = ""
+
 # One process, and nothing kept between runs.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
