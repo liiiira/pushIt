@@ -285,7 +285,7 @@ class TestConnectRules:
         for platform in (Platform.YOUTUBE, Platform.FACEBOOK, Platform.LINKEDIN):
             automatic_account(user, platform=platform)
 
-        response = connect(client, "instagram", "automatic")
+        response = connect(client, "tiktok", "automatic")
 
         assert response.status_code == 400
         assert response.json()["error"]["code"] == "validation"

@@ -13,8 +13,8 @@
     },
     {
       "name": "instagram",
-      "publish_method": "assisted",
-      "delete_method": "assisted",
+      "publish_method": "automatic",
+      "delete_method": "automatic",
       "editable_fields": [],
       "requires_paid_plan": false
     },

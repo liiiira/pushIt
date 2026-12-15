@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/view_status.dart';
+import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/fixtures/fixture_posts.dart';
 import 'package:pushit/domain/domain.dart';
@@ -52,9 +53,13 @@ void main() {
       TestLayout? layout,
       MockGoRouter? router,
     }) async {
-      when(
-        () => cubit.state,
-      ).thenReturn(DeleteConfirmState(status: ViewStatus.ready, post: _broll));
+      when(() => cubit.state).thenReturn(
+        DeleteConfirmState(
+          status: ViewStatus.ready,
+          post: _broll,
+          accounts: fixtureAccounts(testNow),
+        ),
+      );
       await tester.pumpApp(
         BlocProvider<DeleteConfirmCubit>.value(
           value: cubit,

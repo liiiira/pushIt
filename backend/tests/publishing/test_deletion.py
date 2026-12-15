@@ -134,7 +134,7 @@ class TestStart:
 
         response = start(post)
 
-        assert outcomes(response)["instagram"] == ("assisted", "removed")
+        assert outcomes(response)["instagram"] == ("automatic", "removed")
         assert PostTarget.objects.get(pk=target.pk).status == TargetStatus.REMOVED
 
     def test_a_draft_is_refused(self) -> None:

@@ -112,7 +112,7 @@ final class EntryPublishing extends EntrySummary {
   const new();
 }
 
-EntrySummary summarizeEntry(Post post) {
+EntrySummary summarizeEntry(Post post, List<ConnectedAccount> accounts) {
   final platforms = post.targets.map((t) => t.platform).toList();
   return switch (post.status) {
     PostStatus.failed || PostStatus.partiallyFailed => EntrySummary.failed(
@@ -127,9 +127,7 @@ EntrySummary summarizeEntry(Post post) {
     PostStatus.publishing => const EntrySummary.publishing(),
     PostStatus.scheduled || PostStatus.draft
         when platforms.isNotEmpty &&
-            platforms.every(
-              (p) => capabilityOf(p).publishMethod == AccountMode.assisted,
-            ) =>
+            platforms.every((p) => isAssistedOn(p, accounts)) =>
       EntrySummary.assisted(platforms: platforms),
     PostStatus.scheduled ||
     PostStatus.draft => EntrySummary.scheduled(platformCount: platforms.length),

@@ -244,9 +244,8 @@ class TestEditAndDelete:
         assert removed.status == RemoteStatus.REMOVED
         assert youtube.exists(CREDENTIALS, sent) is None
 
-    @pytest.mark.parametrize("platform", [Platform.TIKTOK, Platform.INSTAGRAM])
-    def test_assisted_platforms_cannot_delete(self, platform: Platform) -> None:
-        adapter = SandboxAdapter(platform)
+    def test_an_assisted_platform_cannot_delete(self) -> None:
+        adapter = SandboxAdapter(Platform.TIKTOK)
         post = adapter.publish(CREDENTIALS, request())
 
         with pytest.raises(PlatformError) as error:

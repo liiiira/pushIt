@@ -45,13 +45,6 @@ List<Duration> coverFrames(Duration duration, {int count = 6}) {
   );
 }
 
-/// Whether pushIt reminds the creator to post on [platform] (D13): the
-/// connected account's mode, or the platform's own method without one.
-bool isAssistedOn(PlatformId platform, List<ConnectedAccount> accounts) =>
-    (accounts.where((a) => a.platform == platform).firstOrNull?.mode ??
-        capabilityOf(platform).publishMethod) ==
-    AccountMode.assisted;
-
 /// Whether D4 still needs a title: YouTube is selected and it has none.
 /// Schedule waits until it has. Without YouTube the title is optional.
 bool needsTitle(PostDraft draft) =>

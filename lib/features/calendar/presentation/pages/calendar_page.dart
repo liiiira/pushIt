@@ -13,6 +13,7 @@ class CalendarPage extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
     create: (context) => CalendarCubit(
       posts: context.read<PostsRepository>(),
+      accounts: context.read<AccountsRepository>(),
       clock: context.read<Clock>(),
     )..started(),
     child: const CalendarView(),

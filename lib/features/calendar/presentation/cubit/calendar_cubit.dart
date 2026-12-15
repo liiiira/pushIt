@@ -14,15 +14,21 @@ part 'calendar_state.dart';
 /// E1–E4: posts by day and by week, with reschedule and cancel.
 class CalendarCubit extends Cubit<CalendarState>
     with CubitSubscriptions<CalendarState> {
-  new({required this._posts, required Clock clock})
+  new({required this._posts, required this._accounts, required Clock clock})
     : super(CalendarState(selectedDay: dateOnly(clock.now())));
 
   final PostsRepository _posts;
+  final AccountsRepository _accounts;
 
   void started() {
     emit(state.copyWith(status: ViewStatus.loading, failure: () => null));
     cancelSubscriptions();
     addSubscriptions([
+      _accounts.watchAccounts().listen(
+        (accounts) => emit(state.copyWith(accounts: accounts)),
+        // Without them each post shows its platforms' own method.
+        onError: (Object _) {},
+      ),
       _posts.watchPosts().listen(
         (posts) => emit(
           state.copyWith(

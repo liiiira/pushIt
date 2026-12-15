@@ -35,6 +35,10 @@ Future<Object? Function()> _open(
   return () => result;
 }
 
+const _instagramSignInBody =
+    'pushIt posts for you at the time you choose. Needs a creator or business '
+    'account.';
+
 void main() {
   group('C3: connect, choose mode', () {
     testAcrossLayouts('offers both modes, signing in first', (
@@ -53,7 +57,7 @@ void main() {
       for (final text in [
         'Connect Instagram',
         'Sign in with Instagram',
-        'pushIt posts for you once Instagram has approved the app.',
+        _instagramSignInBody,
         'Add without signing in',
         _assistedBody,
       ]) {
@@ -76,6 +80,21 @@ void main() {
 
       expect(
         find.text('pushIt posts for you at the time you choose.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('says when the platform has not approved pushIt yet', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        (context) =>
+            showConnectModeSheet(context: context, platform: PlatformId.tiktok),
+      );
+
+      expect(
+        find.text('pushIt posts for you once TikTok has approved the app.'),
         findsOneWidget,
       );
     });

@@ -11,8 +11,8 @@ void main() {
           {EditableField.title, EditableField.caption},
         ),
         PlatformId.instagram: (
-          AccountMode.assisted,
-          DeleteMethod.assisted,
+          AccountMode.automatic,
+          DeleteMethod.automatic,
           <EditableField>{},
         ),
         PlatformId.facebook: (
