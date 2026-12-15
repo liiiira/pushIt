@@ -105,7 +105,11 @@ class PlatformAdapter(Protocol):
 
     def status(self, credentials: Credentials, post_id: str) -> RemotePost: ...
 
-    def exists(self, credentials: Credentials, reference: str) -> RemotePost | None: ...
+    def exists(
+        self, credentials: Credentials, request: PublishRequest
+    ) -> RemotePost | None:
+        """What an earlier publish() of this request made, if anything."""
+        ...
 
     def edit(
         self,

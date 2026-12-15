@@ -131,9 +131,7 @@ def publish(target_id: uuid.UUID) -> Retry | None:
         return None
     try:
         adapter = adapter_for(Platform(target.platform))
-        remote = (
-            adapter.exists(credentials, request.reference) if asked_before else None
-        )
+        remote = adapter.exists(credentials, request) if asked_before else None
         if remote is None and out_of_attempts:
             # Taken up again after every attempt: its worker died or broke.
             _finish(target_id, failure=TargetFailureReason.UNKNOWN)

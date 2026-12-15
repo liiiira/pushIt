@@ -28,6 +28,41 @@ def send(http: Http, method: str, url: str, **kwargs: Any) -> requests.Response:
         raise no_answer(error) from None
 
 
+def open_video(http: Http, url: str, start: int = 0) -> requests.Response:
+    """Our own copy of the video, streamed, from the byte `start` on."""
+    part = {"headers": {"Range": f"bytes={start}-"}} if start else {}
+    response = send(http, "GET", url, stream=True, **part)
+    if is_outage(response):
+        message = f"The storage answered {response.status_code}."
+        raise PlatformError(TargetFailureReason.NETWORK, message)
+    expected = HTTPStatus.PARTIAL_CONTENT if start else HTTPStatus.OK
+    if response.status_code != expected or "Content-Length" not in response.headers:
+        message = f"No video in the storage ({response.status_code})."
+        raise PlatformError(TargetFailureReason.UNKNOWN, message)
+    return response
+
+
+class VideoBody:
+    """An open video as a request's body: read as it is sent, never whole, and
+    with a length, so it isn't sent chunked."""
+
+    def __init__(self, video: requests.Response) -> None:
+        self._video = video
+        self._left = int(video.headers["Content-Length"])
+        self._size = self._left
+
+    def __len__(self) -> int:
+        return self._size
+
+    def read(self, size: int = -1) -> bytes:
+        part = self._video.raw.read(size if size >= 0 else self._left)
+        self._left -= len(part)
+        if not part and self._left:
+            message = "The video ended before its size."
+            raise requests.ConnectionError(message)
+        return part
+
+
 def no_answer(error: requests.RequestException) -> PlatformError:
     return PlatformError(TargetFailureReason.NETWORK, type(error).__name__)
 

@@ -101,7 +101,7 @@ class TestOAuth:
 SIGNED_IN_CALLS: dict[str, Callable[[SandboxAdapter, Credentials], object]] = {
     "publish": lambda adapter, credentials: adapter.publish(credentials, request()),
     "status": lambda adapter, credentials: adapter.status(credentials, "sandbox-p"),
-    "exists": lambda adapter, credentials: adapter.exists(credentials, "reference"),
+    "exists": lambda adapter, credentials: adapter.exists(credentials, request()),
     "edit": lambda adapter, credentials: adapter.edit(
         credentials, "sandbox-p", title=None, caption="Hi"
     ),
@@ -169,11 +169,11 @@ class TestPublish:
 
     def test_exists_finds_a_post_by_reference(self, youtube: SandboxAdapter) -> None:
         sent = request()
-        assert youtube.exists(CREDENTIALS, sent.reference) is None
+        assert youtube.exists(CREDENTIALS, sent) is None
 
         post = youtube.publish(CREDENTIALS, sent)
 
-        found = youtube.exists(CREDENTIALS, sent.reference)
+        found = youtube.exists(CREDENTIALS, sent)
         assert found is not None
         assert found.post_id == post.post_id
 
@@ -183,10 +183,8 @@ class TestPublish:
 
         other = SandboxAdapter(Platform.YOUTUBE)
 
-        assert other.exists(CREDENTIALS, sent.reference) is not None
-        assert (
-            SandboxAdapter(Platform.BLUESKY).exists(CREDENTIALS, sent.reference) is None
-        )
+        assert other.exists(CREDENTIALS, sent) is not None
+        assert SandboxAdapter(Platform.BLUESKY).exists(CREDENTIALS, sent) is None
 
     @pytest.mark.usefixtures("fresh_redis_client")
     def test_its_posts_live_apart_from_the_task_broker(
@@ -244,7 +242,7 @@ class TestEditAndDelete:
 
         removed = youtube.status(CREDENTIALS, post.post_id)
         assert removed.status == RemoteStatus.REMOVED
-        assert youtube.exists(CREDENTIALS, sent.reference) is None
+        assert youtube.exists(CREDENTIALS, sent) is None
 
     @pytest.mark.parametrize("platform", [Platform.TIKTOK, Platform.INSTAGRAM])
     def test_assisted_platforms_cannot_delete(self, platform: Platform) -> None:
@@ -279,7 +277,7 @@ class TestInjectedFailures:
             youtube.publish(CREDENTIALS, sent)
 
         assert error.value.reason == TargetFailureReason.NETWORK
-        assert youtube.exists(CREDENTIALS, sent.reference) is None
+        assert youtube.exists(CREDENTIALS, sent) is None
         SandboxAdapter(Platform.BLUESKY).publish(CREDENTIALS, sent)
 
     def test_a_lost_answer_leaves_the_post_published(
@@ -291,7 +289,7 @@ class TestInjectedFailures:
         with pytest.raises(PlatformError):
             youtube.publish(CREDENTIALS, sent)
 
-        assert youtube.exists(CREDENTIALS, sent.reference) is not None
+        assert youtube.exists(CREDENTIALS, sent) is not None
 
     @pytest.mark.parametrize("value", ["youtube:publish", "youtube:publish:nope"])
     def test_a_malformed_setting_is_an_error(

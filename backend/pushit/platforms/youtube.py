@@ -26,7 +26,14 @@ from pushit.platforms.adapter import (
 from pushit.platforms.capabilities import PlatformCapability, capability_of
 from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.google_oauth import GoogleClient
-from pushit.platforms.http import Http, is_outage, json_of, no_answer, send
+from pushit.platforms.http import (
+    Http,
+    is_outage,
+    json_of,
+    no_answer,
+    open_video,
+    send,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -161,7 +168,7 @@ class YoutubeAdapter:
             upload, progress = None, _Progress()
         video_id = progress.video_id
         if video_id is None:
-            with self._open_video(request.video_url, progress.received) as video:
+            with open_video(self._http, request.video_url, progress.received) as video:
                 if upload is None:
                     upload = self._start_upload(token, request, video)
                 video_id = self._send(video, upload, progress.received, token)
@@ -171,11 +178,13 @@ class YoutubeAdapter:
             )
         return RemotePost(video_id, RemoteStatus.PROCESSING)
 
-    def exists(self, credentials: Credentials, reference: str) -> RemotePost | None:
+    def exists(
+        self, credentials: Credentials, request: PublishRequest
+    ) -> RemotePost | None:
         """Asks the upload session: one that finished gives the answer it gave
         then, however long ago. An unfinished one is no post yet: publish()
         goes on with it."""
-        upload = _kept_upload(reference)
+        upload = _kept_upload(request.reference)
         if upload is None:
             return None
         progress = self._progress(upload, self._access_token(credentials))
@@ -262,19 +271,6 @@ class YoutubeAdapter:
             return None
         # One YouTube doesn't list (yet) counts too: never a second post.
         return _Progress(upload.size, video_id)
-
-    def _open_video(self, url: str, start: int) -> requests.Response:
-        """Our copy of the video, from the byte `start` on."""
-        part = {"headers": {"Range": f"bytes={start}-"}} if start else {}
-        response = send(self._http, "GET", url, stream=True, **part)
-        if is_outage(response):
-            message = f"The storage answered {response.status_code}."
-            raise PlatformError(TargetFailureReason.NETWORK, message)
-        expected = HTTPStatus.PARTIAL_CONTENT if start else HTTPStatus.OK
-        if response.status_code != expected or "Content-Length" not in response.headers:
-            message = f"No video in the storage ({response.status_code})."
-            raise PlatformError(TargetFailureReason.UNKNOWN, message)
-        return response
 
     def _start_upload(
         self, token: str, request: PublishRequest, video: requests.Response

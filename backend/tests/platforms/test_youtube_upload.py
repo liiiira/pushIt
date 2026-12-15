@@ -230,7 +230,7 @@ class TestGoingOn:
         failure_of(lambda: youtube.publish(SIGNED_IN, request()))
         google.fail("PUT", UPLOAD, answer(308))
 
-        assert youtube.exists(SIGNED_IN, "target-1") is None
+        assert youtube.exists(SIGNED_IN, request()) is None
         post = youtube.publish(SIGNED_IN, request())
 
         assert post == RemotePost("video-1", RemoteStatus.PROCESSING)
@@ -323,7 +323,7 @@ class TestExists:
     ) -> None:
         self.lose_the_answer(youtube, google)
 
-        found = youtube.exists(SIGNED_IN, "target-1")
+        found = youtube.exists(SIGNED_IN, request())
 
         assert found == RemotePost("video-1", RemoteStatus.PROCESSING)
 
@@ -334,7 +334,7 @@ class TestExists:
         self.lose_the_answer(youtube, google)
         google.fail("GET", f"{API}/videos", answer(200, {"items": []}))
 
-        found = youtube.exists(SIGNED_IN, "target-1")
+        found = youtube.exists(SIGNED_IN, request())
 
         assert found == RemotePost("video-1", RemoteStatus.PROCESSING)
 
@@ -345,12 +345,12 @@ class TestExists:
         youtube.publish(SIGNED_IN, request())
         google.videos["video-1"]["status"]["uploadStatus"] = state
 
-        assert youtube.exists(SIGNED_IN, "target-1") is None
+        assert youtube.exists(SIGNED_IN, request()) is None
 
     def test_nothing_was_ever_sent(
         self, youtube: YoutubeAdapter, google: FakeGoogle
     ) -> None:
-        assert youtube.exists(SIGNED_IN, "target-1") is None
+        assert youtube.exists(SIGNED_IN, request()) is None
         assert google.calls == []
 
     def test_an_upload_cut_short_is_no_post_yet(
@@ -359,7 +359,7 @@ class TestExists:
         google.fail("PUT", UPLOAD, LOST, skip=1)
         failure_of(lambda: youtube.publish(SIGNED_IN, request()))
 
-        assert youtube.exists(SIGNED_IN, "target-1") is None
+        assert youtube.exists(SIGNED_IN, request()) is None
 
     @pytest.mark.parametrize(
         "gone", [answer(404), answer(410), answer(499), refusal(400, "invalidVideo")]
@@ -370,7 +370,7 @@ class TestExists:
         youtube.publish(SIGNED_IN, request())
         google.fail("PUT", UPLOAD, gone)
 
-        assert youtube.exists(SIGNED_IN, "target-1") is None
+        assert youtube.exists(SIGNED_IN, request()) is None
 
     @pytest.mark.parametrize("failure", [LOST, answer(503)])
     def test_no_answer_is_not_a_no(
@@ -379,7 +379,7 @@ class TestExists:
         youtube.publish(SIGNED_IN, request())
         google.fail("PUT", UPLOAD, failure)
 
-        reason = failure_of(lambda: youtube.exists(SIGNED_IN, "target-1"))
+        reason = failure_of(lambda: youtube.exists(SIGNED_IN, request()))
 
         assert reason == TargetFailureReason.NETWORK
 
@@ -389,11 +389,11 @@ class TestExists:
         youtube.publish(SIGNED_IN, request())
         google.fail("POST", TOKEN, answer(400, {"error": "invalid_grant"}))
 
-        reason = failure_of(lambda: youtube.exists(SIGNED_IN, "target-1"))
+        reason = failure_of(lambda: youtube.exists(SIGNED_IN, request()))
 
         assert reason == TargetFailureReason.SIGN_IN_EXPIRED
 
     def test_each_reference_has_its_own_upload(self, youtube: YoutubeAdapter) -> None:
         youtube.publish(SIGNED_IN, request())
 
-        assert youtube.exists(SIGNED_IN, "target-2") is None
+        assert youtube.exists(SIGNED_IN, request(reference="target-2")) is None

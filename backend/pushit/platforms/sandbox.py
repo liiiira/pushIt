@@ -131,11 +131,11 @@ class SandboxAdapter:
     def exists(
         self,
         credentials: Credentials,
-        reference: str,
+        request: PublishRequest,
     ) -> RemotePost | None:
         self._fail_if_asked("exists")
         _require_signed_in(credentials)
-        for post_id in self._ids(reference):
+        for post_id in self._ids(request.reference):
             if post := self._load(post_id):
                 if post["published"]:
                     return self._published(post_id, post)
