@@ -4,6 +4,7 @@ https://developers.google.com/youtube/v3/docs
 """
 
 import datetime as dt
+import logging
 from http import HTTPStatus
 from typing import Any
 
@@ -19,11 +20,14 @@ from pushit.platforms.adapter import (
     PlatformError,
     PublishRequest,
     RemotePost,
+    RemoteStats,
 )
 from pushit.platforms.capabilities import PlatformCapability, capability_of
 from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.google_oauth import GoogleClient
 from pushit.platforms.http import Http, is_outage, json_of, no_answer, send
+
+logger = logging.getLogger(__name__)
 
 # Uploads, edits, deletes and reads; `youtube.upload` alone only uploads.
 _SCOPE = "https://www.googleapis.com/auth/youtube"
@@ -48,6 +52,21 @@ _NO_TITLE = "Untitled"
 
 # status.uploadStatus of a video that will never be watchable.
 _GIVEN_UP = frozenset({"failed", "rejected", "deleted"})
+
+# What videos.update may set in a snippet. It clears what it isn't sent.
+_EDITABLE_SNIPPET = (
+    "title",
+    "description",
+    "categoryId",
+    "tags",
+    "defaultLanguage",
+    "defaultAudioLanguage",
+)
+
+# Error reasons that are not about the creator's video.
+# https://developers.google.com/youtube/v3/docs/errors
+_TRY_LATER = frozenset({"rateLimitExceeded", "userRateLimitExceeded"})
+_OURS_TO_FIX = frozenset({"quotaExceeded", "dailyLimitExceeded", "accessNotConfigured"})
 
 
 class YoutubeAdapter:
@@ -147,6 +166,65 @@ class YoutubeAdapter:
         # One YouTube doesn't list (yet) counts too: never a second post.
         return RemotePost(video_id, RemoteStatus.PROCESSING)
 
+    def status(self, credentials: Credentials, post_id: str) -> RemotePost:
+        video = self._one(
+            "videos", self._access_token(credentials), part="status", id=post_id
+        )
+        state = video["status"]["uploadStatus"] if video else "deleted"
+        if state in _GIVEN_UP:
+            return RemotePost(post_id, RemoteStatus.REMOVED)
+        if state == "processed":
+            url = f"https://www.youtube.com/shorts/{post_id}"
+            return RemotePost(post_id, RemoteStatus.PUBLISHED, url)
+        return RemotePost(post_id, RemoteStatus.PROCESSING)
+
+    def edit(
+        self,
+        credentials: Credentials,
+        post_id: str,
+        *,
+        title: str | None,
+        caption: str | None,
+    ) -> None:
+        token = self._access_token(credentials)
+        current = self._video(token, post_id, part="snippet")["snippet"]
+        snippet = {key: current[key] for key in _EDITABLE_SNIPPET if key in current}
+        if title is not None:
+            snippet["title"] = _title(title)
+        if caption is not None:
+            snippet["description"] = _description(caption)
+        response = send(
+            self._http,
+            "PUT",
+            f"{_API}/videos",
+            params={"part": "snippet"},
+            headers=_bearer(token),
+            json={"id": post_id, "snippet": snippet},
+        )
+        if not response.ok:
+            raise _refusal(response)
+
+    def delete(self, credentials: Credentials, post_id: str) -> None:
+        response = send(
+            self._http,
+            "DELETE",
+            f"{_API}/videos",
+            params={"id": post_id},
+            headers=_bearer(self._access_token(credentials)),
+        )
+        if not response.ok and response.status_code != HTTPStatus.NOT_FOUND:
+            raise _refusal(response)
+
+    def stats(self, credentials: Credentials, post_id: str) -> RemoteStats:
+        """The counts come as text, and one the creator hides not at all."""
+        token = self._access_token(credentials)
+        counts = self._video(token, post_id, part="statistics")["statistics"]
+        return RemoteStats(
+            views=int(counts.get("viewCount", 0)),
+            likes=int(counts.get("likeCount", 0)),
+            comments=int(counts.get("commentCount", 0)),
+        )
+
     def _open_video(self, url: str) -> requests.Response:
         response = send(self._http, "GET", url, stream=True)
         if is_outage(response):
@@ -229,6 +307,13 @@ class YoutubeAdapter:
     def _access_token(self, credentials: Credentials) -> str:
         return google_oauth.access_token(self._http, _client(), credentials)
 
+    def _video(self, token: str, video_id: str, *, part: str) -> dict[str, Any]:
+        video = self._one("videos", token, part=part, id=video_id)
+        if video is None:
+            message = "YouTube no longer has this video."
+            raise PlatformError(TargetFailureReason.REJECTED_BY_PLATFORM, message)
+        return video
+
     def _one(self, resource: str, token: str, **params: str) -> dict[str, Any] | None:
         """The one item a list call finds, or None."""
         response = send(
@@ -273,8 +358,22 @@ def _bearer(token: str) -> dict[str, str]:
 
 
 def _refusal(response: requests.Response) -> PlatformError:
-    if is_outage(response):
+    code = _error_reason(response)
+    if is_outage(response) or code in _TRY_LATER:
         reason = TargetFailureReason.NETWORK
+    elif code in _OURS_TO_FIX:
+        logger.error("YouTube refused pushIt itself: %s", code)
+        reason = TargetFailureReason.UNKNOWN
+    elif response.status_code == HTTPStatus.UNAUTHORIZED:
+        reason = TargetFailureReason.SIGN_IN_EXPIRED
     else:
         reason = TargetFailureReason.REJECTED_BY_PLATFORM
-    return PlatformError(reason, f"YouTube answered {response.status_code}.")
+    return PlatformError(reason, f"YouTube: {response.status_code} {code}".rstrip())
+
+
+def _error_reason(response: requests.Response) -> str:
+    """YouTube's own word for it (quotaExceeded, videoNotFound…), or ""."""
+    try:
+        return json_of(response)["error"]["errors"][0]["reason"]
+    except (KeyError, IndexError, TypeError):
+        return ""
