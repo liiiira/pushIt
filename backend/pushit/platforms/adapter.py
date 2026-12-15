@@ -79,6 +79,12 @@ class PlatformAdapter(Protocol):
     @property
     def capabilities(self) -> PlatformCapability: ...
 
+    @property
+    def revoking_ends_every_sign_in(self) -> bool:
+        """Whether revoking one token ends all pushIt has for that account, the
+        ones of a newer sign-in included."""
+        ...
+
     def authorization_url(
         self, *, state: str, redirect_uri: str, code_challenge: str
     ) -> str:

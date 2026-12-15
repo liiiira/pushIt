@@ -23,6 +23,10 @@ _API = "https://youtube.googleapis.com/youtube/v3"
 
 
 class YoutubeAdapter:
+    # Google's words: "Revocation removes all OAuth 2.0 scopes previously
+    # granted to a project, invalidating any issued access or refresh tokens".
+    revoking_ends_every_sign_in = True
+
     def __init__(self, *, http: Http = requests) -> None:
         self._http = http
 

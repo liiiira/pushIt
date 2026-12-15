@@ -53,6 +53,8 @@ _CODE_PREFIX = "sandbox-"
 
 
 class SandboxAdapter:
+    revoking_ends_every_sign_in = False
+
     def __init__(self, platform: Platform) -> None:
         self._platform = platform
 

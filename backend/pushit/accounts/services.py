@@ -237,6 +237,7 @@ def _require_available(platform: Platform) -> None:
 def _connect_assisted(user: User, platform: Platform) -> ConnectedAccount:
     with transaction.atomic():
         account = _account_to_replace(user, platform)
+        revoke_later(platform, account.access_token, account.refresh_token)
         account.mode = AccountMode.ASSISTED
         account.handle = ""
         account.label = account.label or platform.label
@@ -252,6 +253,9 @@ def _save_automatic(
     user: User, platform: Platform, connection: Connection
 ) -> ConnectedAccount:
     account = _account_to_replace(user, platform)
+    if not adapter_for(platform).revoking_ends_every_sign_in:
+        # Where it does, the sign-in just made would end with the old one.
+        revoke_later(platform, account.access_token, account.refresh_token)
     credentials = connection.credentials
     account.mode = AccountMode.AUTOMATIC
     account.handle = connection.handle
@@ -265,13 +269,10 @@ def _save_automatic(
 
 
 def _account_to_replace(user: User, platform: Platform) -> ConnectedAccount:
-    """One account per platform (v1): connecting again replaces it, and its
-    old tokens are revoked once this commits."""
+    """One account per platform (v1): connecting again replaces it. A new one
+    has no tokens."""
     account = ConnectedAccount.objects.filter(user=user, platform=platform).first()
-    if account is None:
-        return ConnectedAccount(user=user, platform=platform)
-    revoke_later(platform, account.access_token, account.refresh_token)
-    return account
+    return account or ConnectedAccount(user=user, platform=platform)
 
 
 def _back(**query: str) -> str:
