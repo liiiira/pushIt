@@ -142,6 +142,52 @@ def test_tests_never_send_real_pushes_whatever_the_env_says() -> None:
     )
 
 
+_YOUTUBE = {
+    "YOUTUBE_CLIENT_ID": "id.apps.googleusercontent.com",
+    "YOUTUBE_CLIENT_SECRET": "secret",
+}
+
+
+def test_tests_never_reach_youtube_whatever_the_env_says() -> None:
+    """A developer's .env holds real keys for the dev server."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import config.settings.test as s; "
+            "print(repr(s.YOUTUBE_CLIENT_ID), repr(s.YOUTUBE_CLIENT_SECRET))",
+        ],
+        env=os.environ | _YOUTUBE,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.stdout.split() == ["''", "''"], result.stderr
+
+
+def test_youtube_uploads_are_private_unless_set() -> None:
+    """YouTube's own default is public: a test must never go public."""
+    assert production_settings("YOUTUBE_PRIVACY", YOUTUBE_PRIVACY=None) == {
+        "YOUTUBE_PRIVACY": "private"
+    }
+
+
+@pytest.mark.parametrize("missing", list(_YOUTUBE))
+def test_one_youtube_key_without_the_other_is_refused(missing: str) -> None:
+    result = start_production(**(_YOUTUBE | {missing: ""}))
+
+    assert result.returncode != 0
+    assert "YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET go together" in result.stderr
+
+
+def test_an_unknown_youtube_privacy_is_refused() -> None:
+    result = start_production(**_YOUTUBE, YOUTUBE_PRIVACY="hidden")
+
+    assert result.returncode != 0
+    assert "YOUTUBE_PRIVACY must be private, unlisted or public" in result.stderr
+
+
 def test_the_demo_server_is_production_with_the_sandboxes_on() -> None:
     """The hand-in server: no real platform adapter or Google Play billing
     exists yet, so graders connect and pay in the sandboxes."""

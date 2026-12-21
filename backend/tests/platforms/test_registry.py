@@ -19,6 +19,7 @@ from pushit.platforms import registry
 from pushit.platforms.adapter import PlatformError
 from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.sandbox import SandboxAdapter
+from pushit.platforms.youtube import YoutubeAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.publishing import deletion, pipeline, stats
 from pushit.publishing.choices import DeletionOutcome, EditOutcome
@@ -50,6 +51,28 @@ def test_only_a_sandboxed_platform_has_our_consent_page(
 
     assert registry.has_our_consent_page(Platform.YOUTUBE)
     assert not registry.has_our_consent_page(Platform.INSTAGRAM)
+
+
+@pytest.fixture
+def youtube_keys(settings: Any) -> None:
+    settings.YOUTUBE_CLIENT_ID = "client"
+    settings.YOUTUBE_CLIENT_SECRET = "secret"
+
+
+@pytest.mark.usefixtures("youtube_keys")
+def test_with_its_keys_youtube_is_real_and_the_others_stay_sandboxed() -> None:
+    assert isinstance(registry.adapter_for(Platform.YOUTUBE), YoutubeAdapter)
+    assert not registry.has_our_consent_page(Platform.YOUTUBE)
+    for platform in set(Platform) - {Platform.YOUTUBE}:
+        assert isinstance(registry.adapter_for(platform), SandboxAdapter)
+        assert registry.has_our_consent_page(platform)
+
+
+@pytest.mark.usefixtures("youtube_keys", "no_sandbox")
+def test_with_its_keys_youtube_works_without_the_sandbox() -> None:
+    assert [platform for platform in Platform if registry.is_available(platform)] == [
+        Platform.YOUTUBE
+    ]
 
 
 @pytest.mark.usefixtures("no_sandbox")

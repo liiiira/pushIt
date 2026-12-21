@@ -10,7 +10,7 @@ All 54 designed screens run in light mode (Fog, the default) and dark mode, on e
 - **fake in-memory data** (the default, `DATA_SOURCE=fake`), with switchable scenarios;
 - **the Django REST API** in `backend/` (`DATA_SOURCE=remote`): accounts, Google sign-in, video storage, scheduling with Celery, push notifications (FCM) and email.
 
-Platform publishing and plan purchases are sandboxes for now: no real platform adapter or Google Play billing exists yet (`docs/PLAN.md`, Phase 3). The demo server runs `config.settings.demo`, which turns both sandboxes on (`docs/BACKEND.md` §8).
+YouTube is real on a server that has its keys (`docs/BACKEND.md` §5 and §6). The other platforms and plan purchases are sandboxes for now: no other platform adapter or Google Play billing exists yet (`docs/PLAN.md`, Phase 3). The demo server runs `config.settings.demo`, which turns both sandboxes on (`docs/BACKEND.md` §8).
 
 ## Requirements
 

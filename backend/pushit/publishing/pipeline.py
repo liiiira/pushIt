@@ -8,6 +8,7 @@ sees it. Locks are taken as publishing.locks says.
 """
 
 import datetime as dt
+import logging
 import uuid
 
 from django.db import transaction
@@ -37,6 +38,8 @@ from pushit.publishing.calls import (
     retry_on_network,
 )
 from pushit.publishing.notices import tell
+
+logger = logging.getLogger(__name__)
 
 # An upload whose worker has said nothing for this long is taken up again
 # (asking the platform first; past calls.MAX_ATTEMPTS, only asking). Long
@@ -138,6 +141,14 @@ def publish(target_id: uuid.UUID) -> Retry | None:
         if remote is None:
             remote = adapter.publish(credentials, request)
     except PlatformError as error:
+        logger.warning(
+            "Attempt %s to publish target %s (%s) failed: %s, %s",
+            attempts,
+            target_id,
+            target.platform,
+            error.reason,
+            error,
+        )
         if retry := retry_on_network(error, attempts):
             return retry
         _finish(target_id, failure=TargetFailureReason(error.reason))

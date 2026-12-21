@@ -5,6 +5,7 @@ from pathlib import Path
 
 import environ
 from celery.schedules import crontab
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -222,6 +223,21 @@ BILLING_SANDBOX = env.bool("BILLING_SANDBOX", default=False)
 # Lets the sandbox adapter stand in for a platform with no real adapter yet
 # (docs/BACKEND.md §5). Off unless set; production refuses to start with it on.
 PLATFORMS_SANDBOX = env.bool("PLATFORMS_SANDBOX", default=False)
+
+# The Google OAuth client (type Web application) creators connect YouTube with
+# (docs/BACKEND.md §6). With both keys YouTube is real; without, it is the
+# sandbox's, where that is on.
+YOUTUBE_CLIENT_ID = env.str("YOUTUBE_CLIENT_ID", default="")
+YOUTUBE_CLIENT_SECRET = env.str("YOUTUBE_CLIENT_SECRET", default="")
+if bool(YOUTUBE_CLIENT_ID) != bool(YOUTUBE_CLIENT_SECRET):
+    raise ImproperlyConfigured(
+        "YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET go together: set both or none."
+    )
+# Who sees what pushIt uploads. Private unless set: YouTube's own default is
+# public, and a test upload must never be.
+YOUTUBE_PRIVACY = env.str("YOUTUBE_PRIVACY", default="private")
+if YOUTUBE_PRIVACY not in ("private", "unlisted", "public"):
+    raise ImproperlyConfigured("YOUTUBE_PRIVACY must be private, unlisted or public.")
 
 CELERY_BROKER_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
 
