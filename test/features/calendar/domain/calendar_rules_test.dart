@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/fixtures/fixture_posts.dart';
 import 'package:pushit/domain/domain.dart';
@@ -57,24 +58,39 @@ void main() {
   });
 
   group('summarizeEntry', () {
-    Post post(String id) => _posts.firstWhere((p) => p.id == id);
+    EntrySummary summaryOf(String id, {List<ConnectedAccount>? accounts}) =>
+        summarizeEntry(
+          _posts.firstWhere((p) => p.id == id),
+          accounts ?? fixtureAccounts(_now),
+        );
 
     test('published, failed, scheduled and assisted', () {
       expect(
-        summarizeEntry(post(FixtureIds.morningBroll)),
+        summaryOf(FixtureIds.morningBroll),
         const EntrySummary.published(platformCount: 3),
       );
       expect(
-        summarizeEntry(post(FixtureIds.micTest)),
+        summaryOf(FixtureIds.micTest),
         const EntrySummary.failed(platforms: [PlatformId.tiktok]),
       );
       expect(
-        summarizeEntry(post(FixtureIds.studioTour)),
+        summaryOf(FixtureIds.studioTour),
         const EntrySummary.scheduled(platformCount: 3),
       );
       expect(
-        summarizeEntry(post(FixtureIds.behindTheDesk)),
+        summaryOf(FixtureIds.behindTheDesk),
         const EntrySummary.assisted(platforms: [PlatformId.instagram]),
+      );
+    });
+
+    test('signed in to Instagram, pushIt posts there', () {
+      final signedIn = [
+        for (final account in fixtureAccounts(_now))
+          account.copyWith(mode: AccountMode.automatic),
+      ];
+      expect(
+        summaryOf(FixtureIds.behindTheDesk, accounts: signedIn),
+        const EntrySummary.scheduled(platformCount: 1),
       );
     });
   });

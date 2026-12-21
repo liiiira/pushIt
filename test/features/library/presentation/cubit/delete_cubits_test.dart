@@ -11,6 +11,18 @@ import 'package:pushit/features/library/presentation/cubit/delete_result_cubit.d
 
 class _MockPosts extends Mock implements PostsRepository;
 
+class _MockAccounts extends Mock implements AccountsRepository;
+
+const _account = ConnectedAccount(
+  id: 'a1',
+  platform: PlatformId.youtube,
+  handle: '',
+  label: 'YouTube',
+  accountType: '',
+  mode: AccountMode.assisted,
+  health: AccountHealth.connected,
+);
+
 final Post _post = Post(
   id: 'p1',
   video: const VideoAsset(
@@ -60,12 +72,38 @@ void main() {
   setUp(() => posts = _MockPosts());
 
   group('DeleteConfirmCubit', () {
+    late _MockAccounts accounts; // fresh for each test
+
+    setUp(() {
+      accounts = _MockAccounts();
+      when(() => accounts.watchAccounts())
+          .thenAnswer((_) => const Stream.empty());
+    });
+
+    blocTest<DeleteConfirmCubit, DeleteConfirmState>(
+      'loads the accounts too',
+      setUp: () {
+        when(() => posts.watchPost('p1'))
+            .thenAnswer((_) => Stream.value(_post));
+        when(() => accounts.watchAccounts())
+            .thenAnswer((_) => Stream.value(const [_account]));
+      },
+      build: () =>
+          DeleteConfirmCubit(postId: 'p1', posts: posts, accounts: accounts),
+      act: (cubit) => cubit.started(),
+      verify: (cubit) {
+        expect(cubit.state.post, _post);
+        expect(cubit.state.accounts, const [_account]);
+      },
+    );
+
     blocTest<DeleteConfirmCubit, DeleteConfirmState>(
       'loads the post once and ignores later updates',
       setUp: () => when(() => posts.watchPost('p1')).thenAnswer(
         (_) => Stream.fromIterable([_post, _post.copyWith(caption: 'Later.')]),
       ),
-      build: () => DeleteConfirmCubit(postId: 'p1', posts: posts),
+      build: () =>
+          DeleteConfirmCubit(postId: 'p1', posts: posts, accounts: accounts),
       act: (cubit) => cubit.started(),
       expect: () => [
         const DeleteConfirmState(status: ViewStatus.loading),
@@ -74,11 +112,27 @@ void main() {
     );
 
     blocTest<DeleteConfirmCubit, DeleteConfirmState>(
+      'the post shows even when the accounts do not load',
+      setUp: () {
+        when(() => posts.watchPost('p1'))
+            .thenAnswer((_) => Stream.value(_post));
+        when(() => accounts.watchAccounts())
+            .thenAnswer((_) => Stream.error(const NetworkFailure()));
+      },
+      build: () =>
+          DeleteConfirmCubit(postId: 'p1', posts: posts, accounts: accounts),
+      act: (cubit) => cubit.started(),
+      skip: 1,
+      expect: () => [DeleteConfirmState(status: ViewStatus.ready, post: _post)],
+    );
+
+    blocTest<DeleteConfirmCubit, DeleteConfirmState>(
       'a missing post is a failure',
       setUp: () =>
           when(() => posts.watchPost('p1'))
               .thenAnswer((_) => Stream.error(const NotFoundFailure())),
-      build: () => DeleteConfirmCubit(postId: 'p1', posts: posts),
+      build: () =>
+          DeleteConfirmCubit(postId: 'p1', posts: posts, accounts: accounts),
       act: (cubit) => cubit.started(),
       skip: 1,
       expect: () => [

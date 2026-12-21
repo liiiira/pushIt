@@ -12,7 +12,6 @@ import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/text_action_button.dart';
 import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
-import 'package:pushit/features/composer/domain/composer_rules.dart';
 import 'package:pushit/features/composer/presentation/cubit/composer_cubit.dart';
 import 'package:pushit/features/composer/presentation/widgets/close_composer.dart';
 import 'package:pushit/features/composer/presentation/widgets/composer_labels.dart';

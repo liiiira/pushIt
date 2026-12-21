@@ -121,7 +121,7 @@ Another user's account is `not_found`.
 
 The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT_BASE_URL/oauth/<platform>/callback`). Each attempt works once.
 
-**Known limit, to close before a public server gets a real platform's keys** (YouTube's are only on a developer's machine so far). Any app on the device can declare the `pushit://` scheme. One that does could read the `result`, and the user who started the attempt could then finish it. The callback must then return through a verified Android App Link (`https://` with `autoVerify`) instead. The sandbox is not affected.
+**Known limit, to close before a public server gets a real platform's keys** (YouTube's and Instagram's are only on a developer's machine so far). Any app on the device can declare the `pushit://` scheme. One that does could read the `result`, and the user who started the attempt could then finish it. The callback must then return through a verified Android App Link (`https://` with `autoVerify`) instead. The sandbox is not affected.
 
 `health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). The server renews a sign-in before it shows as expiring. When it cannot, the activity screen gets one `reconnectNeeded` item for that account's platform, with a push (`docs/BACKEND.md`, Accounts). An `expired` account fails its automatic targets with `signInExpired`.
 
@@ -334,6 +334,7 @@ Then:
 **Deletion**
 - There is one step per platform the post is still on. `method` comes from `cases/capabilities.json`, except for a post the creator published themselves (confirmed): pushIt has no id to delete it with, so its step is `assisted`.
 - Automatic steps start `pending`, then become `removed` or `failed`. Assisted steps become `awaitingUser`.
+- An automatic step becomes `assisted` and `awaitingUser` when the platform says pushIt may not delete there: only the creator can.
 - A target with nothing posted is `removed` at once, whatever its method: still `scheduled`, `awaitingUser` (the creator has not posted it), or `failed` with no post.
 - A target still `uploading` stays `pending` until the upload settles, then is deleted.
 - `POST` again starts the `failed` steps again and leaves the others as they are.

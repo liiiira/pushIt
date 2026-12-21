@@ -3,12 +3,15 @@ import 'package:pushit/domain/domain.dart';
 typedef DeletionPlanRow = ({PlatformId platform, DeleteMethod method});
 
 /// How each platform the post is still on gets deleted (F6).
-List<DeletionPlanRow> deletionPlanFor(Post post) => List.unmodifiable([
+List<DeletionPlanRow> deletionPlanFor(
+  Post post,
+  List<ConnectedAccount> accounts,
+) => List.unmodifiable([
   for (final target in post.targets)
     if (target.status != TargetStatus.removed)
       (
         platform: target.platform,
-        method: capabilityOf(target.platform).deleteMethod,
+        method: deleteMethodOn(target.platform, accounts),
       ),
 ]);
 

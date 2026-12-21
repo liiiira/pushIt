@@ -47,11 +47,10 @@ PlatformCapability capabilityOf(PlatformId platform) => switch (platform) {
     deleteMethod: DeleteMethod.automatic,
     editableFields: {EditableField.title, EditableField.caption},
   ),
-  // Automatic once Meta approves the app.
   PlatformId.instagram => const PlatformCapability(
     platform: PlatformId.instagram,
-    publishMethod: AccountMode.assisted,
-    deleteMethod: DeleteMethod.assisted,
+    publishMethod: AccountMode.automatic,
+    deleteMethod: DeleteMethod.automatic,
   ),
   // Automatic publishing after TikTok's audit; the API has no delete.
   PlatformId.tiktok => const PlatformCapability(

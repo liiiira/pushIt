@@ -239,6 +239,18 @@ YOUTUBE_PRIVACY = env.str("YOUTUBE_PRIVACY", default="private")
 if YOUTUBE_PRIVACY not in ("private", "unlisted", "public"):
     raise ImproperlyConfigured("YOUTUBE_PRIVACY must be private, unlisted or public.")
 
+# The Meta app creators connect Instagram with, and its login configuration
+# (docs/BACKEND.md §6). With all three Instagram is real; without, it is the
+# sandbox's, where that is on.
+META_APP_ID = env.str("META_APP_ID", default="")
+META_APP_SECRET = env.str("META_APP_SECRET", default="")
+META_LOGIN_CONFIG_ID = env.str("META_LOGIN_CONFIG_ID", default="")
+if len({bool(META_APP_ID), bool(META_APP_SECRET), bool(META_LOGIN_CONFIG_ID)}) > 1:
+    raise ImproperlyConfigured(
+        "META_APP_ID, META_APP_SECRET and META_LOGIN_CONFIG_ID go together: "
+        "set all or none."
+    )
+
 CELERY_BROKER_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
 
 _CACHE_URL = env.str("CACHE_URL", default="redis://localhost:6379/1")

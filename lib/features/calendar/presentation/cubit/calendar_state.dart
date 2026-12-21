@@ -8,6 +8,7 @@ final class CalendarState extends Equatable {
     DateTime? firstDay,
     this.status = ViewStatus.initial,
     this.posts = const [],
+    this.accounts = const [],
     this.mode = CalendarMode.day,
     this.failure,
     this.actionFailure,
@@ -17,6 +18,9 @@ final class CalendarState extends Equatable {
 
   /// Every post but drafts.
   final List<Post> posts;
+
+  /// Whether pushIt posts, or the creator, depends on them.
+  final List<ConnectedAccount> accounts;
   final DateTime selectedDay;
 
   /// The first of the seven days: today, when the calendar opened. Picking
@@ -37,6 +41,7 @@ final class CalendarState extends Equatable {
   CalendarState copyWith({
     ViewStatus? status,
     List<Post>? posts,
+    List<ConnectedAccount>? accounts,
     DateTime? selectedDay,
     DateTime? firstDay,
     CalendarMode? mode,
@@ -45,6 +50,7 @@ final class CalendarState extends Equatable {
   }) => CalendarState(
     status: status ?? this.status,
     posts: posts != null ? List.unmodifiable(posts) : this.posts,
+    accounts: accounts != null ? List.unmodifiable(accounts) : this.accounts,
     selectedDay: selectedDay ?? this.selectedDay,
     firstDay: firstDay ?? this.firstDay,
     mode: mode ?? this.mode,
@@ -56,6 +62,7 @@ final class CalendarState extends Equatable {
   List<Object?> get props => [
     status,
     posts,
+    accounts,
     selectedDay,
     firstDay,
     mode,

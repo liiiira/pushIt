@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from pushit.core.choices import Platform, in_platform_order
 from pushit.core.errors import NotFound, refused
-from pushit.platforms.adapter import PlatformError
+from pushit.platforms.adapter import NotPermittedError, PlatformError
 from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import DeleteMethod
 from pushit.platforms.registry import adapter_for
@@ -124,6 +124,8 @@ def _delete_on_platform(
     step.save(update_fields=["attempts"])
     try:
         adapter_for(Platform(target.platform)).delete(credentials, target.remote_id)
+    except NotPermittedError:
+        return DeletionOutcome.AWAITING_USER
     except PlatformError as error:
         return retry_on_network(error, step.attempts) or DeletionOutcome.FAILED
     return DeletionOutcome.REMOVED
@@ -202,6 +204,8 @@ def _resolve(
     outcome: DeletionOutcome,
 ) -> None:
     step.outcome = outcome
+    if outcome == DeletionOutcome.AWAITING_USER:
+        step.method = DeleteMethod.ASSISTED
     step.save()
     if outcome == DeletionOutcome.REMOVED and target is not None:
         target.status = TargetStatus.REMOVED

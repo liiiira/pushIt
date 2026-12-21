@@ -87,7 +87,7 @@ AssistedVideoRepository: keep(videoId, filePath), has(videoId), keepOnly(videoId
 | Platform | Publish | Delete | Edit after posting |
 |---|---|---|---|
 | YouTube | automatic | automatic | title, description |
-| Instagram | assisted (automatic once Meta approves) | assisted | no |
+| Instagram | automatic | automatic | no |
 | Facebook Page | automatic | automatic | caption |
 | TikTok | assisted (until TikTok's audit) | **assisted** (the API has no delete) | no |
 | Threads | automatic | automatic | no |

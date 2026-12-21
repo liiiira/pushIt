@@ -53,13 +53,7 @@ void main() {
       'Delete from pushIt': 'Assisted',
       'Statistics': 'Not available yet',
     });
-    expect(
-      find.text(
-        'Assisted until Instagram approves pushIt. It then switches to '
-        'Automatic by itself.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('approves pushIt'), findsNothing);
     expect(find.text('Reconnect'), findsOneWidget);
     expect(find.text('Disconnect'), findsOneWidget);
   });
@@ -81,6 +75,13 @@ void main() {
   testWidgets('C4: a signed-out account reconnects through C5', (tester) async {
     await _pump(tester, 'acc-tiktok');
     _expectRows({'Health': 'Session expired', 'Sign-in expires': 'Expired'});
+    expect(
+      find.text(
+        'Assisted until TikTok approves pushIt. It then switches to '
+        'Automatic by itself.',
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Reconnect'));
     await tester.pumpAndSettle();

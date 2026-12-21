@@ -35,22 +35,25 @@ class DeleteConfirmView extends StatelessWidget {
         failure: state.failure,
         onRetry: context.read<DeleteConfirmCubit>().started,
         skeletonRows: 3,
-        content: post == null ? null : _Content(post: post),
+        content: post == null
+            ? null
+            : _Content(post: post, accounts: state.accounts),
       ),
     );
   }
 }
 
 class _Content extends StatelessWidget {
-  const new({required this.post});
+  const new({required this.post, required this.accounts});
 
   final Post post;
+  final List<ConnectedAccount> accounts;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
-    final plan = deletionPlanFor(post);
+    final plan = deletionPlanFor(post, accounts);
     return FooterPageBody(
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

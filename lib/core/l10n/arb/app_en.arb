@@ -40,6 +40,10 @@
       }
     }
   },
+  "accountsConnectSignInInstagram": "pushIt posts for you at the time you choose. Needs a creator or business account.",
+  "@accountsConnectSignInInstagram": {
+    "description": "C3: the automatic mode on Instagram, which has no access to personal accounts."
+  },
   "accountsConnectSignInNow": "pushIt posts for you at the time you choose.",
   "@accountsConnectSignInNow": {
     "description": "C3: the automatic mode, where the platform allows it."

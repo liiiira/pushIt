@@ -46,9 +46,11 @@ class _ConnectModeState extends State<_ConnectMode> {
           mode: AccountMode.automatic,
           selected: _mode,
           title: l10n.accountsConnectSignIn(platform),
-          body: postsNow
-              ? l10n.accountsConnectSignInNow
-              : l10n.accountsConnectSignInPending(platform),
+          body: switch (widget.platform) {
+            PlatformId.instagram => l10n.accountsConnectSignInInstagram,
+            _ when postsNow => l10n.accountsConnectSignInNow,
+            _ => l10n.accountsConnectSignInPending(platform),
+          },
           onSelected: (mode) => setState(() => _mode = mode),
         ),
         const SizedBox(height: AppSpacing.sm),

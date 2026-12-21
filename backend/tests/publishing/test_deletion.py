@@ -9,7 +9,7 @@ import time_machine
 from pushit.core.choices import Platform
 from pushit.core.storage import ensure_bucket
 from pushit.media.models import VideoAsset
-from pushit.platforms.adapter import Credentials, PublishRequest
+from pushit.platforms.adapter import Credentials, NotPermittedError, PublishRequest
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
@@ -134,7 +134,7 @@ class TestStart:
 
         response = start(post)
 
-        assert outcomes(response)["instagram"] == ("assisted", "removed")
+        assert outcomes(response)["instagram"] == ("automatic", "removed")
         assert PostTarget.objects.get(pk=target.pk).status == TargetStatus.REMOVED
 
     def test_a_draft_is_refused(self) -> None:
@@ -232,6 +232,26 @@ class TestFailures:
         }
         assert outcomes(look(post))["youtube"] == ("automatic", "removed")
         assert still_there(youtube) == 0
+
+    def test_what_only_the_creator_may_delete_waits_for_them(
+        self, workers, monkeypatch
+    ) -> None:
+        """The sign-in may publish but not delete: asking again never helps."""
+        post = PostFactory()
+        youtube = on_platform(post, Platform.YOUTUBE)
+
+        def refuse(*_: Any) -> None:
+            raise NotPermittedError
+
+        monkeypatch.setattr(SandboxAdapter, "delete", refuse)
+        start(post, workers)
+        assert outcomes(look(post))["youtube"] == ("assisted", "awaitingUser")
+        assert PostTarget.objects.get(pk=youtube.pk).status == TargetStatus.PUBLISHED
+
+        assert confirm(youtube, workers).status_code == 204
+
+        assert outcomes(look(post))["youtube"] == ("assisted", "removed")
+        assert not Post.objects.filter(pk=post.pk).exists()
 
     def test_network_errors_are_tried_again_then_fail(self, workers, monkeypatch):
         post = PostFactory()

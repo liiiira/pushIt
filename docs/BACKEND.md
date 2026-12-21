@@ -206,7 +206,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - Without it, a platform with no real adapter is unavailable: `connect` and `reconnect` refuse it (`docs/API.md` §4.2) and the consent page answers 404.
   - So production offers no platform until its real adapter ships.
   - Accounts and targets made while it had an adapter (a copied database, a withdrawn adapter) fail as `unknown`, like any platform error: renewal tries again at the next run, a target, deletion step or edit fails, and a revocation is only logged.
-- A real adapter replaces the sandbox for its platform everywhere on a server that has its keys (`pushit/platforms/registry.py`). YouTube has one; the others follow in Phase 3.
+- A real adapter replaces the sandbox for its platform everywhere on a server that has its keys (`pushit/platforms/registry.py`). YouTube and Instagram have one; the others follow in Phase 3.
 
 **YouTube** (`platforms/youtube.py`, `platforms/google_oauth.py`, `platforms/http.py`)
 - Real where `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` are set (§6). Without them it is the sandbox's, as on the demo server. Tests blank both and answer for Google themselves (`tests/platforms/fake_google.py`).
@@ -224,6 +224,24 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Errors:** an outage or a rate limit is `network`; an ended sign-in, `signInExpired`; pushIt's own quota or keys, `unknown`, so no creator's sign-in ends for them; anything else, `rejectedByPlatform`. Error messages carry YouTube's reason, never a token or a link.
 - **Not sent:** the cover frame (`cover_at`).
 - **Quota** (the Google project's, per day): 100 uploads, and 10,000 units for the rest: a read costs 1, an edit or a delete 50.
+
+**Instagram** (`platforms/instagram.py`, `platforms/meta_graph.py`, `platforms/http.py`)
+- Real where `META_APP_ID`, `META_APP_SECRET` and `META_LOGIN_CONFIG_ID` are set (§6). Without them it is the sandbox's, as on the demo server. Tests blank all three and answer for Meta themselves (`tests/platforms/fake_meta.py`).
+- **Sign-in:** Meta's Unified login. The login configuration, made in Meta's dashboard, says which permissions it asks for and whether a sign-in ends. There is no refresh token and no PKCE.
+  - Refused (`rejected`) without `instagram_basic` or `instagram_content_publish`, or when the creator approves none or several accounts: a post on the wrong one would be public.
+  - Only creator and business accounts. A personal one is added without signing in, and pushIt reminds.
+  - An account pushIt is no longer let into is `signInExpired`.
+- **Publishing:** a container, that nobody sees, takes the video; once Meta has prepared it, it is published as a reel, which is always public.
+  - `publish` streams the video from storage into the container and publishes it if Meta is ready. If not, the target is `processing` with `container:<id>` as its remote id, and the minute check (`status`) publishes it, then saves the reel's own id and link.
+  - The cover frame is sent (`thumb_offset`).
+- **Never twice:** the container is kept in the cache for a day, by the target's id, before the first byte leaves; Meta keeps it as long.
+  - A retry goes on with it from the byte Meta stopped at. Publishing one container again gives the same reel, so a lost answer is asked for again.
+  - Edited in between, or given up by Meta: a new container. The old one was never published, so nobody sees it.
+- **Deletion** needs `instagram_manage_contents`. Without it Meta refuses, and the step is left to the creator (`docs/API.md` §4.6).
+  - A post deleted while Meta prepares it is marked in the cache, and never goes live.
+- **Text:** the caption is cut at 2,200 characters. Over 30 hashtags or 20 mentions, Meta refuses the post (`rejectedByPlatform`). A published caption can't be edited.
+- **Errors:** an outage, Meta's own trouble or too many calls is `network`; an ended sign-in, `signInExpired`; anything else, `rejectedByPlatform`. Error messages carry Meta's codes, never a token or a link.
+- **Limits** (per account): 100 posts in 24 hours.
 
 ## 6. Running locally
 
@@ -288,6 +306,16 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 - In Testing, Google ends each sign-in after 7 days: the creator reconnects.
 - Uploads are private unless `YOUTUBE_PRIVACY` says `unlisted` or `public`.
 - Before a public server gets the keys: the app link of `docs/API.md` §4.2, the server's own redirect URI, and Google's verification of the app.
+
+**Real Instagram** (§5) needs a Meta app owned by a business portfolio, and a creator or business account:
+1. On developers.facebook.com, create an app with the use case to manage messages and content on Instagram, set up with **Unified login**.
+2. Under App roles, add each Instagram account that will connect as a tester. Its owner accepts under Settings, Website permissions on Instagram.
+3. Make a login configuration for a system-user token, with `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights` and, where Meta offers it, `instagram_manage_contents`.
+4. Meta sends creators back to public `https://` addresses only: a tunnel to the local API, with `OAUTH_REDIRECT_BASE_URL` set to its address. Save `<that address>/oauth/instagram/callback` as the configuration's redirect URL. YouTube's own redirect URI doesn't match meanwhile.
+5. Set `META_APP_ID`, `META_APP_SECRET` (both under App settings, Basic) and `META_LOGIN_CONFIG_ID` in `backend/.env`, then restart the API, the worker and beat.
+
+- Every post is public: test on an account with no followers.
+- Before a public server gets the keys: the app link of `docs/API.md` §4.2, Meta's app review and its business verification.
 
 ## 7. Testing
 

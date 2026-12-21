@@ -15,6 +15,7 @@ class DeleteConfirmPage extends StatelessWidget {
     create: (context) => DeleteConfirmCubit(
       postId: postId,
       posts: context.read<PostsRepository>(),
+      accounts: context.read<AccountsRepository>(),
     )..started(),
     child: const DeleteConfirmView(),
   );

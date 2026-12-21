@@ -24,6 +24,9 @@ FCM_CREDENTIALS_FILE = ""
 # set their own keys and a fake Google.
 YOUTUBE_CLIENT_ID = ""
 YOUTUBE_CLIENT_SECRET = ""
+META_APP_ID = ""
+META_APP_SECRET = ""
+META_LOGIN_CONFIG_ID = ""
 
 # One process, and nothing kept between runs.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

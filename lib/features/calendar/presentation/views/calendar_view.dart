@@ -261,7 +261,10 @@ class _EntryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final styles = context.textStyles;
-    final summary = summarizeEntry(entry.post);
+    final accounts = context.select<CalendarCubit, List<ConnectedAccount>>(
+      (cubit) => cubit.state.accounts,
+    );
+    final summary = summarizeEntry(entry.post, accounts);
     final isFailed = summary is EntryFailed;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -423,6 +426,9 @@ class _WeekDayEntries extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final styles = context.textStyles;
+    final accounts = context.select<CalendarCubit, List<ConnectedAccount>>(
+      (cubit) => cubit.state.accounts,
+    );
     if (entries.isEmpty) {
       return Padding(
         padding: const EdgeInsets.only(top: AppSpacing.md),
@@ -447,7 +453,7 @@ class _WeekDayEntries extends StatelessWidget {
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
-                      summarizeEntry(entry.post) is EntryFailed
+                      summarizeEntry(entry.post, accounts) is EntryFailed
                           ? context.l10n.calendarWeekFailed(entry.post.title)
                           : entry.post.title,
                       style: styles.body.copyWith(color: colors.sub),

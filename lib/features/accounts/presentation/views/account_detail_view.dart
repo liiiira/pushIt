@@ -108,7 +108,9 @@ class _Detail extends StatelessWidget {
         0 => l10n.accountsDetailExpired,
         final days => l10n.accountsDetailDaysLeft(days),
       },
-      l10n.accountsDetailDelete: switch (capability.deleteMethod) {
+      l10n.accountsDetailDelete: switch (deleteMethodOn(account.platform, [
+        account,
+      ])) {
         DeleteMethod.automatic => l10n.accountsModeAutomatic,
         DeleteMethod.assisted => l10n.accountsModeAssisted,
       },

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/library/domain/deletion_plan.dart';
 
@@ -37,7 +38,7 @@ void main() {
               status: TargetStatus.published,
             ),
             PostTarget(
-              platform: PlatformId.tiktok,
+              platform: PlatformId.instagram,
               status: TargetStatus.published,
             ),
             PostTarget(
@@ -45,10 +46,12 @@ void main() {
               status: TargetStatus.removed,
             ),
           ]),
+          fixtureAccounts(DateTime(2026)),
         ),
         [
           (platform: PlatformId.youtube, method: DeleteMethod.automatic),
-          (platform: PlatformId.tiktok, method: DeleteMethod.assisted),
+          // Added without signing in.
+          (platform: PlatformId.instagram, method: DeleteMethod.assisted),
         ],
       );
     });

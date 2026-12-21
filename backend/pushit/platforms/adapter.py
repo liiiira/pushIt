@@ -75,6 +75,14 @@ class PlatformError(Exception):
         super().__init__(message or reason.value)
 
 
+class NotPermittedError(PlatformError):
+    """The platform does this, but not for pushIt: only the creator can. Asking
+    again never helps."""
+
+    def __init__(self, message: str = "") -> None:
+        super().__init__(TargetFailureReason.REJECTED_BY_PLATFORM, message)
+
+
 class PlatformAdapter(Protocol):
     @property
     def capabilities(self) -> PlatformCapability: ...
@@ -105,7 +113,11 @@ class PlatformAdapter(Protocol):
 
     def status(self, credentials: Credentials, post_id: str) -> RemotePost: ...
 
-    def exists(self, credentials: Credentials, reference: str) -> RemotePost | None: ...
+    def exists(
+        self, credentials: Credentials, request: PublishRequest
+    ) -> RemotePost | None:
+        """What an earlier publish() of this request made, if anything."""
+        ...
 
     def edit(
         self,

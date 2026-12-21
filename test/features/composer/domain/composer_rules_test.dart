@@ -96,30 +96,6 @@ void main() {
     });
   });
 
-  group('isAssistedOn', () {
-    test("follows the account's mode", () {
-      const assisted = ConnectedAccount(
-        id: 'acc-youtube',
-        platform: PlatformId.youtube,
-        handle: '@me',
-        label: 'Me',
-        accountType: 'creator',
-        mode: AccountMode.assisted,
-        health: AccountHealth.connected,
-      );
-      expect(isAssistedOn(PlatformId.youtube, [assisted]), isTrue);
-      expect(
-        isAssistedOn(PlatformId.youtube, [_account(PlatformId.youtube)]),
-        isFalse,
-      );
-    });
-
-    test("without an account, the platform's own method", () {
-      expect(isAssistedOn(PlatformId.tiktok, const []), isTrue);
-      expect(isAssistedOn(PlatformId.youtube, const []), isFalse);
-    });
-  });
-
   group('the title (D4)', () {
     const draft = PostDraft(
       caption: 'Main',

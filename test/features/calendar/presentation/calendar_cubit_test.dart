@@ -6,24 +6,32 @@ import 'package:mocktail/mocktail.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
+import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_posts.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/calendar/presentation/cubit/calendar_cubit.dart';
 
 class _MockPosts extends Mock implements PostsRepository;
 
+class _MockAccounts extends Mock implements AccountsRepository;
+
 final DateTime _now = DateTime(2026, 11, 12, 15, 48);
 final List<Post> _all = fixturePosts(_now);
 
 void main() {
   late _MockPosts posts; // fresh for each test
+  late _MockAccounts accounts; // fresh for each test
 
   setUp(() {
     posts = _MockPosts();
     when(() => posts.watchPosts()).thenAnswer((_) => Stream.value(_all));
+    accounts = _MockAccounts();
+    when(() => accounts.watchAccounts())
+        .thenAnswer((_) => Stream.value(fixtureAccounts(_now)));
   });
 
-  CalendarCubit build() => CalendarCubit(posts: posts, clock: FixedClock(_now));
+  CalendarCubit build() =>
+      CalendarCubit(posts: posts, accounts: accounts, clock: FixedClock(_now));
 
   test('starts on today, in Day mode', () {
     final state = build().state;
@@ -34,6 +42,7 @@ void main() {
   test('the seven days start today, even on a Sunday', () {
     final sunday = CalendarCubit(
       posts: posts,
+      accounts: accounts,
       clock: FixedClock(DateTime(2026, 11, 15, 10)),
     ).state;
 
@@ -50,6 +59,20 @@ void main() {
       expect(cubit.state.status, ViewStatus.ready);
       expect(cubit.state.posts.any((p) => p.isDraft), isFalse);
       expect(cubit.state.dayEntries, hasLength(4));
+      expect(cubit.state.accounts, fixtureAccounts(_now));
+    },
+  );
+
+  blocTest<CalendarCubit, CalendarState>(
+    'the posts show even when the accounts do not load',
+    setUp: () =>
+        when(() => accounts.watchAccounts())
+            .thenAnswer((_) => Stream.error(const NetworkFailure())),
+    build: build,
+    act: (cubit) => cubit.started(),
+    verify: (cubit) {
+      expect(cubit.state.status, ViewStatus.ready);
+      expect(cubit.state.accounts, isEmpty);
     },
   );
 

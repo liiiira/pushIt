@@ -43,8 +43,7 @@ _CAPABILITIES = {
     capability.platform: capability
     for capability in (
         _automatic(Platform.YOUTUBE, EditableField.TITLE, EditableField.CAPTION),
-        # Automatic once Meta approves the app.
-        _assisted(Platform.INSTAGRAM),
+        _automatic(Platform.INSTAGRAM),
         # Automatic publishing after TikTok's audit; the API has no delete.
         _assisted(Platform.TIKTOK),
         _automatic(Platform.FACEBOOK, EditableField.CAPTION),

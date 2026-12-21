@@ -8,6 +8,7 @@ import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/core/view_status.dart';
+import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/fixtures/fixture_posts.dart';
 import 'package:pushit/domain/domain.dart';
@@ -26,6 +27,7 @@ final List<Post> _posts = fixturePosts(testNow)
 final CalendarState _today = CalendarState(
   status: ViewStatus.ready,
   posts: _posts,
+  accounts: fixtureAccounts(testNow),
   selectedDay: DateTime(2026, 11, 12),
 );
 
