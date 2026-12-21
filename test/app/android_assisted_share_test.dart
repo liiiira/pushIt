@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pushit/domain/domain.dart';
 
 /// Assisted posting hands a kept video to the platform's app (G2): the
 /// manifest must share `files/assisted_videos` and see the apps that take a
@@ -27,6 +28,28 @@ void main() {
   test('the apps that take a video are visible (Android 11 and later)', () {
     expect(manifest, contains('android.intent.action.SEND'));
     expect(manifest, contains('android:mimeType="video/*"'));
+  });
+
+  test('the manifest sees exactly the apps the app opens', () {
+    // Android 11 and later hide an app the manifest's <queries> does not
+    // name: the app would then open the website, or nothing, for it.
+    final queries = RegExp(
+      '<queries>(.*?)</queries>',
+      dotAll: true,
+    ).firstMatch(manifest)!.group(1)!;
+    final listed = [
+      for (final match in RegExp(
+        r'<package android:name="([^"]+)"\s*/>',
+      ).allMatches(queries))
+        match.group(1)!,
+    ];
+    final opened = [
+      for (final platform in PlatformId.values)
+        ...platformAppPackages(platform),
+    ];
+
+    expect(listed.toSet(), opened.toSet());
+    expect(listed, hasLength(listed.toSet().length), reason: 'twice');
   });
 
   test("G3's link opens in the platform's app, in its own task", () {
