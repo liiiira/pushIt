@@ -39,7 +39,7 @@ lib/
       held_navigation.dart             HeldNavigation: keeps a navigation the access rules block (with its extra) and replays it once allowed
     connectivity/connectivity_cubit.dart   online or not, from ConnectivityRepository; drives the shell's banner
   core/                                (A)
-    app_info.dart                      appVersion (kept equal to pubspec.yaml by a test)
+    app_info.dart                      appVersion (pubspec.yaml's, through the build: a release edits pubspec.yaml only)
     clock.dart                         Clock interface, SystemClock, FixedClock (tests)
     cubit_subscriptions.dart           CubitSubscriptions mixin: a cubit's stream subscriptions, cancelled on close
     dev_tools.dart                     DevTools interface for the Developer menu, implemented in lib/app
@@ -138,7 +138,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
   - Best effort: without a copy, the creator picks the video from the gallery.
   - G3's link to the video: `openPage` opens it in the platform's app (`openLink` on the channel below), in its own task, else wherever Android opens links; `url_launcher` is only the last resort.
   - The hand-off: `open` sends the copy to the platform's app over the `app.pushit/assisted` channel (`MainActivity.kt`). That is an `ACTION_SEND` of a `content://` URI from `AssistedVideoProvider`, a FileProvider over `files/assisted_videos` only, to the first installed package of `platformAppPackages`, else to Android's share menu. Without a copy, or if Android refuses, it opens the platform's app through its launcher (`openApp` on the same channel), in its own task; only without the app does it open `platformHomeUri`, since the website would open in that app's web view, inside pushIt's task.
-  - The manifest's `<queries>` lists `ACTION_SEND video/*` and each platform app's `<package>`, so Android 11 and later let the app see TikTok and the others. The packages are also in `platformAppPackages`; keep the two lists equal.
+  - The manifest's `<queries>` lists `ACTION_SEND video/*` and each platform app's `<package>`, so Android 11 and later let the app see TikTok and the others. The packages are also in `platformAppPackages`; a test fails if the two lists differ.
   - TikTok mostly ignores the text sent with a video, so G2 still copies the caption to the clipboard.
 - Google sign-in, Play Billing and the OAuth browser round trip. Each runs inside its repository method, then hands its token or code to the API.
 - Closing the OAuth browser throws `CanceledFailure`. Cubits treat it as no failure: they stop and show nothing.
