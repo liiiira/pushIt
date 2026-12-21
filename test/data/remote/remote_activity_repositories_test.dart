@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pushit/core/app_info.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/data/remote/http/api_client.dart';
 import 'package:pushit/data/remote/http/auth_tokens.dart';
@@ -190,7 +191,7 @@ void main() {
     test('the device line names the app and the system, nothing else', () {
       final line = deviceDetailsLine();
 
-      expect(line, startsWith('pushIt 0.3.10 · '));
+      expect(line, startsWith('pushIt $appVersion · '));
       expect(line.split(' · '), hasLength(2));
       expect(line.length, lessThanOrEqualTo(500));
     });

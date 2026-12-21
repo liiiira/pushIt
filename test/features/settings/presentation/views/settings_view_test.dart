@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/app_repositories.dart';
 import 'package:pushit/app/router/route_paths.dart';
+import 'package:pushit/core/app_info.dart';
 import 'package:pushit/core/design_system/tokens/app_sizes.dart';
 import 'package:pushit/core/theme_mode/theme_mode_cubit.dart';
 import 'package:pushit/data/dependencies.dart';
@@ -69,7 +70,7 @@ void main() {
       'Developer',
       'Sign out',
       'Delete account',
-      'pushIt 0.3.10',
+      'pushIt $appVersion',
     ]) {
       await tester.scrollUntilVisible(find.text(text), 100);
       expect(find.text(text), findsOneWidget, reason: text);
