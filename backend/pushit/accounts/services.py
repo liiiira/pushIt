@@ -22,7 +22,12 @@ from pushit.billing.plans import is_account_limit_reached
 from pushit.billing.services import Usage, entitlements_for
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import LimitReached, NotFound, ValidationFailed
-from pushit.platforms.adapter import Connection, Credentials, PlatformError
+from pushit.platforms.adapter import (
+    Connection,
+    Credentials,
+    PasswordSignIn,
+    PlatformError,
+)
 from pushit.platforms.registry import (
     adapter_for,
     has_our_consent_page,
@@ -154,6 +159,15 @@ def platform_authorization_url(state: str, attempt: oauth.Attempt) -> str:
     )
 
 
+def password_sign_in(platform: str) -> PasswordSignIn | None:
+    """The adapter, where the creator signs in on pushIt's own page instead
+    of the platform's (Bluesky's app password)."""
+    if platform not in Platform.values or not is_available(Platform(platform)):
+        return None
+    adapter = adapter_for(Platform(platform))
+    return adapter if isinstance(adapter, PasswordSignIn) else None
+
+
 def usage_of(user: User) -> Usage:
     """docs/API.md §4.3. Every account counts, expired ones included, as
     the account limit counts them."""
@@ -200,6 +214,7 @@ def credentials_for(account: ConnectedAccount) -> Credentials:
         access_token=account.access_token,
         refresh_token=account.refresh_token,
         expires_at=account.sign_in_expires_at,
+        access_expires_at=account.access_expires_at,
     )
 
 
@@ -245,6 +260,7 @@ def _connect_assisted(user: User, platform: Platform) -> ConnectedAccount:
         account.access_token = None
         account.refresh_token = None
         account.sign_in_expires_at = None
+        account.access_expires_at = None
         account.save()
     return account
 
@@ -264,6 +280,7 @@ def _save_automatic(
     account.access_token = credentials.access_token
     account.refresh_token = credentials.refresh_token
     account.sign_in_expires_at = credentials.expires_at
+    account.access_expires_at = credentials.access_expires_at
     account.save()
     return account
 
