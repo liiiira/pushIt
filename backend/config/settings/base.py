@@ -126,6 +126,8 @@ SPECTACULAR_SETTINGS = {
         "ModeEnum": "pushit.core.choices.AccountMode",
         "EditOutcomeEnum": "pushit.publishing.choices.EditOutcome",
         "DeletionOutcomeEnum": "pushit.publishing.choices.DeletionOutcome",
+        # A post's TikTok privacy and the choices a TikTok account offers.
+        "PrivacyEnum": "pushit.platforms.choices.TikTokPrivacy",
     },
 }
 

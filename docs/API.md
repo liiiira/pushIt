@@ -96,6 +96,7 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 | `POST accounts/connect` | `{platform, mode}` → `200 {authorization_url}` (automatic) or `201` the account (assisted) | Checks below. In v1 a platform has one account: connecting it again replaces it. | `accounts_connect`, `accounts_connect_assisted` |
 | `POST accounts/{id}/reconnect` | → `200 {authorization_url}` | An assisted account has no sign-in to renew → `validation`, field `id`, code `assisted`. A platform with no adapter on this server → `validation`, field `platform`, as for `connect`. | `accounts_connect` |
 | `POST accounts/oauth/complete` | `{result}` → `200` the account | Ends the browser round trip below. | `accounts_oauth_complete` |
+| `GET accounts/{id}/tiktok` | → `200 {username, nickname, privacy_options, comments_off, duet_off, stitch_off, max_duration_ms}` | What a TikTok account may post now, read from TikTok each time (D7). Not TikTok → `validation`, field `id`, code `not_tiktok`. Assisted → field `account`, code `no_sign_in`. TikTok's refusal → field `account`, its reason (`signInExpired`, `network`, `rejectedByPlatform`, `unknown`). Until TikTok audits pushIt, `privacy_options` is `["onlyMe"]`. | `accounts_tiktok` |
 | `DELETE accounts/{id}` | → `204` | Revokes the tokens after the delete; a platform outage never blocks it. | — |
 
 Another user's account is `not_found`.

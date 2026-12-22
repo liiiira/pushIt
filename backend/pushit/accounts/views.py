@@ -7,10 +7,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from pushit.accounts import services
+from pushit.accounts.creator import tiktok_creator
 from pushit.accounts.serializers import (
     AccountSerializer,
     ConnectSerializer,
     OAuthCompleteSerializer,
+    TikTokCreatorSerializer,
 )
 from pushit.billing.serializers import UsageSerializer
 from pushit.core.serializers import validated
@@ -51,6 +53,13 @@ class AccountView(APIView):
     def delete(self, request: Request, account_id: uuid.UUID) -> Response:
         services.disconnect(request.user, account_id)
         return Response(status=204)
+
+
+class TikTokCreatorView(APIView):
+    @extend_schema(responses=TikTokCreatorSerializer)
+    def get(self, request: Request, account_id: uuid.UUID) -> Response:
+        creator = tiktok_creator(request.user, account_id)
+        return Response(TikTokCreatorSerializer(creator).data)
 
 
 class OAuthCompleteView(APIView):
