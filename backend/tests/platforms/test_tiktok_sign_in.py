@@ -36,6 +36,8 @@ def _keys(settings: Any) -> None:
     settings.TIKTOK_CLIENT_KEY = CLIENT_KEY
     settings.TIKTOK_CLIENT_SECRET = CLIENT_SECRET
     settings.TIKTOK_REDIRECT_URI = FORWARDER
+    # As if TikTok had audited pushIt: every privacy the account offers.
+    settings.TIKTOK_AUDITED = True
 
 
 @pytest.fixture
@@ -221,6 +223,16 @@ def test_reads_what_the_creator_may_post(
         stitch_off=True,
         max_duration=dt.timedelta(minutes=5),
     )
+
+
+def test_until_tiktok_audits_pushit_only_me_is_offered(
+    adapter: TikTokAdapter, tiktok: FakeTikTok, settings: Any
+) -> None:
+    settings.TIKTOK_AUDITED = False
+
+    creator = adapter.creator(signed_in(tiktok))
+
+    assert creator.privacy_options == (TikTokPrivacy.ONLY_ME,)
 
 
 def test_a_creator_who_may_not_post_now_is_refused(

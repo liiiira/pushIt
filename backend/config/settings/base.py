@@ -273,6 +273,9 @@ if (
         "TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET and TIKTOK_REDIRECT_URI go "
         "together: set all or none."
     )
+# Until TikTok audits pushIt, a post can only be seen by its creator: the
+# composer then offers "Only me" alone. True once TikTok has approved it.
+TIKTOK_AUDITED = env.bool("TIKTOK_AUDITED", default=False)
 
 # Caption variants by a language model (docs/BACKEND.md §5, Caption
 # suggestions): any service with OpenAI's chat completions, such as Groq,

@@ -89,7 +89,7 @@ AssistedVideoRepository: keep(videoId, filePath), has(videoId), keepOnly(videoId
 | YouTube | automatic | automatic | title, description |
 | Instagram | automatic | automatic | no |
 | Facebook Page | automatic | automatic | caption |
-| TikTok | assisted (until TikTok's audit) | **assisted** (the API has no delete) | no |
+| TikTok | automatic (until TikTok's audit: "Only me" posts, private accounts) | **assisted** (the API has no delete) | no; and no numbers |
 | Threads | automatic | automatic | no |
 | LinkedIn | automatic | automatic | text |
 | Bluesky | automatic | automatic | no |

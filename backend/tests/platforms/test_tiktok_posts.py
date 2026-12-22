@@ -43,6 +43,8 @@ def _keys(settings: Any) -> None:
     settings.TIKTOK_CLIENT_KEY = CLIENT_KEY
     settings.TIKTOK_CLIENT_SECRET = CLIENT_SECRET
     settings.TIKTOK_REDIRECT_URI = FORWARDER
+    # As if TikTok had audited pushIt: every privacy the account offers.
+    settings.TIKTOK_AUDITED = True
 
 
 @pytest.fixture
@@ -227,6 +229,21 @@ def test_a_creator_who_may_not_post_now_is_refused(
     tiktok.cannot_post = "spam_risk_too_many_posts"
 
     error = failure_of(lambda: adapter.publish(credentials, request()))
+
+    assert error.reason == TargetFailureReason.REJECTED_BY_PLATFORM
+    assert tiktok.publishes == {}
+
+
+def test_until_tiktok_audits_pushit_a_post_is_seen_by_its_creator_only(
+    adapter: TikTokAdapter,
+    tiktok: FakeTikTok,
+    credentials: Credentials,
+    settings: Any,
+) -> None:
+    settings.TIKTOK_AUDITED = False
+    options = TikTokOptions(privacy=TikTokPrivacy.FOLLOWERS)
+
+    error = failure_of(lambda: adapter.publish(credentials, request(tiktok=options)))
 
     assert error.reason == TargetFailureReason.REJECTED_BY_PLATFORM
     assert tiktok.publishes == {}

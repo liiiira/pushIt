@@ -9,8 +9,10 @@ from pushit.accounts.models import ConnectedAccount
 from pushit.billing.choices import PlanTier
 from pushit.billing.models import Subscription
 from pushit.core.choices import AccountMode, Platform
-from pushit.platforms import registry
+from pushit.platforms import capabilities, registry
 from pushit.platforms.adapter import Credentials
+from pushit.platforms.capabilities import PlatformCapability
+from pushit.platforms.choices import DeleteMethod
 from pushit.platforms.sandbox import SandboxAdapter
 from tests.clients import signed_in
 from tests.contract import assert_shape
@@ -280,8 +282,18 @@ class TestConnectRules:
     """The order matters: a request that can never work must not be sold a plan."""
 
     def test_automatic_on_an_assisted_platform_is_invalid_even_at_the_limit(
-        self, client, user
+        self, client, user, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """No platform is assisted only today; TikTok was until December 2026."""
+        monkeypatch.setitem(
+            capabilities._CAPABILITIES,
+            Platform.TIKTOK,
+            PlatformCapability(
+                platform=Platform.TIKTOK,
+                publish_method=AccountMode.ASSISTED,
+                delete_method=DeleteMethod.ASSISTED,
+            ),
+        )
         for platform in (Platform.YOUTUBE, Platform.FACEBOOK, Platform.LINKEDIN):
             automatic_account(user, platform=platform)
 

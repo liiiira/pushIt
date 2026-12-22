@@ -84,7 +84,7 @@ void main() {
       );
     });
 
-    testWidgets('says when the platform has not approved pushIt yet', (
+    testWidgets('says TikTok posts stay private until TikTok reviews pushIt', (
       tester,
     ) async {
       await _open(
@@ -94,7 +94,10 @@ void main() {
       );
 
       expect(
-        find.text('pushIt posts for you once TikTok has approved the app.'),
+        find.text(
+          'pushIt posts for you at the time you choose. Until TikTok reviews '
+          'pushIt, only you see these posts, and the account must be private.',
+        ),
         findsOneWidget,
       );
     });

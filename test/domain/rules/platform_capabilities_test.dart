@@ -21,7 +21,7 @@ void main() {
           {EditableField.caption},
         ),
         PlatformId.tiktok: (
-          AccountMode.assisted,
+          AccountMode.automatic,
           DeleteMethod.assisted,
           <EditableField>{},
         ),
@@ -75,5 +75,11 @@ void main() {
         PlatformId.facebook,
       });
     });
+  });
+
+  test('every platform gives numbers but TikTok, whose API has none', () {
+    expect(PlatformId.values.where((p) => !givesNumbers(p)), [
+      PlatformId.tiktok,
+    ]);
   });
 }

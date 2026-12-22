@@ -48,15 +48,9 @@
   "@accountsConnectSignInNow": {
     "description": "C3: the automatic mode, where the platform allows it."
   },
-  "accountsConnectSignInPending": "pushIt posts for you once {platform} has approved the app.",
-  "@accountsConnectSignInPending": {
-    "description": "C3: the automatic mode, before the platform approves pushIt.",
-    "placeholders": {
-      "platform": {
-        "type": "String",
-        "example": "Instagram"
-      }
-    }
+  "accountsConnectSignInTikTok": "pushIt posts for you at the time you choose. Until TikTok reviews pushIt, only you see these posts, and the account must be private.",
+  "@accountsConnectSignInTikTok": {
+    "description": "C3: the automatic mode on TikTok, before TikTok's audit of pushIt."
   },
   "accountsConnectTitle": "Connect {platform}",
   "@accountsConnectTitle": {
@@ -121,19 +115,13 @@
   "@accountsDetailNoSignIn": {
     "description": "C4: an account added without signing in."
   },
-  "accountsDetailPending": "Assisted until {platform} approves pushIt. It then switches to Automatic by itself.",
-  "@accountsDetailPending": {
-    "description": "C4: the platform has not approved automatic publishing yet.",
-    "placeholders": {
-      "platform": {
-        "type": "String",
-        "example": "Instagram"
-      }
-    }
-  },
   "accountsDetailStatistics": "Statistics",
   "@accountsDetailStatistics": {
     "description": "C4: row label."
+  },
+  "accountsDetailTikTokPrivate": "Until TikTok reviews pushIt, only you see what pushIt posts here, and this account must be private on TikTok.",
+  "@accountsDetailTikTokPrivate": {
+    "description": "C4: TikTok, before its audit of pushIt."
   },
   "accountsDetailUnknown": "Not known",
   "@accountsDetailUnknown": {
@@ -338,6 +326,16 @@
   "accountsStatsAvailable": "Available",
   "@accountsStatsAvailable": {
     "description": "C4: statistics come from the platform."
+  },
+  "accountsStatsNone": "Not offered by {platform}",
+  "@accountsStatsNone": {
+    "description": "C4: the platform's API gives no numbers (TikTok).",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "TikTok"
+      }
+    }
   },
   "accountsStatsNotYet": "Not available yet",
   "@accountsStatsNotYet": {

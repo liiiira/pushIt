@@ -168,16 +168,21 @@ class TikTokAdapter:
             raise PlatformError(TargetFailureReason.NETWORK, message)
 
     def creator(self, credentials: Credentials) -> TikTokCreator:
+        """What the account may post now. Until TikTok audits pushIt, its
+        posts are seen by their creator only, whatever the account offers."""
         data = self._call(credentials, _CREATOR)
         seconds = data.get("max_video_post_duration_sec")
+        offered = [
+            _PRIVACY_OF[option]
+            for option in data.get("privacy_level_options", [])
+            if option in _PRIVACY_OF
+        ]
+        if not settings.TIKTOK_AUDITED:
+            offered = [p for p in offered if p == TikTokPrivacy.ONLY_ME]
         return TikTokCreator(
             username=str(data.get("creator_username", "")),
             nickname=str(data.get("creator_nickname", "")),
-            privacy_options=tuple(
-                _PRIVACY_OF[option]
-                for option in data.get("privacy_level_options", [])
-                if option in _PRIVACY_OF
-            ),
+            privacy_options=tuple(offered),
             comments_off=bool(data.get("comment_disabled")),
             duet_off=bool(data.get("duet_disabled")),
             stitch_off=bool(data.get("stitch_disabled")),
