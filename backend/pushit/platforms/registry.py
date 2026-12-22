@@ -1,16 +1,17 @@
 """The adapter of each platform (docs/BACKEND.md §5, Sandbox platforms).
 
 A real adapter speaks for its platform once it exists and this server has its
-keys: YouTube and Instagram so far. Otherwise the sandbox stands in, but only
-where `PLATFORMS_SANDBOX` allows it: local runs, tests and the demo server.
-Production refuses to start with it on, so a platform with no real adapter is
-unavailable there.
+keys: YouTube and Instagram so far, and Bluesky once turned on. Otherwise the
+sandbox stands in, but only where `PLATFORMS_SANDBOX` allows it: local runs,
+tests and the demo server. Production refuses to start with it on, so a
+platform with no real adapter is unavailable there.
 """
 
 from django.conf import settings
 
 from pushit.core.choices import Platform
 from pushit.platforms.adapter import PlatformAdapter, PlatformError
+from pushit.platforms.bluesky import BlueskyAdapter
 from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.instagram import InstagramAdapter
 from pushit.platforms.sandbox import SandboxAdapter
@@ -20,6 +21,7 @@ from pushit.platforms.youtube import YoutubeAdapter
 _REAL: dict[Platform, PlatformAdapter] = {}
 _YOUTUBE = YoutubeAdapter()
 _INSTAGRAM = InstagramAdapter()
+_BLUESKY = BlueskyAdapter()
 _SANDBOX: dict[Platform, PlatformAdapter] = {
     platform: SandboxAdapter(platform) for platform in Platform
 }
@@ -62,4 +64,6 @@ def _real_adapter(platform: Platform) -> PlatformAdapter | None:
         return _YOUTUBE
     if platform == Platform.INSTAGRAM and settings.META_APP_ID:
         return _INSTAGRAM
+    if platform == Platform.BLUESKY and settings.BLUESKY_ENABLED:
+        return _BLUESKY
     return None

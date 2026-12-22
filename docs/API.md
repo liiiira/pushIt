@@ -109,7 +109,7 @@ Another user's account is `not_found`.
 **Assisted.** The account is added without signing in: `handle` is `""` and `label` is the platform's name. Replacing an automatic account revokes its tokens.
 
 **The browser round trip (automatic connect and reconnect).**
-1. The app opens `authorization_url` in the browser. On the sandbox it is a consent page with Approve and Deny.
+1. The app opens `authorization_url` in the browser. On the sandbox it is a consent page with Approve and Deny. For Bluesky it is pushIt's page `/oauth/bluesky/sign-in`, which asks for the handle and an app password and acts as Bluesky's consent page (`docs/BACKEND.md` §5).
 2. The platform sends the browser to `GET oauth/<platform>/callback`. It links nothing: it redirects back into the app with
    - `pushit://oauth?result=<result>`: approved, or
    - `pushit://oauth?error=<code>`, where the code is `denied` (the creator refused) or `expired` (more than 10 minutes, or the link was already used).

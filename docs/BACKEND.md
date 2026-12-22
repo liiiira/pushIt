@@ -206,7 +206,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - Without it, a platform with no real adapter is unavailable: `connect` and `reconnect` refuse it (`docs/API.md` §4.2) and the consent page answers 404.
   - So production offers no platform until its real adapter ships.
   - Accounts and targets made while it had an adapter (a copied database, a withdrawn adapter) fail as `unknown`, like any platform error: renewal tries again at the next run, a target, deletion step or edit fails, and a revocation is only logged.
-- A real adapter replaces the sandbox for its platform everywhere on a server that has its keys (`pushit/platforms/registry.py`). YouTube and Instagram have one; the others follow in Phase 3.
+- A real adapter replaces the sandbox for its platform everywhere on a server that has its keys (`pushit/platforms/registry.py`). YouTube, Instagram and Bluesky have one; the others follow in Phase 3.
 
 **YouTube** (`platforms/youtube.py`, `platforms/google_oauth.py`, `platforms/http.py`)
 - Real where `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` are set (§6). Without them it is the sandbox's, as on the demo server. Tests blank both and answer for Google themselves (`tests/platforms/fake_google.py`).
@@ -242,6 +242,27 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Text:** the caption is cut at 2,200 characters. Over 30 hashtags or 20 mentions, Meta refuses the post (`rejectedByPlatform`). A published caption can't be edited.
 - **Errors:** an outage, Meta's own trouble or too many calls is `network`; an ended sign-in, `signInExpired`; anything else, `rejectedByPlatform`. Error messages carry Meta's codes, never a token or a link.
 - **Limits** (per account): 100 posts in 24 hours.
+
+**Bluesky** (`platforms/bluesky.py`, `platforms/http.py`)
+- Real where `BLUESKY_ENABLED` is on (§6): it needs no keys of pushIt's. Off, it is the sandbox's, as on the demo server. Tests turn it off and answer for Bluesky themselves (`tests/platforms/fake_bluesky.py`).
+- **Sign-in:** an app password, which the creator makes in Bluesky (Settings, Privacy and security, App passwords). Bluesky's own sign-in (OAuth) needs a public `https://` address for pushIt, which a laptop doesn't have.
+  - The app opens pushIt's page `/oauth/bluesky/sign-in` instead of a platform's: the creator types their handle and the app password there. The page signs in, then goes on to the callback with a one-time code, like a platform's consent page. The rest of the round trip is unchanged (`docs/API.md` §4.2).
+  - pushIt keeps the session Bluesky gives back, never the password: an access token of 2 hours and a refresh token of 90 days. `sign_in_expires_at` is the refresh token's end.
+  - The account's own password opens a session that could change the account itself: pushIt ends that session at once and asks for an app password.
+  - Bluesky takes each refresh token once. So the access token is renewed under the account's lock, in `fresh_credentials_for`, when it ends within 15 minutes (`access_ends_soon`); each renewal gives 90 more days. The hourly task renews only sign-ins that end within 8 days, like the others.
+  - Revoking ends this session only. The app password goes on until the creator revokes it in Bluesky.
+- **Publishing:** the video goes to Bluesky's video service (`video.bsky.app`), with a token of 30 minutes the creator's server gives for it. Once the service has prepared it, the post is made with it. Bluesky shows no video before.
+  - `publish` sends the video and makes the post if the video is ready. If not, the target is `processing`, and the minute check (`status`) makes the post.
+  - The remote id is the post's `at://` address from the start, and the link `https://bsky.app/profile/<did>/post/<key>`.
+  - The video's width and height are sent, so Bluesky lays it out before it plays. Not sent: the cover frame; Bluesky picks its own.
+- **Never twice:** the post's record key is chosen before the first byte leaves, and kept in the cache for a day, by the target's id, with the video's job. Bluesky refuses a second post with the same key, and knows a video sent again by its bytes, so a lost answer never makes a second post.
+  - A retry after an edit sends the new text, as long as the post isn't made yet.
+- **Deletion** is real. A post deleted while its video is prepared is dropped from the cache and never goes up. One the creator deletes on Bluesky stays deleted.
+- **Text:** cut at 300 characters (Bluesky's limit is 300 graphemes). Hashtags and links are marked (facets), or Bluesky shows them as plain text. Mentions are not.
+- **Edits:** none. Seen on 22 December 2026: Bluesky allows edits for five minutes after a post, in beta, which is too soon for pushIt's.
+- **Numbers:** likes and replies. Bluesky counts no views, so views stay 0.
+- **Errors:** an outage or too many calls is `network`; an ended or refused token, `signInExpired`; anything else, `rejectedByPlatform`. An account whose e-mail isn't confirmed may not post videos: `rejectedByPlatform`, with Bluesky's words.
+- **Limits:** a video of 300 MB and 10 minutes at most (`docs/api/cases/video_limits.json`), and a number of videos per day that Bluesky doesn't publish.
 
 ## 6. Running locally
 
@@ -316,6 +337,14 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 
 - Every post is public: test on an account with no followers.
 - Before a public server gets the keys: the app link of `docs/API.md` §4.2, Meta's app review and its business verification.
+
+**Real Bluesky** (§5) needs only a Bluesky account with a confirmed e-mail:
+1. Set `BLUESKY_ENABLED=true` in `backend/.env`, then restart the API, the worker and beat.
+2. In Bluesky, make an app password: Settings, Privacy and security, App passwords.
+3. In the app, connect Bluesky: pushIt's page opens in the browser and asks for the handle and the app password.
+
+- Every post is public: test on an account with no followers.
+- The page is served by the API itself, so the phone reaches it as it reaches the API (`adb reverse tcp:8000 tcp:8000`). No tunnel is needed.
 
 ## 7. Testing
 

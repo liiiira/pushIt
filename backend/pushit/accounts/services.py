@@ -22,7 +22,12 @@ from pushit.billing.plans import is_account_limit_reached
 from pushit.billing.services import Usage, entitlements_for
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.errors import LimitReached, NotFound, ValidationFailed
-from pushit.platforms.adapter import Connection, Credentials, PlatformError
+from pushit.platforms.adapter import (
+    Connection,
+    Credentials,
+    PasswordSignIn,
+    PlatformError,
+)
 from pushit.platforms.registry import (
     adapter_for,
     has_our_consent_page,
@@ -152,6 +157,15 @@ def platform_authorization_url(state: str, attempt: oauth.Attempt) -> str:
         redirect_uri=attempt.redirect_uri,
         code_challenge=attempt.code_challenge,
     )
+
+
+def password_sign_in(platform: str) -> PasswordSignIn | None:
+    """The adapter, where the creator signs in on pushIt's own page instead
+    of the platform's (Bluesky's app password)."""
+    if platform not in Platform.values or not is_available(Platform(platform)):
+        return None
+    adapter = adapter_for(Platform(platform))
+    return adapter if isinstance(adapter, PasswordSignIn) else None
 
 
 def usage_of(user: User) -> Usage:

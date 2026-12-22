@@ -27,6 +27,7 @@ YOUTUBE_CLIENT_SECRET = ""
 META_APP_ID = ""
 META_APP_SECRET = ""
 META_LOGIN_CONFIG_ID = ""
+BLUESKY_ENABLED = False
 
 # One process, and nothing kept between runs.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

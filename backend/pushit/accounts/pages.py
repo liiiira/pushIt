@@ -7,10 +7,13 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from pushit.accounts import oauth, services
 from pushit.core.choices import Platform
+from pushit.platforms.adapter import PlatformError
+from pushit.platforms.choices import TargetFailureReason
 
 
 class AppRedirect(HttpResponseRedirect):
@@ -36,6 +39,41 @@ def sandbox_consent(request: HttpRequest) -> HttpResponse:
         return HttpResponseRedirect(url)
     denied = urlencode({"error": "access_denied", "state": state})
     return HttpResponseRedirect(f"{attempt.redirect_uri}?{denied}")
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def password_sign_in(request: HttpRequest, platform: str) -> HttpResponse:
+    """Where a platform without a consent page for pushIt signs the creator
+    in: Bluesky, with their handle and an app password. Then it goes on as
+    a platform's page would, to the callback with a code."""
+    state = request.GET.get("state") or request.POST.get("state", "")
+    attempt = oauth.peek(state)
+    adapter = services.password_sign_in(platform)
+    if attempt is None or attempt.platform != platform or adapter is None:
+        return render(request, "accounts/link_invalid.html", status=400)
+    context = {"platform": Platform(platform).label, "state": state}
+    if request.method == "GET":
+        return render(request, "accounts/password_sign_in.html", context)
+    context["identifier"] = request.POST.get("identifier", "")
+    try:
+        code = adapter.sign_in(
+            identifier=context["identifier"], password=request.POST.get("password", "")
+        )
+    except PlatformError as error:
+        context["error"] = _why(error, context["platform"])
+        return render(request, "accounts/password_sign_in.html", context, status=400)
+    query = urlencode({"state": state, "code": code})
+    return HttpResponseRedirect(f"{attempt.redirect_uri}?{query}")
+
+
+def _why(error: PlatformError, platform: str) -> str:
+    """The adapter's words for a refusal never quote the platform's answer."""
+    if error.reason == TargetFailureReason.NETWORK:
+        return f"{platform} can't be reached right now. Try again in a minute."
+    if error.reason == TargetFailureReason.REJECTED_BY_PLATFORM:
+        return str(error)
+    return f"{platform} refused the sign-in. Try again."
 
 
 @require_GET

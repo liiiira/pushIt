@@ -251,6 +251,11 @@ if len({bool(META_APP_ID), bool(META_APP_SECRET), bool(META_LOGIN_CONFIG_ID)}) >
         "set all or none."
     )
 
+# Bluesky is real once turned on: it needs no keys of pushIt's, as each
+# creator signs in with an app password (docs/BACKEND.md §5). Off, it is the
+# sandbox's, where that is on.
+BLUESKY_ENABLED = env.bool("BLUESKY_ENABLED", default=False)
+
 CELERY_BROKER_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
 
 _CACHE_URL = env.str("CACHE_URL", default="redis://localhost:6379/1")
