@@ -186,6 +186,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Renewal** (`accounts/renewal.py`, hourly beat task `keep_sign_ins_fresh`):
   - The server renews a sign-in 8 days before it ends, ahead of the 7-day `expiringSoon`, so a sign-in that renews never shows as expiring.
   - It renews under the account's row lock, and so does `fresh_credentials_for`, which publishing calls. A platform that rotates refresh tokens accepts each one once.
+  - Where the access token ends before the sign-in and the adapter calls with the stored one (Bluesky's 2 hours), the account keeps its end (`access_expires_at`), and `fresh_credentials_for` renews it 15 minutes ahead. The hourly task leaves those to the calls.
   - When a platform sends no new refresh token, the old one is kept.
   - An outage (`network`, `unknown`) waits for the next run. Any other refusal ends the sign-in at once.
 - **Reminders:** a sign-in that ends within 7 days, or has ended, gets one `reconnectNeeded` activity item with a push. A new sign-in brings a new expiry and re-arms the reminder.
@@ -254,7 +255,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - The app opens pushIt's page `/oauth/bluesky/sign-in` instead of a platform's: the creator types their handle and the app password there. The page signs in, then goes on to the callback with a one-time code, like a platform's consent page. The rest of the round trip is unchanged (`docs/API.md` §4.2).
   - pushIt keeps the session Bluesky gives back, never the password: an access token of 2 hours and a refresh token of 90 days. `sign_in_expires_at` is the refresh token's end.
   - The account's own password opens a session that could change the account itself: pushIt ends that session at once and asks for an app password.
-  - Bluesky takes each refresh token once. So the access token is renewed under the account's lock, in `fresh_credentials_for`, when it ends within 15 minutes (`access_ends_soon`); each renewal gives 90 more days. The hourly task renews only sign-ins that end within 8 days, like the others.
+  - Bluesky takes each refresh token once, so the adapter never renews by itself. The account keeps when its access token ends (`access_expires_at`), and `fresh_credentials_for` renews it under the account's lock when it ends within 15 minutes; each renewal gives 90 more days. The hourly task renews only sign-ins that end within 8 days, like the others.
   - Revoking ends this session only. The app password goes on until the creator revokes it in Bluesky.
 - **Publishing:** the video goes to Bluesky's video service (`video.bsky.app`), with a token of 30 minutes the creator's server gives for it. Once the service has prepared it, the post is made with it. Bluesky shows no video before.
   - `publish` sends the video and makes the post if the video is ready. If not, the target is `processing`, and the minute check (`status`) makes the post.

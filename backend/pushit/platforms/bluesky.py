@@ -61,9 +61,6 @@ _APP_PASSWORD_SCOPES = ("com.atproto.appPass", "com.atproto.appPassPrivileged")
 # Refused or ended tokens, as XRPC names them.
 _SIGNED_OUT = ("ExpiredToken", "InvalidToken", "AuthenticationRequired")
 
-# An access token about to end is renewed before a call, which takes minutes
-# at most: the upload of a large video.
-_ACCESS_MARGIN = dt.timedelta(minutes=15)
 # The upload's own token, for the video service.
 _SERVICE_TOKEN_LASTS = dt.timedelta(minutes=30)
 # Between pushIt's page and the app finishing the connection.
@@ -181,14 +178,6 @@ class BlueskyAdapter:
         except PlatformError as error:
             if error.reason != TargetFailureReason.SIGN_IN_EXPIRED:
                 raise
-
-    def access_ends_soon(self, credentials: Credentials) -> bool:
-        """The access token lasts 2 hours, the sign-in 90 days: renewed
-        before a call that might outlast it."""
-        ends = _claims(credentials.access_token).get("exp")
-        if not isinstance(ends, int):
-            return True
-        return dt.datetime.fromtimestamp(ends, dt.UTC) < timezone.now() + _ACCESS_MARGIN
 
     def publish(self, credentials: Credentials, request: PublishRequest) -> RemotePost:
         """Sends the video to the video service, unless an earlier attempt
@@ -478,15 +467,19 @@ def _claims(token: str) -> dict[str, Any]:
 
 
 def _credentials(access: str, refresh: str) -> Credentials:
-    """The sign-in ends with its refresh token."""
-    ends = _claims(refresh).get("exp")
+    """The sign-in ends with its refresh token; the access token, 2 hours
+    after it was made, is renewed before then."""
     return Credentials(
         access_token=access,
         refresh_token=refresh,
-        expires_at=dt.datetime.fromtimestamp(ends, dt.UTC)
-        if isinstance(ends, int)
-        else None,
+        expires_at=_end_of(refresh),
+        access_expires_at=_end_of(access),
     )
+
+
+def _end_of(token: str) -> dt.datetime | None:
+    ends = _claims(token).get("exp")
+    return dt.datetime.fromtimestamp(ends, dt.UTC) if isinstance(ends, int) else None
 
 
 def _did_in(credentials: Credentials) -> str:

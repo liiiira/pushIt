@@ -10,6 +10,7 @@ from pushit.platforms.adapter import Credentials, PlatformError
 from pushit.platforms.bluesky import BlueskyAdapter
 from pushit.platforms.choices import TargetFailureReason
 from tests.platforms.fake_bluesky import (
+    ACCESS_LASTS,
     ACCOUNT_PASSWORD,
     APP_PASSWORD,
     APPVIEW,
@@ -18,7 +19,6 @@ from tests.platforms.fake_bluesky import (
     PDS,
     REFRESH_LASTS,
     FakeBluesky,
-    token,
 )
 from tests.platforms.fake_http import answer
 
@@ -86,6 +86,8 @@ def test_connects_the_account(adapter: BlueskyAdapter, bluesky: FakeBluesky) -> 
     assert credentials.refresh_token in bluesky.refresh
     # The sign-in lasts as long as its refresh token.
     assert credentials.expires_at == NOW + dt.timedelta(seconds=REFRESH_LASTS)
+    # Its access token, 2 hours: renewed before a call that might outlast it.
+    assert credentials.access_expires_at == NOW + dt.timedelta(seconds=ACCESS_LASTS)
 
 
 @pytest.mark.parametrize(
@@ -205,6 +207,9 @@ def test_refresh_gives_new_tokens_and_a_new_end(
     assert renewed.expires_at == dt.datetime.fromtimestamp(
         later + REFRESH_LASTS, dt.UTC
     )
+    assert renewed.access_expires_at == dt.datetime.fromtimestamp(
+        later + ACCESS_LASTS, dt.UTC
+    )
 
 
 def test_a_refresh_token_that_ended_ends_the_sign_in(
@@ -238,27 +243,3 @@ def test_revoking_an_ended_session_is_fine(
 def test_revoking_ends_this_sign_in_only(adapter: BlueskyAdapter) -> None:
     """The app password goes on, and so does a newer sign-in made with it."""
     assert adapter.revoking_ends_every_sign_in is False
-
-
-@pytest.mark.parametrize(
-    ("left", "ends_soon"),
-    [
-        (dt.timedelta(hours=2), False),
-        (dt.timedelta(minutes=16), False),
-        (dt.timedelta(minutes=14), True),
-        (dt.timedelta(minutes=-5), True),
-    ],
-)
-def test_the_access_token_is_renewed_before_it_ends(
-    adapter: BlueskyAdapter, bluesky: FakeBluesky, left: dt.timedelta, ends_soon: bool
-) -> None:
-    """It lasts 2 hours; the sign-in, 90 days. A call takes minutes at most."""
-    access = token("com.atproto.appPass", exp=ISSUED_AT + int(left.total_seconds()))
-
-    assert adapter.access_ends_soon(signed_in(bluesky, accessJwt=access)) is ends_soon
-
-
-def test_an_unreadable_access_token_is_renewed(
-    adapter: BlueskyAdapter, bluesky: FakeBluesky
-) -> None:
-    assert adapter.access_ends_soon(signed_in(bluesky, accessJwt="not-a-jwt"))

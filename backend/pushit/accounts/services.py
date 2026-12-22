@@ -214,6 +214,7 @@ def credentials_for(account: ConnectedAccount) -> Credentials:
         access_token=account.access_token,
         refresh_token=account.refresh_token,
         expires_at=account.sign_in_expires_at,
+        access_expires_at=account.access_expires_at,
     )
 
 
@@ -259,6 +260,7 @@ def _connect_assisted(user: User, platform: Platform) -> ConnectedAccount:
         account.access_token = None
         account.refresh_token = None
         account.sign_in_expires_at = None
+        account.access_expires_at = None
         account.save()
     return account
 
@@ -278,6 +280,7 @@ def _save_automatic(
     account.access_token = credentials.access_token
     account.refresh_token = credentials.refresh_token
     account.sign_in_expires_at = credentials.expires_at
+    account.access_expires_at = credentials.access_expires_at
     account.save()
     return account
 

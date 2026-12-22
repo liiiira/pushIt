@@ -154,10 +154,6 @@ class YoutubeAdapter:
             expires_at=credentials.expires_at,
         )
 
-    def access_ends_soon(self, credentials: Credentials) -> bool:
-        """Each call asks Google for its own access token."""
-        return False
-
     def revoke(self, credentials: Credentials) -> None:
         google_oauth.revoke(self._http, credentials)
 

@@ -93,10 +93,6 @@ class SandboxAdapter:
         _kill(credentials)
         return _new_credentials()
 
-    def access_ends_soon(self, credentials: Credentials) -> bool:
-        """Its tokens last as long as the sign-in."""
-        return False
-
     def revoke(self, credentials: Credentials) -> None:
         """Revoking a dead token again is harmless, as RFC 7009 has it."""
         self._fail_if_asked("revoke")

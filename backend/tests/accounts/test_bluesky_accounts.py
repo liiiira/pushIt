@@ -95,6 +95,7 @@ def test_connects_the_account(
     account = ConnectedAccount.objects.get(user=user)
     assert account.mode == AccountMode.AUTOMATIC
     assert account.refresh_token in bluesky.refresh
+    assert account.access_expires_at < account.sign_in_expires_at
     assert APP_PASSWORD not in str(ConnectedAccount.objects.values().get())
 
 

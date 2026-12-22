@@ -366,18 +366,21 @@ class TestConnectAssisted:
     def test_replacing_an_automatic_account_revokes_its_tokens(
         self, client, user, revoked, django_capture_on_commit_callbacks
     ) -> None:
-        old = automatic_account(user, platform=Platform.YOUTUBE)
+        old = automatic_account(
+            user, platform=Platform.YOUTUBE, access_expires_at=dt.datetime.now(dt.UTC)
+        )
 
         with django_capture_on_commit_callbacks(execute=True):
             response = connect(client, "youtube", "assisted")
 
         assert response.json()["id"] == str(old.id)
         old.refresh_from_db()
-        assert (old.mode, old.access_token, old.refresh_token) == (
-            AccountMode.ASSISTED,
-            None,
-            None,
-        )
+        assert (
+            old.mode,
+            old.access_token,
+            old.refresh_token,
+            old.access_expires_at,
+        ) == (AccountMode.ASSISTED, None, None, None)
         assert revoked == [(Platform.YOUTUBE, "old-access")]
 
 

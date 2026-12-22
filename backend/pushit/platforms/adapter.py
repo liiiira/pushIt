@@ -18,7 +18,12 @@ class Credentials:
 
     access_token: str
     refresh_token: str | None
+    # When the sign-in ends: the refresh token's end, where there is one.
     expires_at: dt.datetime | None
+    # When the access token ends, where it ends first and the adapter calls
+    # with it (Bluesky's 2 hours): it is renewed before a call. None where
+    # the adapter gets its own, or the token is the sign-in.
+    access_expires_at: dt.datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -107,12 +112,6 @@ class PlatformAdapter(Protocol):
     ) -> Connection: ...
 
     def refresh(self, credentials: Credentials) -> Credentials: ...
-
-    def access_ends_soon(self, credentials: Credentials) -> bool:
-        """Whether to refresh before a call although the sign-in goes on: the
-        access token ends first. No where the adapter gets its own access
-        token, or where the token is the sign-in."""
-        ...
 
     def revoke(self, credentials: Credentials) -> None: ...
 

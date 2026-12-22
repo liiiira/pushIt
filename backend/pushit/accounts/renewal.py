@@ -26,6 +26,9 @@ logger = logging.getLogger(__name__)
 # Before the app shows a sign-in as expiring soon (7 days), so a sign-in that
 # renews never does.
 RENEW_AHEAD = dt.timedelta(days=8)
+# Before a call, an access token that ends first is renewed this long ahead:
+# a call takes minutes at most, the upload of a large video.
+ACCESS_RENEWED_AHEAD = dt.timedelta(minutes=15)
 
 # Worth another try at the next run; any other refusal ends the sign-in.
 _TRANSIENT = frozenset({TargetFailureReason.NETWORK, TargetFailureReason.UNKNOWN})
@@ -101,13 +104,16 @@ def _renew_if_due(account: ConnectedAccount, *, for_a_call: bool = False) -> Non
     ):
         return
     try:
-        adapter = adapter_for(Platform(account.platform))
-        credentials = credentials_for(account)
+        access_ends = account.access_expires_at
         if expires_at >= now + RENEW_AHEAD and not (
-            for_a_call and adapter.access_ends_soon(credentials)
+            for_a_call
+            and access_ends is not None
+            and access_ends < now + ACCESS_RENEWED_AHEAD
         ):
             return
-        renewed = adapter.refresh(credentials)
+        renewed = adapter_for(Platform(account.platform)).refresh(
+            credentials_for(account)
+        )
     except PlatformError as error:
         if error.reason in _TRANSIENT:
             logger.info("Renewing account %s failed for now: %s", account.pk, error)
@@ -123,4 +129,12 @@ def _renew_if_due(account: ConnectedAccount, *, for_a_call: bool = False) -> Non
     # Some platforms keep the refresh token and send none back.
     account.refresh_token = renewed.refresh_token or account.refresh_token
     account.sign_in_expires_at = renewed.expires_at
-    account.save(update_fields=["access_token", "refresh_token", "sign_in_expires_at"])
+    account.access_expires_at = renewed.access_expires_at
+    account.save(
+        update_fields=[
+            "access_token",
+            "refresh_token",
+            "sign_in_expires_at",
+            "access_expires_at",
+        ]
+    )
