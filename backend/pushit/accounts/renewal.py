@@ -36,7 +36,7 @@ def fresh_credentials_for(account_id: uuid.UUID) -> Credentials:
     already running. Raises ValidationFailed for an account without sign-in."""
     with transaction.atomic():
         account = ConnectedAccount.objects.select_for_update().get(pk=account_id)
-        _renew_if_due(account)
+        _renew_if_due(account, for_a_call=True)
         return credentials_for(account)
 
 
@@ -87,9 +87,10 @@ def remind_to_reconnect() -> None:
             account.save(update_fields=["reminded_expiry"])
 
 
-def _renew_if_due(account: ConnectedAccount) -> None:
+def _renew_if_due(account: ConnectedAccount, *, for_a_call: bool = False) -> None:
     """Called with the row locked. Due-ness is read again here: another
-    holder of the lock may have renewed it meanwhile."""
+    holder of the lock may have renewed it meanwhile. Before a call, an
+    access token that ends before the sign-in is renewed too (Bluesky's)."""
     now = timezone.now()
     expires_at = account.sign_in_expires_at
     if (
@@ -97,13 +98,16 @@ def _renew_if_due(account: ConnectedAccount) -> None:
         or not account.access_token
         or not account.refresh_token
         or expires_at is None
-        or expires_at >= now + RENEW_AHEAD
     ):
         return
     try:
-        renewed = adapter_for(Platform(account.platform)).refresh(
-            credentials_for(account)
-        )
+        adapter = adapter_for(Platform(account.platform))
+        credentials = credentials_for(account)
+        if expires_at >= now + RENEW_AHEAD and not (
+            for_a_call and adapter.access_ends_soon(credentials)
+        ):
+            return
+        renewed = adapter.refresh(credentials)
     except PlatformError as error:
         if error.reason in _TRANSIENT:
             logger.info("Renewing account %s failed for now: %s", account.pk, error)

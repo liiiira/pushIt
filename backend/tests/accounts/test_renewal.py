@@ -183,6 +183,33 @@ class TestFreshCredentials:
         assert fresh_credentials_for(later.id).access_token == "ya29.access"
         assert renewals == []
 
+    def test_renews_first_an_access_token_that_ends_before_the_sign_in(
+        self, renewals, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Bluesky's lasts 2 hours, its sign-in 90 days."""
+        monkeypatch.setattr(
+            SandboxAdapter,
+            "access_ends_soon",
+            lambda _, credentials: credentials.access_token == "ya29.access",
+        )
+        later = account()
+
+        credentials = fresh_credentials_for(later.id)
+
+        assert renewals == ["1//refresh"]
+        assert credentials.access_token.startswith("sandbox-access-")
+        assert fresh_credentials_for(later.id) == credentials, "once"
+
+    def test_the_beat_leaves_access_tokens_to_publishing(
+        self, renewals, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(SandboxAdapter, "access_ends_soon", lambda *_: True)
+        account()
+
+        run()
+
+        assert renewals == []
+
     def test_an_assisted_account_has_none(self) -> None:
         with pytest.raises(ValidationFailed):
             fresh_credentials_for(assisted().id)
