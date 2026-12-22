@@ -274,4 +274,6 @@ def _request_for(post: Post, target: PostTarget) -> PublishRequest:
         title=title,
         cover_at=dt.timedelta(milliseconds=post.cover_at_ms),
         tiktok=tiktok,
+        width=post.video.width,
+        height=post.video.height,
     )

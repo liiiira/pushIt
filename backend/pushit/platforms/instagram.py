@@ -116,6 +116,10 @@ class InstagramAdapter:
         """Nothing to renew with: a sign-in that ends is made again."""
         return credentials
 
+    def access_ends_soon(self, credentials: Credentials) -> bool:
+        """The token is the sign-in: it lasts as long."""
+        return False
+
     def revoke(self, credentials: Credentials) -> None:
         meta_graph.revoke(self._http, credentials.access_token)
 

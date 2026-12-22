@@ -6,7 +6,7 @@ that talks to the platform raises PlatformError when it fails.
 
 import datetime as dt
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from pushit.platforms.capabilities import PlatformCapability
 from pushit.platforms.choices import RemoteStatus, TargetFailureReason, TikTokPrivacy
@@ -51,6 +51,9 @@ class PublishRequest:
     title: str | None = None
     cover_at: dt.timedelta = dt.timedelta()
     tiktok: TikTokOptions | None = None
+    # The video's size in pixels, for platforms that lay it out before playing.
+    width: int | None = None
+    height: int | None = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +108,12 @@ class PlatformAdapter(Protocol):
 
     def refresh(self, credentials: Credentials) -> Credentials: ...
 
+    def access_ends_soon(self, credentials: Credentials) -> bool:
+        """Whether to refresh before a call although the sign-in goes on: the
+        access token ends first. No where the adapter gets its own access
+        token, or where the token is the sign-in."""
+        ...
+
     def revoke(self, credentials: Credentials) -> None: ...
 
     def publish(self, credentials: Credentials, request: PublishRequest) -> RemotePost:
@@ -133,3 +142,14 @@ class PlatformAdapter(Protocol):
         ...
 
     def stats(self, credentials: Credentials, post_id: str) -> RemoteStats: ...
+
+
+@runtime_checkable
+class PasswordSignIn(Protocol):
+    """A platform whose creators sign in on pushIt's own page instead of the
+    platform's consent page: Bluesky, with an app password."""
+
+    def sign_in(self, *, identifier: str, password: str) -> str:
+        """Signs in; returns the code exchange_code takes once. The password
+        is never kept."""
+        ...

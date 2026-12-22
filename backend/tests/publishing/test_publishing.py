@@ -119,6 +119,7 @@ class TestPublishing:
         assert request.reference == str(target.pk)
         assert (request.title, request.caption) == ("Tour", "For YouTube")
         assert post.video.storage_key in request.video_url
+        assert (request.width, request.height) == (1080, 1920)
 
     def test_a_platform_without_titles_gets_none(
         self, run, monkeypatch: pytest.MonkeyPatch
