@@ -21,6 +21,7 @@ from pushit.platforms.bluesky import BlueskyAdapter
 from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.instagram import InstagramAdapter
 from pushit.platforms.sandbox import SandboxAdapter
+from pushit.platforms.tiktok import TikTokAdapter
 from pushit.platforms.youtube import YoutubeAdapter
 from pushit.posts.choices import TargetStatus
 from pushit.publishing import deletion, pipeline, stats
@@ -95,6 +96,20 @@ def test_once_turned_on_bluesky_is_real(settings: Any) -> None:
 
 def test_bluesky_stays_sandboxed_until_turned_on() -> None:
     assert isinstance(registry.adapter_for(Platform.BLUESKY), SandboxAdapter)
+
+
+def test_with_its_keys_tiktok_is_real(settings: Any) -> None:
+    settings.TIKTOK_CLIENT_KEY = "key"
+    settings.TIKTOK_CLIENT_SECRET = "secret"
+    settings.TIKTOK_REDIRECT_URI = "https://pages.example/pushit/tiktok/"
+
+    assert isinstance(registry.adapter_for(Platform.TIKTOK), TikTokAdapter)
+    assert not registry.has_our_consent_page(Platform.TIKTOK)
+    assert isinstance(registry.adapter_for(Platform.YOUTUBE), SandboxAdapter)
+
+
+def test_without_its_keys_tiktok_is_sandboxed() -> None:
+    assert isinstance(registry.adapter_for(Platform.TIKTOK), SandboxAdapter)
 
 
 @pytest.mark.usefixtures("youtube_keys", "no_sandbox")

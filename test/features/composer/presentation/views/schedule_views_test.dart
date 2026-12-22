@@ -135,6 +135,31 @@ void main() {
     expect(find.text('Back to post'), findsOneWidget);
   });
 
+  testWidgets('D8: commercial content on TikTok asks for its kind', (
+    tester,
+  ) async {
+    final draft = _checking.draft;
+    await pump(
+      tester,
+      const CheckView(),
+      _checking.copyWith(
+        draft: draft.copyWith(
+          platforms: {PlatformId.youtube, PlatformId.tiktok},
+          tiktok: const TikTokSettings(
+            privacy: TikTokPrivacy.onlyMe,
+            isCommercial: true,
+          ),
+        ),
+        accounts: [
+          for (final account in fixtureAccounts(testNow))
+            account.copyWith(health: AccountHealth.connected),
+        ],
+      ),
+    );
+    expect(find.text('Choose what the video promotes'), findsOneWidget);
+    expect(find.text('Choose'), findsOneWidget);
+  });
+
   testAcrossLayouts('D13: when, where, and the assisted reminder', (
     tester,
     layout,
@@ -158,6 +183,33 @@ void main() {
     );
     expect(find.text('View in calendar'), findsOneWidget);
     expect(find.text('New post'), findsOneWidget);
+    expect(find.textContaining('a few minutes'), findsNothing);
+  });
+
+  testWidgets('D13: a post TikTok receives may take minutes to appear', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const ScheduledView(),
+      ComposerState(
+        scheduledPost: _scheduled,
+        accounts: [
+          for (final account in fixtureAccounts(testNow))
+            if (account.platform == PlatformId.tiktok)
+              account.copyWith(
+                mode: AccountMode.automatic,
+                health: AccountHealth.connected,
+              )
+            else
+              account,
+        ],
+      ),
+    );
+    expect(
+      find.text('Once posted, it may take a few minutes to appear on TikTok.'),
+      findsOneWidget,
+    );
   });
 
   group('D9 and D10', () {

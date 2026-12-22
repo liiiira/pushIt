@@ -53,7 +53,7 @@ void main() {
       'Delete from pushIt': 'Assisted',
       'Statistics': 'Not available yet',
     });
-    expect(find.textContaining('approves pushIt'), findsNothing);
+    expect(find.textContaining('TikTok reviews pushIt'), findsNothing);
     expect(find.text('Reconnect'), findsOneWidget);
     expect(find.text('Disconnect'), findsOneWidget);
   });
@@ -69,19 +69,12 @@ void main() {
       'Delete from pushIt': 'Automatic',
       'Statistics': 'Available',
     });
-    expect(find.textContaining('approves pushIt'), findsNothing);
+    expect(find.textContaining('TikTok reviews pushIt'), findsNothing);
   });
 
   testWidgets('C4: a signed-out account reconnects through C5', (tester) async {
     await _pump(tester, 'acc-tiktok');
     _expectRows({'Health': 'Session expired', 'Sign-in expires': 'Expired'});
-    expect(
-      find.text(
-        'Assisted until TikTok approves pushIt. It then switches to '
-        'Automatic by itself.',
-      ),
-      findsOneWidget,
-    );
 
     await tester.tap(find.text('Reconnect'));
     await tester.pumpAndSettle();
@@ -102,6 +95,47 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(router.pop).called(1);
+  });
+
+  testWidgets('C4: TikTok posts privately, deletes assisted, no numbers', (
+    tester,
+  ) async {
+    const tiktok = ConnectedAccount(
+      id: 'acc-tt',
+      platform: PlatformId.tiktok,
+      handle: '@lyes.makes',
+      label: 'Lyes makes',
+      accountType: 'creator',
+      mode: AccountMode.automatic,
+      health: AccountHealth.connected,
+    );
+    final accounts = _MockAccounts();
+    when(accounts.watchAccounts)
+        .thenAnswer((_) => Stream.value(const [tiktok]));
+    final router = MockGoRouter();
+    when(router.canPop).thenReturn(true);
+    await tester.pumpApp(
+      const AccountDetailPage(accountId: 'acc-tt'),
+      router: router,
+      repositories: [
+        ...repositoryProvidersOf(testDependencies()),
+        RepositoryProvider<AccountsRepository>.value(value: accounts),
+      ],
+    );
+    await tester.pump();
+
+    _expectRows({
+      'Mode': 'Automatic',
+      'Delete from pushIt': 'Assisted',
+      'Statistics': 'Not offered by TikTok',
+    });
+    expect(
+      find.text(
+        'Until TikTok reviews pushIt, only you see what pushIt posts here, '
+        'and this account must be private on TikTok.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('an account without a name goes by its platform (M1)', (

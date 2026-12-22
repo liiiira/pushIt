@@ -12,7 +12,9 @@ TIKTOK = {
     "allow_comments": True,
     "allow_duet": False,
     "allow_stitch": True,
-    "is_commercial": False,
+    "is_commercial": True,
+    "your_brand": True,
+    "branded_content": False,
 }
 
 
@@ -39,7 +41,9 @@ def test_a_copy_without_a_key_still_reads(stored: dict, expected: Copy) -> None:
 def test_tiktok_settings_read_and_write_the_same_json() -> None:
     settings = TikTokSettings.from_json(TIKTOK)
 
-    assert settings == TikTokSettings(TikTokPrivacy.EVERYONE, True, False, True, False)
+    assert settings == TikTokSettings(
+        TikTokPrivacy.EVERYONE, True, False, True, True, your_brand=True
+    )
     assert type(settings.privacy) is TikTokPrivacy
     assert settings.to_json() == TIKTOK
 
@@ -52,4 +56,6 @@ def test_tiktok_settings_without_choices_read_as_none_and_off() -> None:
         "allow_duet": False,
         "allow_stitch": False,
         "is_commercial": False,
+        "your_brand": False,
+        "branded_content": False,
     }

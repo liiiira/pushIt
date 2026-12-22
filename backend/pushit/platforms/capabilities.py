@@ -31,21 +31,18 @@ def _automatic(
     )
 
 
-def _assisted(platform: Platform) -> PlatformCapability:
-    return PlatformCapability(
-        platform=platform,
-        publish_method=AccountMode.ASSISTED,
-        delete_method=DeleteMethod.ASSISTED,
-    )
-
-
 _CAPABILITIES = {
     capability.platform: capability
     for capability in (
         _automatic(Platform.YOUTUBE, EditableField.TITLE, EditableField.CAPTION),
         _automatic(Platform.INSTAGRAM),
-        # Automatic publishing after TikTok's audit; the API has no delete.
-        _assisted(Platform.TIKTOK),
+        # Until TikTok's audit, only private posts on private accounts. The
+        # API has no delete.
+        PlatformCapability(
+            platform=Platform.TIKTOK,
+            publish_method=AccountMode.AUTOMATIC,
+            delete_method=DeleteMethod.ASSISTED,
+        ),
         _automatic(Platform.FACEBOOK, EditableField.CAPTION),
         _automatic(Platform.THREADS),
         _automatic(Platform.LINKEDIN, EditableField.CAPTION),
@@ -57,3 +54,9 @@ _CAPABILITIES = {
 
 def capability_of(platform: Platform) -> PlatformCapability:
     return _CAPABILITIES[platform]
+
+
+def gives_numbers(platform: Platform) -> bool:
+    """TikTok's API gives no views, likes or comments for a post. The server's
+    concern only: the app shows numbers where a target has some."""
+    return platform != Platform.TIKTOK

@@ -48,6 +48,22 @@ void main() {
       expect(json.named('platform', PlatformId.values), PlatformId.youtube);
     });
 
+    test('a list of enums by their Dart names', () {
+      const list = <String, Object?>{
+        'platforms': ['tiktok', 'youtube'],
+      };
+      expect(list.namedList('platforms', PlatformId.values), [
+        PlatformId.tiktok,
+        PlatformId.youtube,
+      ]);
+      expect(
+        () => const <String, Object?>{
+          'platforms': ['myspace'],
+        }.namedList('platforms', PlatformId.values),
+        throwsFormatException,
+      );
+    });
+
     test('a missing key, wrong type or unknown name is a FormatException', () {
       expect(() => json.string('missing'), throwsFormatException);
       expect(() => json.string('posts'), throwsFormatException);

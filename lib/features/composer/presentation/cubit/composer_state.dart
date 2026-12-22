@@ -17,6 +17,8 @@ final class ComposerState extends Equatable {
     this.submission = Submission.idle,
     this.scheduledPost,
     this.reconnectFailure,
+    this.tiktokCreator,
+    this.tiktokCreatorStatus = ViewStatus.initial,
   });
 
   final PostDraft draft;
@@ -52,6 +54,13 @@ final class ComposerState extends Equatable {
   /// Why the last reconnect from D8 failed; shown once.
   final AppFailure? reconnectFailure;
 
+  /// What the TikTok account may post (D7), read when D7 opens.
+  final TikTokCreator? tiktokCreator;
+
+  /// Reading [tiktokCreator]: `initial` when there is nothing to read, as
+  /// with an assisted TikTok account.
+  final ViewStatus tiktokCreatorStatus;
+
   /// The platform check (D8).
   List<PlatformCheckIssue> get issues =>
       const CheckPlatforms()(draft, accounts, plan);
@@ -85,6 +94,8 @@ final class ComposerState extends Equatable {
     Submission? submission,
     Post? Function()? scheduledPost,
     AppFailure? Function()? reconnectFailure,
+    TikTokCreator? Function()? tiktokCreator,
+    ViewStatus? tiktokCreatorStatus,
   }) => ComposerState(
     draft: draft ?? this.draft,
     draftId: draftId != null ? draftId() : this.draftId,
@@ -100,6 +111,8 @@ final class ComposerState extends Equatable {
     reconnectFailure: reconnectFailure != null
         ? reconnectFailure()
         : this.reconnectFailure,
+    tiktokCreator: tiktokCreator != null ? tiktokCreator() : this.tiktokCreator,
+    tiktokCreatorStatus: tiktokCreatorStatus ?? this.tiktokCreatorStatus,
   );
 
   @override
@@ -116,5 +129,7 @@ final class ComposerState extends Equatable {
     submission,
     scheduledPost,
     reconnectFailure,
+    tiktokCreator,
+    tiktokCreatorStatus,
   ];
 }

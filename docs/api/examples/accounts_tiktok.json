@@ -1,0 +1,12 @@
+{
+  "username": "lyes.makes",
+  "nickname": "Lyes makes",
+  "privacy_options": [
+    "followers",
+    "onlyMe"
+  ],
+  "comments_off": false,
+  "duet_off": false,
+  "stitch_off": true,
+  "max_duration_ms": 600000
+}

@@ -16,7 +16,7 @@ enum BillingPeriod { monthly, yearly }
 enum TargetStatus { scheduled, uploading, processing, published, failed, awaitingUser, removed }
 enum TargetFailureReason { signInExpired, rejectedByPlatform, network, unknown } // why a target failed
 enum PostStatus { draft, scheduled, publishing, published, partiallyFailed, failed } // derived from targets
-enum TikTokPrivacy { everyone, friends, onlyMe } // nullable field: null = not chosen yet
+enum TikTokPrivacy { everyone, friends, followers, onlyMe } // nullable field: null = not chosen yet; followers: a private account's
 enum ActivityKind { published, failed, reconnectNeeded, assistedReminder, assistedConfirmed }
 enum FeedbackKind { problem, idea, other }
 enum DeleteMethod { automatic, assisted }
@@ -31,7 +31,8 @@ ConnectedAccount(id, platform, handle, label, accountType, mode, health, signInE
 GalleryItem(id, uri, fileName, duration?, sizeBytes, width?, height?)  // uri: the local file, content:// or file:// (a String, so items stay const); duration, width, height: null when the picker doesn't give them (Android's never does); the server measures them after upload (VideoAsset)
 VideoAsset(id, fileName, duration, sizeBytes, width, height, frames = [])  // frames: the stills the server cut (cover choices of D6), in time order; none in the fake scenarios
 VideoFrame(at, url)                                  // a JPEG link, signed for 7 days (docs/API.md §4.5)
-TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false)
+TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false, yourBrand = false, brandedContent = false)  // the kinds count only while isCommercial
+TikTokCreator(username, nickname, privacyOptions, maxDuration, commentsOff = false, duetOff = false, stitchOff = false)
 PlatformCopy(platform, title?, text)                 // per-platform text override; title: only on posts saved before 0.3.6, when YouTube's title lived there
 PostStats(views, likes, comments, refreshedAt)
 PostTarget(platform, accountId?, scheduledAt?, status, url?, stats?, failureReason?)
@@ -40,7 +41,7 @@ Post(id, video, givenTitle = '', caption, copies, coverAt, tiktok?, targets, isD
 PostDraft(video?, title = '', caption, platforms, copies, coverAt, tiktok, schedule?)  // title: at most maxTitleLength (100); YouTube needs one, other platforms get the caption only
 sealed ScheduleChoice: SameTime(DateTime at) | PerPlatform(Map<PlatformId, DateTime> times)
 sealed PlatformCheckIssue: DurationTooLong(platform, limit, actual) | FileTooLarge(limitBytes, actualBytes)
-                          | PrivacyNotChosen() | NotConnected(platform) | PaidPlanRequired(platform)
+                          | PrivacyNotChosen() | CommercialKindNotChosen() | NotConnected(platform) | PaidPlanRequired(platform)
 sealed UploadProgress: Uploading(sentBytes, totalBytes) | Paused(sentBytes, totalBytes)
                       | UploadFailed() | Uploaded(VideoAsset)
 EditResult(platform, outcome)
@@ -58,7 +59,7 @@ CaptionSuggestion(platform, text)
 ```
 AuthRepository: watchUser(), signIn(email, password), signInWithGoogle(), register(name, email, password),
                 resendVerification(), sendPasswordReset(email), signOut(), deleteAccount()
-AccountsRepository: watchAccounts(), connect(platform, mode), reconnect(accountId), disconnect(accountId)
+AccountsRepository: watchAccounts(), connect(platform, mode), reconnect(accountId), disconnect(accountId), tiktokCreator(accountId)
 MediaRepository: pickVideo() -> GalleryItem?, upload(galleryItemId) -> Stream<UploadProgress>, pause(), resume(), cancel()
 PostsRepository: watchPosts(), watchPost(id), saveDraft(draft, {draftId}), discardDraft(id),
                  schedule(draft, {draftId}) -> Post, reschedule(postId, ScheduleChoice), cancel(postId),
@@ -89,7 +90,7 @@ AssistedVideoRepository: keep(videoId, filePath), has(videoId), keepOnly(videoId
 | YouTube | automatic | automatic | title, description |
 | Instagram | automatic | automatic | no |
 | Facebook Page | automatic | automatic | caption |
-| TikTok | assisted (until TikTok's audit) | **assisted** (the API has no delete) | no |
+| TikTok | automatic (until TikTok's audit: "Only me" posts, private accounts) | **assisted** (the API has no delete) | no; and no numbers |
 | Threads | automatic | automatic | no |
 | LinkedIn | automatic | automatic | text |
 | Bluesky | automatic | automatic | no |

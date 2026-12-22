@@ -94,6 +94,35 @@ void main() {
         });
       }
 
+      test('tiktokCreator answers for an automatic TikTok account', () async {
+        if (scenario == Scenario.freeLimit) return;
+        final before = await repository.watchAccounts().first;
+        for (final account in before) {
+          await repository.disconnect(account.id);
+        }
+        final tiktok = await repository.connect(
+          PlatformId.tiktok,
+          AccountMode.automatic,
+        );
+        final assisted = await repository.connect(
+          PlatformId.instagram,
+          AccountMode.assisted,
+        );
+
+        final creator = await repository.tiktokCreator(tiktok.id);
+
+        expect(creator.privacyOptions, TikTokPrivacy.values);
+        expect(creator.nickname, isNotEmpty);
+        await expectLater(
+          repository.tiktokCreator(assisted.id),
+          throwsA(isA<ValidationFailure>()),
+        );
+        await expectLater(
+          repository.tiktokCreator('missing'),
+          throwsA(isA<NotFoundFailure>()),
+        );
+      });
+
       test('watchAccounts emits every change', () async {
         final emitted = <int>[];
         final subscription = repository.watchAccounts().listen(

@@ -260,9 +260,7 @@ class _TikTokSettingsCard extends StatelessWidget {
             title: l10n.composerTikTokWho,
             value: switch (settings.privacy) {
               null => l10n.composerChoose,
-              TikTokPrivacy.everyone => l10n.composerTikTokEveryone,
-              TikTokPrivacy.friends => l10n.composerTikTokFriends,
-              TikTokPrivacy.onlyMe => l10n.composerTikTokOnlyMe,
+              final privacy => l10n.tiktokPrivacyName(privacy),
             },
           ),
           AppListRow(

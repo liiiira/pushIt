@@ -52,10 +52,11 @@ PlatformCapability capabilityOf(PlatformId platform) => switch (platform) {
     publishMethod: AccountMode.automatic,
     deleteMethod: DeleteMethod.automatic,
   ),
-  // Automatic publishing after TikTok's audit; the API has no delete.
+  // Until TikTok's audit, only private posts on private accounts. The API
+  // has no delete.
   PlatformId.tiktok => const PlatformCapability(
     platform: PlatformId.tiktok,
-    publishMethod: AccountMode.assisted,
+    publishMethod: AccountMode.automatic,
     deleteMethod: DeleteMethod.assisted,
   ),
   PlatformId.facebook => const PlatformCapability(
@@ -87,3 +88,7 @@ PlatformCapability capabilityOf(PlatformId platform) => switch (platform) {
     requiresPaidPlan: true,
   ),
 };
+
+/// Whether the platform's API gives a post's views, likes and comments.
+/// Twin of `gives_numbers` in backend/pushit/platforms/capabilities.py.
+bool givesNumbers(PlatformId platform) => platform != PlatformId.tiktok;

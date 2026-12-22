@@ -27,8 +27,10 @@ void main() {
     });
 
     test("without an account, the platform's own method", () {
-      expect(isAssistedOn(PlatformId.tiktok, const []), isTrue);
-      expect(isAssistedOn(PlatformId.youtube, const []), isFalse);
+      // Every platform posts by itself today; TikTok did not until 0.4.
+      for (final platform in PlatformId.values) {
+        expect(isAssistedOn(platform, const []), isFalse, reason: '$platform');
+      }
     });
   });
 
@@ -57,6 +59,13 @@ void main() {
       expect(
         deleteMethodOn(PlatformId.instagram, const []),
         DeleteMethod.automatic,
+      );
+    });
+
+    test('TikTok deletes are assisted although pushIt posts there', () {
+      expect(
+        deleteMethodOn(PlatformId.tiktok, const []),
+        DeleteMethod.assisted,
       );
     });
   });

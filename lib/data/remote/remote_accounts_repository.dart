@@ -69,6 +69,12 @@ final class RemoteAccountsRepository implements AccountsRepository {
     await _accounts.refreshQuietly();
   }
 
+  @override
+  Future<TikTokCreator> tiktokCreator(String accountId) async {
+    final body = await _api.get('accounts/$accountId/tiktok');
+    return decodeObject<TikTokCreator>(body, tiktokCreatorFromJson);
+  }
+
   /// Opens the consent page, then finishes the connection with the result
   /// the browser came back with.
   Future<ConnectedAccount> _signIn(String page) async {

@@ -212,7 +212,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - Without it, a platform with no real adapter is unavailable: `connect` and `reconnect` refuse it (`docs/API.md` §4.2) and the consent page answers 404.
   - So production offers no platform until its real adapter ships.
   - Accounts and targets made while it had an adapter (a copied database, a withdrawn adapter) fail as `unknown`, like any platform error: renewal tries again at the next run, a target, deletion step or edit fails, and a revocation is only logged.
-- A real adapter replaces the sandbox for its platform everywhere on a server that has its keys (`pushit/platforms/registry.py`). YouTube, Instagram and Bluesky have one; the others follow in Phase 3.
+- A real adapter replaces the sandbox for its platform everywhere on a server that has its keys (`pushit/platforms/registry.py`). YouTube, Instagram, Bluesky and TikTok have one; the others follow in Phase 3.
 
 **YouTube** (`platforms/youtube.py`, `platforms/google_oauth.py`, `platforms/http.py`)
 - Real where `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` are set (§6). Without them it is the sandbox's, as on the demo server. Tests blank both and answer for Google themselves (`tests/platforms/fake_google.py`).
@@ -269,6 +269,26 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Numbers:** likes and replies. Bluesky counts no views, so views stay 0.
 - **Errors:** an outage or too many calls is `network`; an ended or refused token, `signInExpired`; anything else, `rejectedByPlatform`. An account whose e-mail isn't confirmed may not post videos: `rejectedByPlatform`, with Bluesky's words.
 - **Limits:** a video of 300 MB and 10 minutes at most (`docs/api/cases/video_limits.json`), and a number of videos per day that Bluesky doesn't publish.
+
+**TikTok** (`platforms/tiktok.py`, `platforms/http.py`)
+- Real where `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` and `TIKTOK_REDIRECT_URI` are set (§6). Without them it is the sandbox's, as on the demo server. Tests blank all three and answer for TikTok themselves (`tests/platforms/fake_tiktok.py`).
+- **Until TikTok audits pushIt** (`TIKTOK_AUDITED` off): every post is "Only me", the account itself must be private, and at most 5 creators a day may post. The server then offers "Only me" alone, whatever the account allows.
+- **Sign-in:** Login Kit, with `user.info.basic` and `video.publish`. TikTok sends creators back only to a registered `https://` address, never to `localhost`.
+  - `TIKTOK_REDIRECT_URI` is a small public page (`tool/tiktok_pages/index.html`, on GitHub Pages) that passes TikTok's answer on to this server's `/oauth/tiktok/callback`. It holds no secret: the code is of no use without the app's secret. The rest of the round trip is unchanged (`docs/API.md` §4.2).
+  - A web app has no PKCE. Refused (`rejected`) when the creator unticks posting; pushIt then revokes the tokens it got.
+  - The access token lasts 2 hours and the refresh token about 180 days; each renewal may change both. Like Bluesky's, the access token is renewed before a call (`access_expires_at`).
+  - Revoking ends the creator's approval of pushIt, so every token.
+- **Publishing:** a direct post with a file upload. Before each post, pushIt reads what the account may post now (`creator_info`), as TikTok asks:
+  - a privacy the account doesn't offer, or a video longer than its own limit, is refused before anything is sent;
+  - comments, Duet and Stitch stay off unless the creator allowed them, and stay off where the account turned them off;
+  - commercial content is disclosed: the creator's own brand (`brand_organic_toggle`), another's (`brand_content_toggle`), or both.
+  - The video goes in parts of 10 MB, the last taking the rest; a smaller one goes whole. TikTok then processes it, and the minute check (`status`) follows it to `PUBLISH_COMPLETE`.
+  - The remote id is TikTok's `publish_id`. Only a post others can see gets a link (`https://www.tiktok.com/@<username>/video/<id>`); an "Only me" post has none.
+  - The cover frame is sent (`video_cover_timestamp_ms`).
+- **Never twice:** the upload is kept in the cache for a day, by the target's id, before the first byte leaves. An upload cut short made nothing, so a retry sends the video again; one that arrived whole is found by its `publish_id`.
+- **Text:** cut at 2,200 characters, counted as TikTok counts them (an emoji is two).
+- **Not in TikTok's API:** delete (assisted: the creator deletes the post in TikTok), edits, and numbers. The hourly task never asks TikTok for numbers (`gives_numbers`), so its targets show none.
+- **Errors:** an outage or too many calls is `network`; an ended token or a removed approval, `signInExpired`; anything else, `rejectedByPlatform`, with a sentence for the codes a creator can act on (too many posts today, account not private, privacy not offered). An error code can come with HTTP 200: the adapter reads the body.
 
 ## 6. Running locally
 
@@ -351,6 +371,16 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 
 - Every post is public: test on an account with no followers.
 - The page is served by the API itself, so the phone reaches it as it reaches the API (`adb reverse tcp:8000 tcp:8000`). No tunnel is needed.
+
+**Real TikTok** (§5) needs a TikTok developer app and a public page that TikTok sends creators back to:
+1. Make a public GitHub repository with GitHub Pages on, and put the three files of `tool/tiktok_pages/` in it. Its address, ending with `/`, is the redirect URI; `privacy.html` and `terms.html` are the links TikTok's form asks for.
+2. On developers.tiktok.com, create an app of type **Web** with **Login Kit** and the **Content Posting API**, Direct Post on. Add the redirect URI under Login Kit, exactly as it is.
+3. Make a sandbox for it, and add the TikTok account that will connect as a target user. Set that account to private in TikTok.
+4. Set `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` (the sandbox's, under its credentials) and `TIKTOK_REDIRECT_URI` in `backend/.env`, then restart the API, the worker and beat.
+5. With the phone on USB and `adb reverse tcp:8000 tcp:8000`, connect TikTok in the app. The page opens the laptop's server on the phone's own `localhost`.
+
+- Every post is "Only me" until TikTok audits pushIt; then `TIKTOK_AUDITED=true` offers the account's other choices.
+- For a server online: change `SERVER` in `index.html` to its address.
 
 **Caption suggestions by a language model** (§5) need a service with OpenAI's chat completions. For example, Groq's free tier:
 1. Make an API key at console.groq.com.

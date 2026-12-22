@@ -72,6 +72,8 @@ TikTokSettings _tiktokFromJson(JsonMap json) => TikTokSettings(
   allowDuet: json.boolean('allow_duet'),
   allowStitch: json.boolean('allow_stitch'),
   isCommercial: json.boolean('is_commercial'),
+  yourBrand: json.boolean('your_brand'),
+  brandedContent: json.boolean('branded_content'),
 );
 
 /// One item of `docs/api/examples/posts_edit.json`.
@@ -114,6 +116,8 @@ JsonMap draftToJson(PostDraft draft) {
       'allow_duet': tiktok.allowDuet,
       'allow_stitch': tiktok.allowStitch,
       'is_commercial': tiktok.isCommercial,
+      'your_brand': tiktok.yourBrand,
+      'branded_content': tiktok.brandedContent,
     },
     'schedule': schedule == null ? null : scheduleToJson(schedule),
   };

@@ -84,7 +84,6 @@ class _Detail extends StatelessWidget {
     final colors = context.colors;
     final styles = context.textStyles;
     final cubit = context.read<AccountDetailCubit>();
-    final capability = capabilityOf(account.platform);
     final platform = l10n.platformName(account.platform);
     // An assisted account may have no name: the platform's stands in.
     final displayName = accountDisplayName(account);
@@ -114,9 +113,12 @@ class _Detail extends StatelessWidget {
         DeleteMethod.automatic => l10n.accountsModeAutomatic,
         DeleteMethod.assisted => l10n.accountsModeAssisted,
       },
-      l10n.accountsDetailStatistics: account.mode == AccountMode.automatic
-          ? l10n.accountsStatsAvailable
-          : l10n.accountsStatsNotYet,
+      l10n.accountsDetailStatistics: switch (account.mode) {
+        AccountMode.assisted => l10n.accountsStatsNotYet,
+        AccountMode.automatic when !givesNumbers(account.platform) =>
+          l10n.accountsStatsNone(platform),
+        AccountMode.automatic => l10n.accountsStatsAvailable,
+      },
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -165,10 +167,11 @@ class _Detail extends StatelessWidget {
                   ],
                 ),
               ),
-              if (capability.publishMethod == AccountMode.assisted) ...[
+              if (account.platform == PlatformId.tiktok &&
+                  account.mode == AccountMode.automatic) ...[
                 const SizedBox(height: AppSpacing.lg),
                 Text(
-                  l10n.accountsDetailPending(platform),
+                  l10n.accountsDetailTikTokPrivate,
                   style: styles.small.copyWith(color: colors.sub),
                 ),
               ],

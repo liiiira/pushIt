@@ -92,6 +92,14 @@ def test_every_few_hours_in_the_first_week_then_daily(
     assert refreshed(target) is due
 
 
+def test_a_tiktok_post_is_never_asked_for_numbers() -> None:
+    target = published(published_ago=dt.timedelta(minutes=5), platform=Platform.TIKTOK)
+
+    assert not stats.first_stats_due(target.pk)
+    refresh_all_stats()
+    assert fresh(target).stats_refreshed_at is None
+
+
 def test_a_confirmed_target_has_no_numbers_to_fetch() -> None:
     target = TargetFactory(status=TargetStatus.PUBLISHED, published_at=NOW)
 
@@ -118,7 +126,14 @@ def disconnected() -> None:
     published(published_ago=dt.timedelta(days=1), account=None)
 
 
-@pytest.mark.parametrize("never_refreshed", [confirmed, signed_out, disconnected])
+def on_tiktok() -> None:
+    """TikTok's API gives no numbers."""
+    published(published_ago=dt.timedelta(days=1), platform=Platform.TIKTOK)
+
+
+@pytest.mark.parametrize(
+    "never_refreshed", [confirmed, signed_out, disconnected, on_tiktok]
+)
 def test_targets_that_cannot_be_asked_never_take_a_place_in_the_batch(
     monkeypatch: pytest.MonkeyPatch, never_refreshed
 ) -> None:

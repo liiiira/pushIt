@@ -96,13 +96,14 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 | `POST accounts/connect` | `{platform, mode}` → `200 {authorization_url}` (automatic) or `201` the account (assisted) | Checks below. In v1 a platform has one account: connecting it again replaces it. | `accounts_connect`, `accounts_connect_assisted` |
 | `POST accounts/{id}/reconnect` | → `200 {authorization_url}` | An assisted account has no sign-in to renew → `validation`, field `id`, code `assisted`. A platform with no adapter on this server → `validation`, field `platform`, as for `connect`. | `accounts_connect` |
 | `POST accounts/oauth/complete` | `{result}` → `200` the account | Ends the browser round trip below. | `accounts_oauth_complete` |
+| `GET accounts/{id}/tiktok` | → `200 {username, nickname, privacy_options, comments_off, duet_off, stitch_off, max_duration_ms}` | What a TikTok account may post now, read from TikTok each time (D7). Not TikTok → `validation`, field `id`, code `not_tiktok`. Assisted → field `account`, code `no_sign_in`. TikTok's refusal → field `account`, its reason (`signInExpired`, `network`, `rejectedByPlatform`, `unknown`). Until TikTok audits pushIt, `privacy_options` is `["onlyMe"]`. | `accounts_tiktok` |
 | `DELETE accounts/{id}` | → `204` | Revokes the tokens after the delete; a platform outage never blocks it. | — |
 
 Another user's account is `not_found`.
 
 **`connect` checks, in this order.** A request that can never work is refused before any plan rule, so the app never offers an upgrade for it.
 1. A platform with no adapter on this server (no real adapter yet, and the sandbox off, as in production; docs/BACKEND.md §5) → `validation`, field `platform`.
-2. `automatic` on a platform that is assisted only for now (`publish_method`, `docs/api/cases/capabilities.json`) → `validation`, field `mode`.
+2. `automatic` on a platform that is assisted only (`publish_method`, `docs/api/cases/capabilities.json`; none since TikTok's adapter) → `validation`, field `mode`.
 3. A platform that needs a paid plan (X) on Free → `limit_reached`.
 4. The plan's account limit, counting the user's accounts on *other* platforms, expired ones included → `limit_reached`.
 
@@ -110,7 +111,7 @@ Another user's account is `not_found`.
 
 **The browser round trip (automatic connect and reconnect).**
 1. The app opens `authorization_url` in the browser. On the sandbox it is a consent page with Approve and Deny. For Bluesky it is pushIt's page `/oauth/bluesky/sign-in`, which asks for the handle and an app password and acts as Bluesky's consent page (`docs/BACKEND.md` §5).
-2. The platform sends the browser to `GET oauth/<platform>/callback`. It links nothing: it redirects back into the app with
+2. The platform sends the browser to `GET oauth/<platform>/callback`. TikTok sends it to a public forwarding page instead (`TIKTOK_REDIRECT_URI`), which passes its answer on to that callback (`docs/BACKEND.md` §5). It links nothing: it redirects back into the app with
    - `pushit://oauth?result=<result>`: approved, or
    - `pushit://oauth?error=<code>`, where the code is `denied` (the creator refused) or `expired` (more than 10 minutes, or the link was already used).
 3. The app sends `POST accounts/oauth/complete {result}` → `200` the account (`accounts_oauth_complete`).
@@ -265,7 +266,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 ```
 {id, video: VideoAsset, title, caption, copies: [{platform, title?, text}], cover_at_ms,
- tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial} | null,
+ tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial, your_brand, branded_content} | null,
  targets: [{platform, account_id?, scheduled_at?, status, url?, failure_reason?,
             stats: {views, likes, comments, refreshed_at} | null}],
  is_draft, created_at, updated_at}
@@ -277,9 +278,11 @@ Every key is always present. `?` means the value can be `null`. `tiktok` is `nul
 
 ```
 {video_id?, title, caption, platforms: [..], copies: [{platform, title?, text}], cover_at_ms,
- tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial},
+ tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial, your_brand, branded_content},
  schedule: Schedule | null}
 ```
+
+`your_brand` and `branded_content` are what commercial content promotes (D7). They count only while `is_commercial` is true, and may be left out, as apps before 0.4.0 do (both `false`). Branded content that is `onlyMe` → `validation`, field `tiktok`, code `branded_content_private`: TikTok refuses it.
 
 `title` may be left out, as the 0.3.5 app does: the title in YouTube's copy then becomes the post's. Copies are stored without titles.
 

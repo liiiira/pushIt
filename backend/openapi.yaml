@@ -58,6 +58,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthorizationUrl'
           description: ''
+  /api/v1/accounts/{account_id}/tiktok:
+    get:
+      operationId: accounts_tiktok_retrieve
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - accounts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TikTokCreator'
+          description: ''
   /api/v1/accounts/connect:
     post:
       operationId: accounts_connect_create
@@ -1517,11 +1538,13 @@ components:
       enum:
       - everyone
       - friends
+      - followers
       - onlyMe
       type: string
       description: |-
         * `everyone` - Everyone
         * `friends` - Friends
+        * `followers` - Followers
         * `onlyMe` - Only Me
     PublishingHealth:
       type: object
@@ -1746,12 +1769,47 @@ components:
           type: boolean
         is_commercial:
           type: boolean
+        your_brand:
+          type: boolean
+          default: false
+        branded_content:
+          type: boolean
+          default: false
       required:
       - allow_comments
       - allow_duet
       - allow_stitch
       - is_commercial
       - privacy
+    TikTokCreator:
+      type: object
+      description: docs/api/examples/accounts_tiktok.json.
+      properties:
+        username:
+          type: string
+        nickname:
+          type: string
+        privacy_options:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacyEnum'
+        comments_off:
+          type: boolean
+        duet_off:
+          type: boolean
+        stitch_off:
+          type: boolean
+        max_duration_ms:
+          type: integer
+          readOnly: true
+      required:
+      - comments_off
+      - duet_off
+      - max_duration_ms
+      - nickname
+      - privacy_options
+      - stitch_off
+      - username
     TikTokRequest:
       type: object
       properties:
@@ -1768,6 +1826,12 @@ components:
           type: boolean
         is_commercial:
           type: boolean
+        your_brand:
+          type: boolean
+          default: false
+        branded_content:
+          type: boolean
+          default: false
       required:
       - allow_comments
       - allow_duet
