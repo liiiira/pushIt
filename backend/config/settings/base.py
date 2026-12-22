@@ -256,6 +256,20 @@ if len({bool(META_APP_ID), bool(META_APP_SECRET), bool(META_LOGIN_CONFIG_ID)}) >
 # sandbox's, where that is on.
 BLUESKY_ENABLED = env.bool("BLUESKY_ENABLED", default=False)
 
+# Caption variants by a language model (docs/BACKEND.md §5, Caption
+# suggestions): any service with OpenAI's chat completions, such as Groq,
+# OpenRouter, Gemini, Mistral or Ollama. Without a URL and a model, the
+# templates answer. The key is left empty for a service that needs none.
+CAPTIONS_AI_URL = env.str("CAPTIONS_AI_URL", default="")
+CAPTIONS_AI_MODEL = env.str("CAPTIONS_AI_MODEL", default="")
+CAPTIONS_AI_KEY = env.str("CAPTIONS_AI_KEY", default="")
+# Suggestions the model writes per creator and day; the templates after.
+CAPTIONS_AI_DAILY = env.int("CAPTIONS_AI_DAILY", default=30)
+if bool(CAPTIONS_AI_URL) != bool(CAPTIONS_AI_MODEL):
+    raise ImproperlyConfigured(
+        "CAPTIONS_AI_URL and CAPTIONS_AI_MODEL go together: set both or none."
+    )
+
 CELERY_BROKER_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
 
 _CACHE_URL = env.str("CACHE_URL", default="redis://localhost:6379/1")
