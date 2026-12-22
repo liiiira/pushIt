@@ -54,3 +54,24 @@ bool needsTitle(PostDraft draft) =>
 /// A copy that still holds the main caption is not one.
 int ownTexts(PostDraft draft) =>
     draft.copies.where((copy) => copy.text != draft.caption).length;
+
+/// The creator's TikTok choices that the account still allows: a privacy it
+/// no longer offers is cleared, so the creator chooses again (D8 says so),
+/// and what the account turned off in TikTok is off.
+TikTokSettings tiktokSettingsWithin(
+  TikTokSettings settings,
+  TikTokCreator creator,
+) => settings.copyWith(
+  privacy: creator.privacyOptions.contains(settings.privacy)
+      ? null
+      : () => null,
+  allowComments: settings.allowComments && !creator.commentsOff,
+  allowDuet: settings.allowDuet && !creator.duetOff,
+  allowStitch: settings.allowStitch && !creator.stitchOff,
+);
+
+/// Whether pushIt itself posts [post] to TikTok, which then takes a few
+/// minutes to show it (D13 says so, as TikTok asks).
+bool postsToTikTok(Post post, List<ConnectedAccount> accounts) =>
+    post.targets.any((t) => t.platform == PlatformId.tiktok) &&
+    !isAssistedOn(PlatformId.tiktok, accounts);

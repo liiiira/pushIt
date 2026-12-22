@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
+import 'package:pushit/core/view_status.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/domain/composer_rules.dart';
 
@@ -215,6 +216,42 @@ class ComposerCubit extends Cubit<ComposerState>
 
   void tiktokChanged(TikTokSettings settings) =>
       emit(state.copyWith(draft: state.draft.copyWith(tiktok: settings)));
+
+  /// D7 opens, or retries: reads what the TikTok account may post now, as
+  /// TikTok asks, and undoes the choices it no longer allows. An assisted
+  /// account has nothing to read: the creator posts themselves.
+  Future<void> tiktokOptionsOpened() async {
+    final account = state.accounts
+        .where(
+          (a) =>
+              a.platform == PlatformId.tiktok &&
+              a.mode == AccountMode.automatic,
+        )
+        .firstOrNull;
+    if (account == null) return;
+    emit(state.copyWith(tiktokCreatorStatus: ViewStatus.loading));
+    try {
+      final creator = await _accounts.tiktokCreator(account.id);
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          tiktokCreator: () => creator,
+          tiktokCreatorStatus: ViewStatus.ready,
+          draft: state.draft.copyWith(
+            tiktok: tiktokSettingsWithin(state.draft.tiktok, creator),
+          ),
+        ),
+      );
+    } on Object {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          tiktokCreator: () => null,
+          tiktokCreatorStatus: ViewStatus.failure,
+        ),
+      );
+    }
+  }
 
   /// D8's "Continue with N platforms": drops the platforms with a
   /// problem.

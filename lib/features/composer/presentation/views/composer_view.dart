@@ -295,10 +295,7 @@ extension on BuildContext {
 
   String privacyLabel(TikTokPrivacy? privacy) => switch (privacy) {
     null => l10n.composerChoose,
-    TikTokPrivacy.everyone => l10n.composerTikTokEveryone,
-    TikTokPrivacy.friends => l10n.composerTikTokFriends,
-    TikTokPrivacy.followers => l10n.composerTikTokFollowers,
-    TikTokPrivacy.onlyMe => l10n.composerTikTokOnlyMe,
+    final privacy => l10n.tiktokPrivacyName(privacy),
   };
 
   String scheduleLabel(ScheduleChoice? schedule, {required DateTime now}) =>

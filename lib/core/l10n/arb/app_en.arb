@@ -1678,6 +1678,10 @@
       }
     }
   },
+  "composerScheduledTikTokDelay": "Once posted, it may take a few minutes to appear on TikTok.",
+  "@composerScheduledTikTokDelay": {
+    "description": "D13: TikTok asks apps to say its posts take time to appear."
+  },
   "composerScheduledTitle": "Scheduled",
   "@composerScheduledTitle": {
     "description": "D13: title."
@@ -1762,9 +1766,31 @@
   "@composerTikTokFriends": {
     "description": "D7 privacy choice."
   },
+  "composerTikTokMusic": "By posting, you agree to TikTok's Music Usage Confirmation.",
+  "@composerTikTokMusic": {
+    "description": "D7: TikTok's required declaration."
+  },
   "composerTikTokOnlyMe": "Only me",
   "@composerTikTokOnlyMe": {
     "description": "D7 privacy choice."
+  },
+  "composerTikTokOnlyMeForNow": "Until TikTok reviews pushIt, only you can see these posts.",
+  "@composerTikTokOnlyMeForNow": {
+    "description": "D7: TikTok allows only Only me before its audit of pushIt."
+  },
+  "composerTikTokOptionsFailed": "pushIt couldn't read your TikTok options.",
+  "@composerTikTokOptionsFailed": {
+    "description": "D7: reading the account's options failed."
+  },
+  "composerTikTokPostingAs": "Posting as {name}",
+  "@composerTikTokPostingAs": {
+    "description": "D7: the TikTok account pushIt posts with, as TikTok asks.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Lyes makes"
+      }
+    }
   },
   "composerTikTokPromotes": "Promotes a brand or product",
   "@composerTikTokPromotes": {
@@ -1777,6 +1803,20 @@
   "composerTikTokStitch": "Stitch",
   "@composerTikTokStitch": {
     "description": "D7 switch."
+  },
+  "composerTikTokTooLong": "This TikTok account posts videos of up to {limit}.",
+  "@composerTikTokTooLong": {
+    "description": "D7: the video is longer than the account's own limit.",
+    "placeholders": {
+      "limit": {
+        "type": "String",
+        "example": "10 min"
+      }
+    }
+  },
+  "composerTikTokTurnedOff": "Turned off in your TikTok settings",
+  "@composerTikTokTurnedOff": {
+    "description": "D7: a switch the account turned off in TikTok."
   },
   "composerTikTokWho": "Who can see this video",
   "@composerTikTokWho": {

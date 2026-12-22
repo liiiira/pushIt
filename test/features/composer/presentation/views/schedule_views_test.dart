@@ -158,6 +158,33 @@ void main() {
     );
     expect(find.text('View in calendar'), findsOneWidget);
     expect(find.text('New post'), findsOneWidget);
+    expect(find.textContaining('a few minutes'), findsNothing);
+  });
+
+  testWidgets('D13: a post TikTok receives may take minutes to appear', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const ScheduledView(),
+      ComposerState(
+        scheduledPost: _scheduled,
+        accounts: [
+          for (final account in fixtureAccounts(testNow))
+            if (account.platform == PlatformId.tiktok)
+              account.copyWith(
+                mode: AccountMode.automatic,
+                health: AccountHealth.connected,
+              )
+            else
+              account,
+        ],
+      ),
+    );
+    expect(
+      find.text('Once posted, it may take a few minutes to appear on TikTok.'),
+      findsOneWidget,
+    );
   });
 
   group('D9 and D10', () {

@@ -6,9 +6,12 @@ import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
+import 'package:pushit/core/design_system/widgets/app_radio.dart';
+import 'package:pushit/core/design_system/widgets/app_switch.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/design_system/widgets/video_thumbnail.dart';
 import 'package:pushit/core/images/kept_frame_image.dart';
+import 'package:pushit/core/view_status.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_media.dart';
 import 'package:pushit/domain/domain.dart';
@@ -68,6 +71,26 @@ List<String> _shownFrames(WidgetTester tester) => [
     (image.image as KeptFrameImage).url,
 ];
 
+const _creator = TikTokCreator(
+  username: 'lyes.makes',
+  nickname: 'Lyes makes',
+  privacyOptions: [TikTokPrivacy.onlyMe],
+  maxDuration: Duration(minutes: 10),
+  commentsOff: true,
+);
+
+/// The switch in the row titled [title].
+AppSwitch _switchOf(String title) =>
+    find
+            .descendant(
+              of: find.widgetWithText(AppListRow, title),
+              matching: find.byType(AppSwitch),
+            )
+            .evaluate()
+            .single
+            .widget
+        as AppSwitch;
+
 void main() {
   late _MockComposer composer; // fresh for each test
 
@@ -80,6 +103,7 @@ void main() {
   setUp(() {
     composer = _MockComposer();
     when(() => composer.closeTapped()).thenAnswer((_) async => false);
+    when(() => composer.tiktokOptionsOpened()).thenAnswer((_) async {});
   });
 
   Future<void> pump(
@@ -471,6 +495,105 @@ void main() {
       verify(
         () => composer.tiktokChanged(const TikTokSettings(allowDuet: true)),
       ).called(1);
+    });
+
+    testWidgets("asks TikTok for the account's options on opening", (
+      tester,
+    ) async {
+      await pump(tester, const TikTokSettingsView(), _studioTour);
+
+      verify(() => composer.tiktokOptionsOpened()).called(1);
+    });
+
+    testAcrossLayouts('offers only what the account allows', (
+      tester,
+      layout,
+    ) async {
+      await pump(
+        tester,
+        const TikTokSettingsView(),
+        _studioTour.copyWith(
+          tiktokCreator: () => _creator,
+          tiktokCreatorStatus: ViewStatus.ready,
+        ),
+        layout: layout,
+      );
+
+      expect(find.text('Posting as Lyes makes'), findsOneWidget);
+      expect(find.text('Only me'), findsOneWidget);
+      for (final other in ['Everyone', 'Friends', 'Followers']) {
+        expect(find.text(other), findsNothing, reason: other);
+      }
+      expect(
+        find.text('Until TikTok reviews pushIt, only you can see these posts.'),
+        findsOneWidget,
+      );
+      expect(_switchOf('Comments').onChanged, isNull);
+      expect(_switchOf('Duet').onChanged, isNotNull);
+      expect(find.text('Turned off in your TikTok settings'), findsOneWidget);
+    });
+
+    testWidgets('every choice waits while TikTok answers', (tester) async {
+      await pump(
+        tester,
+        const TikTokSettingsView(),
+        _studioTour.copyWith(tiktokCreatorStatus: ViewStatus.loading),
+      );
+
+      final radios = tester.widgetList<AppRadio<TikTokPrivacy>>(
+        find.byType(AppRadio<TikTokPrivacy>),
+      );
+      expect(radios, hasLength(4));
+      expect(radios.every((radio) => radio.onChanged == null), isTrue);
+    });
+
+    testWidgets('a failure to read them can be retried', (tester) async {
+      await pump(
+        tester,
+        const TikTokSettingsView(),
+        _studioTour.copyWith(tiktokCreatorStatus: ViewStatus.failure),
+      );
+
+      expect(find.text("pushIt couldn't read your TikTok options."), findsOne);
+      await tester.tap(find.text('Try again'));
+      verify(() => composer.tiktokOptionsOpened()).called(2);
+    });
+
+    testWidgets('a video longer than the account allows is flagged', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const TikTokSettingsView(),
+        _studioTour.copyWith(
+          tiktokCreator: () => const TikTokCreator(
+            username: 'lyes.makes',
+            nickname: 'Lyes makes',
+            privacyOptions: TikTokPrivacy.values,
+            maxDuration: Duration(minutes: 1),
+          ),
+          tiktokCreatorStatus: ViewStatus.ready,
+        ),
+      );
+
+      expect(
+        find.text('This TikTok account posts videos of up to 60 s.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets("posting agrees to TikTok's music terms", (tester) async {
+      await pump(tester, const TikTokSettingsView(), _studioTour);
+      const music =
+          "By posting, you agree to TikTok's Music Usage Confirmation.";
+      await tester.scrollUntilVisible(find.text(music), 200);
+
+      expect(
+        find.text(
+          "By posting, you agree to TikTok's Music Usage Confirmation.",
+        ),
+        findsOneWidget,
+      );
     });
   });
 }
