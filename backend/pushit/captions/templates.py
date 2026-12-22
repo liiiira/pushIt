@@ -1,4 +1,5 @@
-"""Caption variants from templates (spec F16; a language model later).
+"""Caption variants from templates (spec F16): without a language model, or
+for a variant it can't give (captions/writer.py).
 
 Twin of fixtureCaptionVariant in lib/data/fake/fixtures/fixture_captions.dart,
 so the app shows the same variants on the API as on fake data.

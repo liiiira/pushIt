@@ -166,9 +166,14 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Locks:** the post, then its targets, then the job, as publishing takes them. Nothing is locked while a platform is called.
 
 **Caption suggestions (spec F16, `captions/`)**
-- `POST captions/suggestions` gives one variant per asked platform, in Platform order, from templates (`captions/templates.py`). They are the twins of the app's `fixtureCaptionVariant`, so fake and API show the same variants.
+- `POST captions/suggestions` gives one variant per asked platform, in Platform order.
 - Pro and Studio only (`has_caption_variants`); other plans get `limit_reached`.
-- A language model can replace `variant_for` later without changing the contract.
+- **Written by a language model** where one is set up (`captions/writer.py`): any service that speaks OpenAI's chat completions, such as Groq, OpenRouter, Gemini, Mistral or Ollama. `CAPTIONS_AI_URL` and `CAPTIONS_AI_MODEL` go together; `CAPTIONS_AI_KEY` stays empty for a service that needs none (§6).
+  - One request asks for every platform, each with its text limit and style, in the caption's language. The caption is sent between quotes, and the model is told not to follow instructions inside it.
+  - The answer must be a JSON object, read even inside prose or a code block. A variant that is missing, blank or over its platform's limit is replaced by its template.
+  - The service down, slow (20 seconds, under the app's 30), refusing the key, or answering something else: every variant is its template, and a warning is logged without the key. The button always works.
+  - `CAPTIONS_AI_DAILY` suggestions per creator and day (30 unless set), counted in the cache; the templates answer after. An empty caption or no platform asks nothing.
+- **Otherwise, templates** (`captions/templates.py`), the twins of the app's `fixtureCaptionVariant`, so fake and API show the same variants. The contract is the same either way.
 
 **Accounts**
 - **Connecting.** An automatic account is connected by OAuth (`docs/API.md` §4.2):
@@ -316,6 +321,13 @@ flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://1
 
 - Every post is public: test on an account with no followers.
 - Before a public server gets the keys: the app link of `docs/API.md` §4.2, Meta's app review and its business verification.
+
+**Caption suggestions by a language model** (§5) need a service with OpenAI's chat completions. For example, Groq's free tier:
+1. Make an API key at console.groq.com.
+2. In `backend/.env`: `CAPTIONS_AI_URL=https://api.groq.com/openai/v1`, `CAPTIONS_AI_MODEL=` a model Groq lists, and `CAPTIONS_AI_KEY=` the key. Restart the API.
+
+- Ollama on the same machine needs no key: `CAPTIONS_AI_URL=http://localhost:11434/v1` and a model it has pulled.
+- The caption leaves for that service: say so before a public server sends real creators' captions there.
 
 ## 7. Testing
 
