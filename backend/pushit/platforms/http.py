@@ -44,18 +44,21 @@ def open_video(http: Http, url: str, start: int = 0) -> requests.Response:
 
 class VideoBody:
     """An open video as a request's body: read as it is sent, never whole, and
-    with a length, so it isn't sent chunked."""
+    with a length, so it isn't sent chunked. With a size, only the next that
+    many bytes: one part of an upload in parts."""
 
-    def __init__(self, video: requests.Response) -> None:
+    def __init__(self, video: requests.Response, size: int | None = None) -> None:
         self._video = video
-        self._left = int(video.headers["Content-Length"])
-        self._size = self._left
+        self._size = int(video.headers["Content-Length"]) if size is None else size
+        self._left = self._size
 
     def __len__(self) -> int:
         return self._size
 
     def read(self, size: int = -1) -> bytes:
-        part = self._video.raw.read(size if size >= 0 else self._left)
+        if not self._left:
+            return b""
+        part = self._video.raw.read(self._left if size < 0 else min(size, self._left))
         self._left -= len(part)
         if not part and self._left:
             message = "The video ended before its size."

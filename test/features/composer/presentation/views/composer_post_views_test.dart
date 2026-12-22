@@ -447,6 +447,7 @@ void main() {
       for (final label in [
         'Everyone',
         'Friends',
+        'Followers',
         'Only me',
         'Comments',
         'Duet',

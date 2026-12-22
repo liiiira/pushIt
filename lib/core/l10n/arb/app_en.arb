@@ -1756,6 +1756,10 @@
   "@composerTikTokEveryone": {
     "description": "D7 privacy choice."
   },
+  "composerTikTokFollowers": "Followers",
+  "@composerTikTokFollowers": {
+    "description": "D7 privacy choice: a private account's followers."
+  },
   "composerTikTokFriends": "Friends",
   "@composerTikTokFriends": {
     "description": "D7 privacy choice."

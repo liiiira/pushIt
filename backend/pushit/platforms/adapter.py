@@ -43,7 +43,26 @@ class TikTokOptions:
     allow_comments: bool = False
     allow_duet: bool = False
     allow_stitch: bool = False
-    is_commercial: bool = False
+    # Commercial content: the creator's own brand ("Promotional content"),
+    # another's ("Paid partnership"), or both.
+    your_brand: bool = False
+    branded_content: bool = False
+
+
+@dataclass(frozen=True)
+class TikTokCreator:
+    """What a TikTok account may post now (TikTok's creator_info): the
+    composer offers only these choices (D7)."""
+
+    username: str
+    nickname: str
+    # In TikTok's order; never empty for an account that may post.
+    privacy_options: tuple[TikTokPrivacy, ...]
+    # Turned off in TikTok's own settings: the composer greys them out.
+    comments_off: bool
+    duet_off: bool
+    stitch_off: bool
+    max_duration: dt.timedelta
 
 
 @dataclass(frozen=True)
@@ -59,6 +78,8 @@ class PublishRequest:
     # The video's size in pixels, for platforms that lay it out before playing.
     width: int | None = None
     height: int | None = None
+    # For platforms whose limit is the account's own (TikTok's).
+    duration: dt.timedelta | None = None
 
 
 @dataclass(frozen=True)
@@ -152,3 +173,10 @@ class PasswordSignIn(Protocol):
         """Signs in; returns the code exchange_code takes once. The password
         is never kept."""
         ...
+
+
+@runtime_checkable
+class TikTokCreatorInfo(Protocol):
+    """An adapter that reads what a TikTok account may post (D7)."""
+
+    def creator(self, credentials: Credentials) -> TikTokCreator: ...

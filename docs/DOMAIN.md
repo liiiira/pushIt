@@ -16,7 +16,7 @@ enum BillingPeriod { monthly, yearly }
 enum TargetStatus { scheduled, uploading, processing, published, failed, awaitingUser, removed }
 enum TargetFailureReason { signInExpired, rejectedByPlatform, network, unknown } // why a target failed
 enum PostStatus { draft, scheduled, publishing, published, partiallyFailed, failed } // derived from targets
-enum TikTokPrivacy { everyone, friends, onlyMe } // nullable field: null = not chosen yet
+enum TikTokPrivacy { everyone, friends, followers, onlyMe } // nullable field: null = not chosen yet; followers: a private account's
 enum ActivityKind { published, failed, reconnectNeeded, assistedReminder, assistedConfirmed }
 enum FeedbackKind { problem, idea, other }
 enum DeleteMethod { automatic, assisted }

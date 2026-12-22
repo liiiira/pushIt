@@ -263,7 +263,8 @@ def _request_for(post: Post, target: PostTarget) -> PublishRequest:
             allow_comments=settings.allow_comments,
             allow_duet=settings.allow_duet,
             allow_stitch=settings.allow_stitch,
-            is_commercial=settings.is_commercial,
+            # Until the composer asks which kind (D7): the creator's own.
+            your_brand=settings.is_commercial,
         )
     return PublishRequest(
         reference=str(target.pk),
@@ -276,4 +277,5 @@ def _request_for(post: Post, target: PostTarget) -> PublishRequest:
         tiktok=tiktok,
         width=post.video.width,
         height=post.video.height,
+        duration=dt.timedelta(milliseconds=post.video.duration_ms),
     )

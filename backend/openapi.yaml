@@ -1517,11 +1517,13 @@ components:
       enum:
       - everyone
       - friends
+      - followers
       - onlyMe
       type: string
       description: |-
         * `everyone` - Everyone
         * `friends` - Friends
+        * `followers` - Followers
         * `onlyMe` - Only Me
     PublishingHealth:
       type: object

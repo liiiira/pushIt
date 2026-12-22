@@ -256,6 +256,24 @@ if len({bool(META_APP_ID), bool(META_APP_SECRET), bool(META_LOGIN_CONFIG_ID)}) >
 # sandbox's, where that is on.
 BLUESKY_ENABLED = env.bool("BLUESKY_ENABLED", default=False)
 
+# The TikTok developer app creators connect TikTok with (docs/BACKEND.md §6),
+# and the https page TikTok sends them back to, which forwards to this
+# server: TikTok never sends back to localhost. With all three TikTok is
+# real; without, it is the sandbox's, where that is on.
+TIKTOK_CLIENT_KEY = env.str("TIKTOK_CLIENT_KEY", default="")
+TIKTOK_CLIENT_SECRET = env.str("TIKTOK_CLIENT_SECRET", default="")
+TIKTOK_REDIRECT_URI = env.str("TIKTOK_REDIRECT_URI", default="")
+if (
+    len(
+        {bool(TIKTOK_CLIENT_KEY), bool(TIKTOK_CLIENT_SECRET), bool(TIKTOK_REDIRECT_URI)}
+    )
+    > 1
+):
+    raise ImproperlyConfigured(
+        "TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET and TIKTOK_REDIRECT_URI go "
+        "together: set all or none."
+    )
+
 # Caption variants by a language model (docs/BACKEND.md §5, Caption
 # suggestions): any service with OpenAI's chat completions, such as Groq,
 # OpenRouter, Gemini, Mistral or Ollama. Without a URL and a model, the

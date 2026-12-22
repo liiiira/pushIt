@@ -62,6 +62,7 @@ class TikTokSettingsView extends StatelessWidget {
                 for (final (privacy, label) in [
                   (TikTokPrivacy.everyone, l10n.composerTikTokEveryone),
                   (TikTokPrivacy.friends, l10n.composerTikTokFriends),
+                  (TikTokPrivacy.followers, l10n.composerTikTokFollowers),
                   (TikTokPrivacy.onlyMe, l10n.composerTikTokOnlyMe),
                 ])
                   AppRadio<TikTokPrivacy>(
