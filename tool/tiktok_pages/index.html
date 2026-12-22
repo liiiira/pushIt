@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>pushIt: back to the app</title>
+  <style>
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c1d1f; background: #f4f5f6; }
+    main { max-width: 32rem; margin: 20vh auto 0; padding: 0 1.5rem; }
+    h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+    a { color: inherit; }
+    footer { margin-top: 3rem; font-size: .875rem; color: #5c5f66; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Back to pushIt…</h1>
+    <p>If nothing happens, <a id="go" href="#">tap here</a>.</p>
+    <footer><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
+  </main>
+  <script>
+    // TikTok sends the creator back here, as it never sends back to
+    // localhost. This page passes TikTok's answer (code and state, or an
+    // error) on to pushIt's server. The code is of no use without the
+    // server's own secret, which never leaves the server.
+    //
+    // A phone linked with `adb reverse tcp:8000 tcp:8000` reaches the
+    // laptop's server on its own localhost. Change SERVER for a server online.
+    const SERVER = "http://localhost:8000";
+    const target = SERVER + "/oauth/tiktok/callback" + window.location.search;
+    document.getElementById("go").href = target;
+    if (window.location.search) {
+      window.location.replace(target);
+    }
+  </script>
+</body>
+</html>

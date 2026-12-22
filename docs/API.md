@@ -102,7 +102,7 @@ Another user's account is `not_found`.
 
 **`connect` checks, in this order.** A request that can never work is refused before any plan rule, so the app never offers an upgrade for it.
 1. A platform with no adapter on this server (no real adapter yet, and the sandbox off, as in production; docs/BACKEND.md §5) → `validation`, field `platform`.
-2. `automatic` on a platform that is assisted only for now (`publish_method`, `docs/api/cases/capabilities.json`) → `validation`, field `mode`.
+2. `automatic` on a platform that is assisted only (`publish_method`, `docs/api/cases/capabilities.json`; none since TikTok's adapter) → `validation`, field `mode`.
 3. A platform that needs a paid plan (X) on Free → `limit_reached`.
 4. The plan's account limit, counting the user's accounts on *other* platforms, expired ones included → `limit_reached`.
 
@@ -110,7 +110,7 @@ Another user's account is `not_found`.
 
 **The browser round trip (automatic connect and reconnect).**
 1. The app opens `authorization_url` in the browser. On the sandbox it is a consent page with Approve and Deny. For Bluesky it is pushIt's page `/oauth/bluesky/sign-in`, which asks for the handle and an app password and acts as Bluesky's consent page (`docs/BACKEND.md` §5).
-2. The platform sends the browser to `GET oauth/<platform>/callback`. It links nothing: it redirects back into the app with
+2. The platform sends the browser to `GET oauth/<platform>/callback`. TikTok sends it to a public forwarding page instead (`TIKTOK_REDIRECT_URI`), which passes its answer on to that callback (`docs/BACKEND.md` §5). It links nothing: it redirects back into the app with
    - `pushit://oauth?result=<result>`: approved, or
    - `pushit://oauth?error=<code>`, where the code is `denied` (the creator refused) or `expired` (more than 10 minutes, or the link was already used).
 3. The app sends `POST accounts/oauth/complete {result}` → `200` the account (`accounts_oauth_complete`).
