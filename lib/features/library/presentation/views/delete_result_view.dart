@@ -130,7 +130,7 @@ class _StepRow extends StatelessWidget {
           color: colors.text,
         ),
         DeletionOutcome.awaitingUser => PrimaryButton(
-          label: l10n.libraryStepOpen(platform),
+          label: l10n.libraryStepOpen,
           size: AppButtonSize.small,
           onPressed: () => context.push(
             RoutePaths.assistedDeleteFor(postId, step.platform.name),

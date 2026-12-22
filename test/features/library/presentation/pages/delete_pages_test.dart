@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/app/app_repositories.dart';
+import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
@@ -27,8 +28,15 @@ void main() {
       repositories: repositoryProvidersOf(deps),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Open Instagram'), findsOneWidget);
-    expect(find.text('Open TikTok'), findsOneWidget);
+    for (final platform in ['Instagram', 'TikTok']) {
+      expect(
+        find.descendant(
+          of: find.widgetWithText(AppListRow, platform),
+          matching: find.text('Open'),
+        ),
+        findsOneWidget,
+      );
+    }
 
     await deps.posts.confirmAssisted(
       FixtureIds.morningBroll,

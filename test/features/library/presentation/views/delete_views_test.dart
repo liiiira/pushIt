@@ -1,8 +1,10 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
+import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
@@ -41,6 +43,12 @@ const _mixed = [
     outcome: DeletionOutcome.failed,
   ),
 ];
+
+/// The Open button in [platform]'s row.
+Finder _openIn(String platform) => find.descendant(
+  of: find.widgetWithText(AppListRow, platform),
+  matching: find.text('Open'),
+);
 
 void main() {
   group('F6 delete confirmation', () {
@@ -146,7 +154,7 @@ void main() {
       );
       expect(find.text('Removed'), findsOneWidget);
       expect(find.text('Waiting for you'), findsOneWidget);
-      expect(find.text('Open TikTok'), findsOneWidget);
+      expect(_openIn('TikTok'), findsOneWidget);
       expect(find.text('Failed'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
@@ -173,6 +181,45 @@ void main() {
       expect(find.text('Removed from every platform.'), findsOneWidget);
     });
 
+    group('with the app font', () {
+      // The test font draws every letter as a square, wider than the app's.
+      setUpAll(() async {
+        final font = FontLoader('HankenGrotesk')
+          ..addFont(rootBundle.load('assets/fonts/HankenGrotesk-Variable.ttf'));
+        await font.load();
+      });
+
+      testAcrossLayouts('a platform name stays on one line beside its button', (
+        tester,
+        layout,
+      ) async {
+        await pump(
+          tester,
+          const DeleteResultState(
+            status: ViewStatus.ready,
+            steps: [
+              DeletionStep(
+                platform: PlatformId.youtube,
+                method: DeleteMethod.automatic,
+                outcome: DeletionOutcome.removed,
+              ),
+              DeletionStep(
+                platform: PlatformId.instagram,
+                method: DeleteMethod.assisted,
+                outcome: DeletionOutcome.awaitingUser,
+              ),
+            ],
+          ),
+          layout: layout,
+        );
+        // YouTube's row has no button: its name is one line high.
+        expect(
+          tester.getSize(find.text('Instagram')).height,
+          tester.getSize(find.text('YouTube')).height,
+        );
+      });
+    });
+
     testWidgets('actions: open the app, retry, done', (tester) async {
       final router = MockGoRouter();
       when(() => router.push<Object?>(any())).thenAnswer((_) async => null);
@@ -183,7 +230,7 @@ void main() {
         router: router,
       );
 
-      await tester.tap(find.text('Open TikTok'));
+      await tester.tap(_openIn('TikTok'));
       verify(
         () => router.push<Object?>(
           RoutePaths.assistedDeleteFor(FixtureIds.morningBroll, 'tiktok'),

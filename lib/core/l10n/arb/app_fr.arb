@@ -454,7 +454,7 @@
   "libraryRowScheduled": "Programmée",
   "libraryRowWithTime": "{status} · {when}",
   "libraryStepFailed": "Échec",
-  "libraryStepOpen": "Ouvrir {platform}",
+  "libraryStepOpen": "Ouvrir",
   "libraryStepPending": "Suppression…",
   "libraryStepRemoved": "Retirée",
   "libraryTargetFailed": "Échec",

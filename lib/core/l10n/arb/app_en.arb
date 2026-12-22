@@ -2662,15 +2662,9 @@
   "@libraryStepFailed": {
     "description": "F7 row: deleting on this platform failed."
   },
-  "libraryStepOpen": "Open {platform}",
+  "libraryStepOpen": "Open",
   "@libraryStepOpen": {
-    "description": "F7: opens the assisted delete steps for the platform (G3).",
-    "placeholders": {
-      "platform": {
-        "type": "String",
-        "example": "TikTok"
-      }
-    }
+    "description": "F7: opens the assisted delete steps for the platform (G3). The row already names the platform, and a long name would not fit beside a longer label."
   },
   "libraryStepPending": "Deleting…",
   "@libraryStepPending": {
