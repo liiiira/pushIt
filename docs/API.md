@@ -358,6 +358,8 @@ Then:
 |---|---|---|---|---|
 | `POST captions/suggestions` | `{caption, platforms: [..]}` | `200` `[{platform, text}]`, one per platform in `PlatformId` order; empty without platforms | `limit_reached`: the plan has no caption variants | `captions_suggestions` |
 
+Where the server has a language model set up, it writes the variants; otherwise, or for any variant it can't give, they come from templates (`docs/BACKEND.md` §5). The shape is the same.
+
 `ConnectivityRepository` has no endpoint: it stays on the device.
 
 ## 5. Shared contract files (`docs/api/`)

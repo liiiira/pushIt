@@ -27,6 +27,9 @@ YOUTUBE_CLIENT_SECRET = ""
 META_APP_ID = ""
 META_APP_SECRET = ""
 META_LOGIN_CONFIG_ID = ""
+CAPTIONS_AI_URL = ""
+CAPTIONS_AI_MODEL = ""
+CAPTIONS_AI_KEY = ""
 
 # One process, and nothing kept between runs.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
