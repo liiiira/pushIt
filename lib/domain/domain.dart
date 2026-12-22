@@ -19,6 +19,7 @@ export 'entities/post_target.dart';
 export 'entities/referral.dart';
 export 'entities/schedule_choice.dart';
 export 'entities/subscription.dart';
+export 'entities/tiktok_creator.dart';
 export 'entities/tiktok_settings.dart';
 export 'entities/upload_progress.dart';
 export 'entities/usage.dart';

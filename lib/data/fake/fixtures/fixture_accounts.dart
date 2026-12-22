@@ -60,3 +60,11 @@ ConnectedAccount fixtureNewAccount({
   health: AccountHealth.connected,
   signInExpiresAt: now.add(const Duration(days: 60)),
 );
+
+/// A connected TikTok account's choices, as an audited app gets them.
+const fixtureTikTokCreator = TikTokCreator(
+  username: 'lyes.makes',
+  nickname: 'Lyes makes',
+  privacyOptions: TikTokPrivacy.values,
+  maxDuration: Duration(minutes: 10),
+);

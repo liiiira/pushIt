@@ -255,4 +255,26 @@ void main() {
     expect(server.to('accounts/a1').single.method, 'DELETE');
     expect((await watched).last, isEmpty);
   });
+
+  test('tiktokCreator reads what the TikTok account may post', () async {
+    replies['GET accounts/a1/tiktok'] = (
+      200,
+      {
+        'username': 'lyes.makes',
+        'nickname': 'Lyes makes',
+        'privacy_options': ['onlyMe'],
+        'comments_off': true,
+        'duet_off': false,
+        'stitch_off': false,
+        'max_duration_ms': 300000,
+      },
+    );
+
+    final creator = await repository.tiktokCreator('a1');
+
+    expect(creator.nickname, 'Lyes makes');
+    expect(creator.privacyOptions, [TikTokPrivacy.onlyMe]);
+    expect(creator.commentsOff, isTrue);
+    expect(creator.maxDuration, const Duration(minutes: 5));
+  });
 }

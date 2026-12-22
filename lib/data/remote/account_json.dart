@@ -12,3 +12,14 @@ ConnectedAccount accountFromJson(JsonMap json) => ConnectedAccount(
   health: json.named('health', AccountHealth.values),
   signInExpiresAt: json.timeOrNull('sign_in_expires_at'),
 );
+
+/// `docs/api/examples/accounts_tiktok.json`.
+TikTokCreator tiktokCreatorFromJson(JsonMap json) => TikTokCreator(
+  username: json.string('username'),
+  nickname: json.string('nickname'),
+  privacyOptions: json.namedList('privacy_options', TikTokPrivacy.values),
+  maxDuration: json.milliseconds('max_duration_ms'),
+  commentsOff: json.boolean('comments_off'),
+  duetOff: json.boolean('duet_off'),
+  stitchOff: json.boolean('stitch_off'),
+);
