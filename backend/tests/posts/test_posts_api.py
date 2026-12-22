@@ -52,6 +52,8 @@ def draft_of(video: VideoAsset | None, **changes: Any) -> dict:
             "allow_duet": False,
             "allow_stitch": False,
             "is_commercial": False,
+            "your_brand": False,
+            "branded_content": False,
         },
         "schedule": None,
         **changes,
@@ -112,7 +114,9 @@ class TestDrafts:
             "allow_comments": True,
             "allow_duet": False,
             "allow_stitch": True,
-            "is_commercial": False,
+            "is_commercial": True,
+            "your_brand": False,
+            "branded_content": True,
         }
         copies = [
             {"platform": "youtube", "title": None, "text": "On YouTube"},
@@ -144,6 +148,41 @@ class TestDrafts:
             ("tiktok", "2026-12-05T08:00:00Z"),
         ]
         assert client.get(f"/api/v1/posts/{post['id']}").json() == post
+
+    def test_branded_content_cannot_be_only_me(self, client, video) -> None:
+        tiktok = draft_of(video)["tiktok"] | {
+            "privacy": "onlyMe",
+            "is_commercial": True,
+            "branded_content": True,
+        }
+
+        response = save(client, draft_of(video, platforms=["tiktok"], tiktok=tiktok))
+
+        assert response.status_code == 400
+        assert response.json()["error"]["fields"] == {
+            "tiktok": ["branded_content_private"]
+        }
+
+    def test_a_kind_left_from_before_the_toggle_went_off_is_fine(
+        self, client, video
+    ) -> None:
+        tiktok = draft_of(video)["tiktok"] | {
+            "privacy": "onlyMe",
+            "branded_content": True,
+        }
+
+        response = save(client, draft_of(video, platforms=["tiktok"], tiktok=tiktok))
+
+        assert response.status_code == 201, response.json()
+
+    def test_an_older_app_sends_no_commercial_kinds(self, client, video) -> None:
+        tiktok = draft_of(video)["tiktok"]
+        del tiktok["your_brand"], tiktok["branded_content"]
+
+        post = save(client, draft_of(video, platforms=["tiktok"], tiktok=tiktok)).json()
+
+        assert post["tiktok"]["your_brand"] is False
+        assert post["tiktok"]["branded_content"] is False
 
     def test_a_post_has_a_title_whatever_its_platforms(self, client, video) -> None:
         draft = draft_of(video, title="Desk setup", platforms=["tiktok"])

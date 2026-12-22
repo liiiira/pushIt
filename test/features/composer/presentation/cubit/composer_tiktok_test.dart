@@ -94,6 +94,26 @@ void main() {
   );
 
   blocTest<ComposerCubit, ComposerState>(
+    'branded content is undone where only Only me is offered',
+    build: build,
+    act: (cubit) async {
+      await pumpEventQueue();
+      cubit.tiktokChanged(
+        const TikTokSettings(
+          isCommercial: true,
+          yourBrand: true,
+          brandedContent: true,
+        ),
+      );
+      await cubit.tiktokOptionsOpened();
+    },
+    verify: (cubit) => expect(
+      cubit.state.draft.tiktok,
+      const TikTokSettings(isCommercial: true, yourBrand: true),
+    ),
+  );
+
+  blocTest<ComposerCubit, ComposerState>(
     'a failure to read them can be retried',
     setUp: () =>
         when(() => accounts.tiktokCreator('acc-tiktok'))

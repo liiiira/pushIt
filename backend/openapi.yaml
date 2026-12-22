@@ -1769,6 +1769,12 @@ components:
           type: boolean
         is_commercial:
           type: boolean
+        your_brand:
+          type: boolean
+          default: false
+        branded_content:
+          type: boolean
+          default: false
       required:
       - allow_comments
       - allow_duet
@@ -1820,6 +1826,12 @@ components:
           type: boolean
         is_commercial:
           type: boolean
+        your_brand:
+          type: boolean
+          default: false
+        branded_content:
+          type: boolean
+          default: false
       required:
       - allow_comments
       - allow_duet

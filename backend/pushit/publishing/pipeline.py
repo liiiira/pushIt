@@ -263,8 +263,9 @@ def _request_for(post: Post, target: PostTarget) -> PublishRequest:
             allow_comments=settings.allow_comments,
             allow_duet=settings.allow_duet,
             allow_stitch=settings.allow_stitch,
-            # Until the composer asks which kind (D7): the creator's own.
-            your_brand=settings.is_commercial,
+            # Kinds left from before the toggle went off do not count.
+            your_brand=settings.is_commercial and settings.your_brand,
+            branded_content=settings.is_commercial and settings.branded_content,
         )
     return PublishRequest(
         reference=str(target.pk),

@@ -276,6 +276,7 @@ class _CheckRow extends StatelessWidget {
             formatClipDuration(limit),
           ),
         PrivacyNotChosen() => l10n.composerCheckPrivacy,
+        CommercialKindNotChosen() => l10n.composerCheckCommercialKind,
         NotConnected() => l10n.composerCheckNotConnected,
         PaidPlanRequired() => l10n.composerCheckPaidPlan,
         FileTooLarge() => l10n.composerCheckReady,
@@ -290,7 +291,7 @@ class _CheckRow extends StatelessWidget {
           l10n.composerCheckRemove,
           () => cubit.platformToggled(platform),
         ),
-        PrivacyNotChosen() => action(
+        PrivacyNotChosen() || CommercialKindNotChosen() => action(
           l10n.composerChoose,
           () => unawaited(context.push(RoutePaths.composePostTikTok)),
         ),

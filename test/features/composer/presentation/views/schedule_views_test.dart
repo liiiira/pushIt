@@ -135,6 +135,31 @@ void main() {
     expect(find.text('Back to post'), findsOneWidget);
   });
 
+  testWidgets('D8: commercial content on TikTok asks for its kind', (
+    tester,
+  ) async {
+    final draft = _checking.draft;
+    await pump(
+      tester,
+      const CheckView(),
+      _checking.copyWith(
+        draft: draft.copyWith(
+          platforms: {PlatformId.youtube, PlatformId.tiktok},
+          tiktok: const TikTokSettings(
+            privacy: TikTokPrivacy.onlyMe,
+            isCommercial: true,
+          ),
+        ),
+        accounts: [
+          for (final account in fixtureAccounts(testNow))
+            account.copyWith(health: AccountHealth.connected),
+        ],
+      ),
+    );
+    expect(find.text('Choose what the video promotes'), findsOneWidget);
+    expect(find.text('Choose'), findsOneWidget);
+  });
+
   testAcrossLayouts('D13: when, where, and the assisted reminder', (
     tester,
     layout,

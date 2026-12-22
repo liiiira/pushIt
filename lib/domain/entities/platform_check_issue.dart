@@ -39,6 +39,11 @@ final class PrivacyNotChosen extends PlatformCheckIssue {
   const new();
 }
 
+/// TikTok is selected with commercial content, and no kind is chosen.
+final class CommercialKindNotChosen extends PlatformCheckIssue {
+  const new();
+}
+
 /// No usable account (missing, or its sign-in expired).
 final class NotConnected extends PlatformCheckIssue {
   const new(this.platform);

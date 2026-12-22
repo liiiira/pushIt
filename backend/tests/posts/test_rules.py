@@ -8,6 +8,7 @@ from pushit.billing.plans import plan_for
 from pushit.core.choices import Platform
 from pushit.platforms.choices import TikTokPrivacy
 from pushit.posts.choices import PostStatus, ScheduleProblem, TargetStatus
+from pushit.posts.content import TikTokSettings
 from pushit.posts.rules import (
     Schedule,
     can_reschedule,
@@ -54,12 +55,18 @@ def test_choices_match_the_app_enums(choices: type, dart_file: str) -> None:
 @pytest.mark.parametrize(**cases("platform_check"))
 def test_platform_check(case: dict) -> None:
     video, privacy = case["video"], case["tiktok_privacy"]
+    commercial = case.get("tiktok_commercial")
 
     issues = check_platforms(
         [Platform(name) for name in case["platforms"]],
         size_bytes=video and video["size_bytes"],
         duration=video and dt.timedelta(milliseconds=video["duration_ms"]),
-        tiktok_privacy=privacy and TikTokPrivacy(privacy),
+        tiktok=TikTokSettings(
+            privacy and TikTokPrivacy(privacy),
+            is_commercial=commercial is not None,
+            your_brand=bool(commercial and commercial["your_brand"]),
+            branded_content=bool(commercial and commercial["branded_content"]),
+        ),
         health_by_platform={
             Platform(account["platform"]): AccountHealth(account["health"])
             for account in case["accounts"]

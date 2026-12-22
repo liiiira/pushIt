@@ -375,6 +375,8 @@ void main() {
             'allow_duet': false,
             'allow_stitch': false,
             'is_commercial': false,
+            'your_brand': false,
+            'branded_content': false,
           },
           'schedule': {'same_time': '2026-11-12T18:00:00.000Z'},
         },

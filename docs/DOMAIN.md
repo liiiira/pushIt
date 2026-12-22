@@ -31,7 +31,7 @@ ConnectedAccount(id, platform, handle, label, accountType, mode, health, signInE
 GalleryItem(id, uri, fileName, duration?, sizeBytes, width?, height?)  // uri: the local file, content:// or file:// (a String, so items stay const); duration, width, height: null when the picker doesn't give them (Android's never does); the server measures them after upload (VideoAsset)
 VideoAsset(id, fileName, duration, sizeBytes, width, height, frames = [])  // frames: the stills the server cut (cover choices of D6), in time order; none in the fake scenarios
 VideoFrame(at, url)                                  // a JPEG link, signed for 7 days (docs/API.md §4.5)
-TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false)
+TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false, yourBrand = false, brandedContent = false)  // the kinds count only while isCommercial
 TikTokCreator(username, nickname, privacyOptions, maxDuration, commentsOff = false, duetOff = false, stitchOff = false)
 PlatformCopy(platform, title?, text)                 // per-platform text override; title: only on posts saved before 0.3.6, when YouTube's title lived there
 PostStats(views, likes, comments, refreshedAt)
@@ -41,7 +41,7 @@ Post(id, video, givenTitle = '', caption, copies, coverAt, tiktok?, targets, isD
 PostDraft(video?, title = '', caption, platforms, copies, coverAt, tiktok, schedule?)  // title: at most maxTitleLength (100); YouTube needs one, other platforms get the caption only
 sealed ScheduleChoice: SameTime(DateTime at) | PerPlatform(Map<PlatformId, DateTime> times)
 sealed PlatformCheckIssue: DurationTooLong(platform, limit, actual) | FileTooLarge(limitBytes, actualBytes)
-                          | PrivacyNotChosen() | NotConnected(platform) | PaidPlanRequired(platform)
+                          | PrivacyNotChosen() | CommercialKindNotChosen() | NotConnected(platform) | PaidPlanRequired(platform)
 sealed UploadProgress: Uploading(sentBytes, totalBytes) | Paused(sentBytes, totalBytes)
                       | UploadFailed() | Uploaded(VideoAsset)
 EditResult(platform, outcome)

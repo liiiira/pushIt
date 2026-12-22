@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pushit/core/design_system/theme/app_theme.dart';
 import 'package:pushit/core/design_system/tokens/app_spacing.dart';
 import 'package:pushit/core/design_system/widgets/app_button_size.dart';
+import 'package:pushit/core/design_system/widgets/app_checkbox.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_radio.dart';
 import 'package:pushit/core/design_system/widgets/app_switch.dart';
@@ -67,6 +68,8 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
     final maxDuration = creator?.maxDuration;
     final isTooLong =
         maxDuration != null && video != null && video.duration > maxDuration;
+    final isBranded = isBrandedContent(settings);
+    final mayBeBranded = canBeBrandedContent(settings, offered: offered);
     void update(TikTokSettings next) => cubit.tiktokChanged(next);
 
     Widget heading(String text) => Padding(
@@ -126,7 +129,9 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
                     value: privacy,
                     groupValue: settings.privacy,
                     label: l10n.tiktokPrivacyName(privacy),
-                    onChanged: isWaiting
+                    onChanged:
+                        isWaiting ||
+                            (isBranded && privacy == TikTokPrivacy.onlyMe)
                         ? null
                         : (value) =>
                               update(settings.copyWith(privacy: () => value)),
@@ -161,8 +166,39 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
                   onChanged: (value) =>
                       update(settings.copyWith(isCommercial: value)),
                 ),
+                if (settings.isCommercial) ...[
+                  AppCheckbox(
+                    value: settings.yourBrand,
+                    label: l10n.composerTikTokYourBrand,
+                    onChanged: (value) =>
+                        update(settings.copyWith(yourBrand: value)),
+                  ),
+                  AppCheckbox(
+                    value: settings.brandedContent,
+                    label: l10n.composerTikTokBrandedContent,
+                    // One already chosen can still be undone.
+                    onChanged: mayBeBranded || settings.brandedContent
+                        ? (value) =>
+                              update(settings.copyWith(brandedContent: value))
+                        : null,
+                  ),
+                  if (!hasCommercialKind(settings))
+                    note(l10n.composerTikTokKindNeeded, color: colors.text)
+                  else
+                    note(
+                      isBranded
+                          ? l10n.composerTikTokLabelPaid
+                          : l10n.composerTikTokLabelPromotional,
+                    ),
+                  if (!mayBeBranded || isBranded)
+                    note(l10n.composerTikTokBrandedNotPrivate),
+                ],
                 const SizedBox(height: AppSpacing.lg),
-                note(l10n.composerTikTokMusic),
+                note(
+                  isBranded
+                      ? l10n.composerTikTokMusicBranded
+                      : l10n.composerTikTokMusic,
+                ),
               ],
             ),
           ),

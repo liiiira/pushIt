@@ -12,10 +12,9 @@ from pushit.billing.plans import Plan
 from pushit.core.choices import Platform, in_platform_order
 from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.platforms.capabilities import capability_of
-from pushit.platforms.choices import TikTokPrivacy
 from pushit.platforms.limits import max_duration_for
 from pushit.posts.choices import PostStatus, ScheduleProblem, TargetStatus
-from pushit.posts.content import Copy
+from pushit.posts.content import Copy, TikTokSettings
 
 _IN_PROGRESS = {
     TargetStatus.UPLOADING,
@@ -50,14 +49,15 @@ def check_platforms(
     *,
     size_bytes: int | None,
     duration: dt.timedelta | None,
-    tiktok_privacy: TikTokPrivacy | None,
+    tiktok: TikTokSettings,
     health_by_platform: Mapping[Platform, AccountHealth],
     plan: Plan,
 ) -> list[PlatformIssue]:
     """The platform check (D8). An empty list means ready.
 
     Issues come in a stable order: the file size, then each selected platform in
-    Platform order (connection, TikTok privacy, duration, plan).
+    Platform order (connection, TikTok privacy, TikTok commercial kind, duration,
+    plan).
     """
     issues = []
     if size_bytes is not None and size_bytes > MAX_VIDEO_SIZE_BYTES:
@@ -67,14 +67,24 @@ def check_platforms(
         health = health_by_platform.get(platform, AccountHealth.EXPIRED)
         if health == AccountHealth.EXPIRED:
             issues.append(PlatformIssue("notConnected", platform))
-        if platform == Platform.TIKTOK and tiktok_privacy is None:
-            issues.append(PlatformIssue("privacyNotChosen"))
+        if platform == Platform.TIKTOK:
+            issues.extend(_tiktok_issues(tiktok))
         limit = max_duration_for(platform)
         if duration is not None and duration > limit:
             times = {"limit_ms": _ms(limit), "actual_ms": _ms(duration)}
             issues.append(PlatformIssue("durationTooLong", platform, times))
         if capability_of(platform).requires_paid_plan and not plan.has_x:
             issues.append(PlatformIssue("paidPlanRequired", platform))
+    return issues
+
+
+def _tiktok_issues(tiktok: TikTokSettings) -> list[PlatformIssue]:
+    """TikTok asks for a privacy, and for a kind when the content is commercial."""
+    issues = []
+    if tiktok.privacy is None:
+        issues.append(PlatformIssue("privacyNotChosen"))
+    if tiktok.is_commercial and not (tiktok.your_brand or tiktok.branded_content):
+        issues.append(PlatformIssue("commercialKindNotChosen"))
     return issues
 
 

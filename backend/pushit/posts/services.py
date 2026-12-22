@@ -184,7 +184,7 @@ def _check_platforms(user: User, draft: Draft, video: VideoAsset) -> None:
         draft.platforms,
         size_bytes=video.size_bytes,
         duration=dt.timedelta(milliseconds=video.duration_ms),
-        tiktok_privacy=draft.tiktok.privacy,
+        tiktok=draft.tiktok,
         health_by_platform={
             platform: health_of(account)
             for platform, account in _accounts_of(user).items()

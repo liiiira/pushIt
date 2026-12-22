@@ -1250,6 +1250,10 @@
   "@composerCaptionHint": {
     "description": "D4: placeholder of the empty caption, the text every platform gets (YouTube's description)."
   },
+  "composerTikTokYourBrand": "Your brand",
+  "@composerTikTokYourBrand": {
+    "description": "D7: the commercial content promotes the creator or their own business."
+  },
   "composerTitleField": "Title",
   "@composerTitleField": {
     "description": "D4: screen reader label of the post's title: its name in pushIt and YouTube's title."
@@ -1269,6 +1273,10 @@
   "composerCheckBack": "Back to post",
   "@composerCheckBack": {
     "description": "D8: back to the composer."
+  },
+  "composerCheckCommercialKind": "Choose what the video promotes",
+  "@composerCheckCommercialKind": {
+    "description": "D8: TikTok commercial content with no kind chosen."
   },
   "composerCheckContinue": "{count, plural, =0{Nothing to schedule} =1{Continue with 1 platform} other{Continue with {count} platforms}}",
   "@composerCheckContinue": {
@@ -1742,6 +1750,14 @@
   "@composerTikTokAllow": {
     "description": "D7: heading of the permission switches."
   },
+  "composerTikTokBrandedContent": "Branded content",
+  "@composerTikTokBrandedContent": {
+    "description": "D7: the commercial content promotes another brand, in exchange for something."
+  },
+  "composerTikTokBrandedNotPrivate": "Branded content can't be Only me.",
+  "@composerTikTokBrandedNotPrivate": {
+    "description": "D7: TikTok refuses private branded content."
+  },
   "composerTikTokComments": "Comments",
   "@composerTikTokComments": {
     "description": "D7 switch."
@@ -1766,9 +1782,25 @@
   "@composerTikTokFriends": {
     "description": "D7 privacy choice."
   },
+  "composerTikTokKindNeeded": "Choose at least one, so TikTok can label your video.",
+  "@composerTikTokKindNeeded": {
+    "description": "D7: commercial content needs a kind."
+  },
+  "composerTikTokLabelPaid": "TikTok will label your video “Paid partnership”.",
+  "@composerTikTokLabelPaid": {
+    "description": "D7: the label TikTok gives branded content."
+  },
+  "composerTikTokLabelPromotional": "TikTok will label your video “Promotional content”.",
+  "@composerTikTokLabelPromotional": {
+    "description": "D7: the label TikTok gives a video for the creator's own brand."
+  },
   "composerTikTokMusic": "By posting, you agree to TikTok's Music Usage Confirmation.",
   "@composerTikTokMusic": {
     "description": "D7: TikTok's required declaration."
+  },
+  "composerTikTokMusicBranded": "By posting, you agree to TikTok's Branded Content Policy and Music Usage Confirmation.",
+  "@composerTikTokMusicBranded": {
+    "description": "D7: TikTok's required declaration for branded content."
   },
   "composerTikTokOnlyMe": "Only me",
   "@composerTikTokOnlyMe": {

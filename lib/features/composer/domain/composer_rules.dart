@@ -68,6 +68,9 @@ TikTokSettings tiktokSettingsWithin(
   allowComments: settings.allowComments && !creator.commentsOff,
   allowDuet: settings.allowDuet && !creator.duetOff,
   allowStitch: settings.allowStitch && !creator.stitchOff,
+  brandedContent:
+      settings.brandedContent &&
+      creator.privacyOptions.any((p) => p != TikTokPrivacy.onlyMe),
 );
 
 /// Whether pushIt itself posts [post] to TikTok, which then takes a few

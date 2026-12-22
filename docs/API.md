@@ -266,7 +266,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 ```
 {id, video: VideoAsset, title, caption, copies: [{platform, title?, text}], cover_at_ms,
- tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial} | null,
+ tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial, your_brand, branded_content} | null,
  targets: [{platform, account_id?, scheduled_at?, status, url?, failure_reason?,
             stats: {views, likes, comments, refreshed_at} | null}],
  is_draft, created_at, updated_at}
@@ -278,9 +278,11 @@ Every key is always present. `?` means the value can be `null`. `tiktok` is `nul
 
 ```
 {video_id?, title, caption, platforms: [..], copies: [{platform, title?, text}], cover_at_ms,
- tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial},
+ tiktok: {privacy?, allow_comments, allow_duet, allow_stitch, is_commercial, your_brand, branded_content},
  schedule: Schedule | null}
 ```
+
+`your_brand` and `branded_content` are what commercial content promotes (D7). They count only while `is_commercial` is true, and may be left out, as apps before 0.4.0 do (both `false`). Branded content that is `onlyMe` → `validation`, field `tiktok`, code `branded_content_private`: TikTok refuses it.
 
 `title` may be left out, as the 0.3.5 app does: the title in YouTube's copy then becomes the post's. Copies are stored without titles.
 

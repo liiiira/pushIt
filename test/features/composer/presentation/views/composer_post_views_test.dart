@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pushit/app/router/route_paths.dart';
 import 'package:pushit/core/clock.dart';
+import 'package:pushit/core/design_system/widgets/app_checkbox.dart';
 import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/app_radio.dart';
 import 'package:pushit/core/design_system/widgets/app_switch.dart';
@@ -579,6 +580,94 @@ void main() {
       expect(
         find.text('This TikTok account posts videos of up to 60 s.'),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('commercial content asks which kind', (tester) async {
+      await pump(
+        tester,
+        const TikTokSettingsView(),
+        _studioTour.copyWith(
+          draft: _studioTour.draft.copyWith(
+            tiktok: const TikTokSettings(
+              privacy: TikTokPrivacy.everyone,
+              isCommercial: true,
+            ),
+          ),
+        ),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Choose at least one, so TikTok can label your video.'),
+        200,
+      );
+
+      expect(find.text('Your brand'), findsOneWidget);
+      expect(find.text('Branded content'), findsOneWidget);
+      await tester.tap(find.text('Your brand'));
+      verify(
+        () => composer.tiktokChanged(
+          const TikTokSettings(
+            privacy: TikTokPrivacy.everyone,
+            isCommercial: true,
+            yourBrand: true,
+          ),
+        ),
+      ).called(1);
+    });
+
+    Future<void> pumpTikTok(WidgetTester tester, TikTokSettings settings) =>
+        pump(
+          tester,
+          const TikTokSettingsView(),
+          _studioTour.copyWith(
+            draft: _studioTour.draft.copyWith(tiktok: settings),
+          ),
+        );
+
+    testWidgets('with Only me, branded content cannot be chosen', (
+      tester,
+    ) async {
+      await pumpTikTok(
+        tester,
+        const TikTokSettings(privacy: TikTokPrivacy.onlyMe, isCommercial: true),
+      );
+      await tester.scrollUntilVisible(
+        find.text("Branded content can't be Only me."),
+        200,
+      );
+
+      final branded = tester.widget<AppCheckbox>(
+        find.widgetWithText(AppCheckbox, 'Branded content'),
+      );
+      expect(branded.onChanged, isNull);
+    });
+
+    testWidgets('with branded content, Only me cannot be chosen', (
+      tester,
+    ) async {
+      await pumpTikTok(
+        tester,
+        const TikTokSettings(
+          privacy: TikTokPrivacy.everyone,
+          isCommercial: true,
+          brandedContent: true,
+        ),
+      );
+
+      final onlyMe = tester.widget<AppRadio<TikTokPrivacy>>(
+        find.widgetWithText(AppRadio<TikTokPrivacy>, 'Only me'),
+      );
+      expect(onlyMe.onChanged, isNull);
+      await tester.scrollUntilVisible(
+        find.text(
+          "By posting, you agree to TikTok's Branded Content Policy and "
+          'Music Usage Confirmation.',
+        ),
+        200,
+      );
+      expect(
+        find.text('TikTok will label your video \u201cPaid partnership\u201d.'),
+        findsOne,
       );
     });
 

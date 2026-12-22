@@ -1,5 +1,5 @@
 {
-  "description": "D8. Issues come in order: file size, then each selected platform in PlatformId order (connection, TikTok privacy, duration, plan). An empty list means ready. Owner: Agent B.",
+  "description": "D8. Issues come in order: file size, then each selected platform in PlatformId order (connection, TikTok privacy, TikTok commercial kind, duration, plan). An empty list means ready. Owner: Agent B. \"tiktok_commercial\", when given, is the commercial content toggle on with these kinds.",
   "cases": [
     {
       "name": "every platform ready",
@@ -815,6 +815,132 @@
         {
           "type": "paidPlanRequired",
           "platform": "x"
+        }
+      ]
+    },
+    {
+      "name": "commercial content needs a kind",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "tiktok"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "tiktok_commercial": {
+        "your_brand": false,
+        "branded_content": false
+      },
+      "issues": [
+        {
+          "type": "commercialKindNotChosen"
+        }
+      ]
+    },
+    {
+      "name": "commercial content for the creator's own brand is ready",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "tiktok"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "tiktok_commercial": {
+        "your_brand": true,
+        "branded_content": false
+      },
+      "issues": []
+    },
+    {
+      "name": "branded content is ready",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "tiktok"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "tiktok_commercial": {
+        "your_brand": false,
+        "branded_content": true
+      },
+      "issues": []
+    },
+    {
+      "name": "a commercial kind matters only with TikTok",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube"
+      ],
+      "tiktok_privacy": "everyone",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "tiktok_commercial": {
+        "your_brand": false,
+        "branded_content": false
+      },
+      "issues": []
+    },
+    {
+      "name": "no privacy and no commercial kind",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "tiktok"
+      ],
+      "tiktok_privacy": null,
+      "accounts": [
+        {
+          "platform": "tiktok",
+          "health": "connected"
+        }
+      ],
+      "plan": "pro",
+      "tiktok_commercial": {
+        "your_brand": false,
+        "branded_content": false
+      },
+      "issues": [
+        {
+          "type": "privacyNotChosen"
+        },
+        {
+          "type": "commercialKindNotChosen"
         }
       ]
     }

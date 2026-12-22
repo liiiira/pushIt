@@ -108,6 +108,31 @@ void main() {
     );
   });
 
+  test('commercial content on TikTok needs a kind', () {
+    const commercial = TikTokSettings(
+      privacy: TikTokPrivacy.everyone,
+      isCommercial: true,
+    );
+    expect(
+      _check(
+        _draft({PlatformId.tiktok}, tiktok: commercial),
+        _allAccounts,
+        pro,
+      ),
+      [const CommercialKindNotChosen()],
+    );
+    expect(
+      _check(
+        _draft({
+          PlatformId.tiktok,
+        }, tiktok: commercial.copyWith(brandedContent: true)),
+        _allAccounts,
+        pro,
+      ),
+      isEmpty,
+    );
+  });
+
   test('TikTok privacy is ignored when TikTok is not selected', () {
     expect(
       _check(
@@ -199,6 +224,7 @@ void main() {
     );
     expect(platformOfIssue(const PaidPlanRequired(PlatformId.x)), PlatformId.x);
     expect(platformOfIssue(const PrivacyNotChosen()), PlatformId.tiktok);
+    expect(platformOfIssue(const CommercialKindNotChosen()), PlatformId.tiktok);
     expect(
       platformOfIssue(const FileTooLarge(limitBytes: 1, actualBytes: 2)),
       isNull,

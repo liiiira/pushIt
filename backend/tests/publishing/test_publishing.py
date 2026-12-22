@@ -9,10 +9,16 @@ from pushit.activity.choices import ActivityKind
 from pushit.activity.models import ActivityItem
 from pushit.activity.services import register_device
 from pushit.core.choices import AccountMode, Platform
-from pushit.platforms.adapter import Credentials, PublishRequest, RemotePost
-from pushit.platforms.choices import RemoteStatus, TargetFailureReason
+from pushit.platforms.adapter import (
+    Credentials,
+    PublishRequest,
+    RemotePost,
+    TikTokOptions,
+)
+from pushit.platforms.choices import RemoteStatus, TargetFailureReason, TikTokPrivacy
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from pushit.posts.choices import TargetStatus
+from pushit.posts.content import TikTokSettings
 from pushit.posts.models import PostTarget
 from pushit.publishing import pipeline, tasks
 from pushit.publishing.calls import MAX_ATTEMPTS
@@ -139,6 +145,45 @@ class TestPublishing:
 
         [request] = asked
         assert (request.title, request.caption) == (None, "Shared caption")
+
+    @pytest.mark.parametrize(
+        ("commercial", "kinds"),
+        [(True, (True, True)), (False, (False, False))],
+        ids=["disclosed", "kinds left from before the toggle went off"],
+    )
+    def test_tiktok_gets_its_choices(
+        self, run, monkeypatch: pytest.MonkeyPatch, commercial, kinds
+    ) -> None:
+        asked: list[PublishRequest] = []
+
+        class Spy(SandboxAdapter):
+            def publish(self, credentials, request):
+                asked.append(request)
+                return super().publish(credentials, request)
+
+        monkeypatch.setattr(pipeline, "adapter_for", Spy)
+        settings = TikTokSettings(
+            TikTokPrivacy.ONLY_ME,
+            allow_comments=True,
+            is_commercial=commercial,
+            your_brand=True,
+            branded_content=True,
+        )
+        post = PostFactory(tiktok=settings)
+        TargetFactory(post=post, platform=Platform.TIKTOK)
+
+        run()
+
+        [request] = asked
+        assert request.tiktok == TikTokOptions(
+            TikTokPrivacy.ONLY_ME,
+            allow_comments=True,
+            allow_duet=False,
+            allow_stitch=False,
+            your_brand=kinds[0],
+            branded_content=kinds[1],
+        )
+        assert request.duration == dt.timedelta(milliseconds=post.video.duration_ms)
 
 
 class TestAssisted:

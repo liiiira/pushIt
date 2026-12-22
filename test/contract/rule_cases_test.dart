@@ -69,6 +69,7 @@ _Json _issueJson(PlatformCheckIssue issue) => switch (issue) {
     'platform': platform.name,
   },
   PrivacyNotChosen() => {'type': 'privacyNotChosen'},
+  CommercialKindNotChosen() => {'type': 'commercialKindNotChosen'},
   DurationTooLong(:final platform, :final limit, :final actual) => {
     'type': 'durationTooLong',
     'platform': platform.name,
@@ -84,6 +85,7 @@ _Json _issueJson(PlatformCheckIssue issue) => switch (issue) {
 void main() {
   _forEachCase('platform_check', (json) {
     final privacy = json['tiktok_privacy'] as String?;
+    final commercial = json['tiktok_commercial'] as _Json?;
     final issues = const CheckPlatforms()(
       PostDraft(
         video: _video(json['video'] as _Json?),
@@ -92,6 +94,9 @@ void main() {
           privacy: privacy == null
               ? null
               : TikTokPrivacy.values.byName(privacy),
+          isCommercial: commercial != null,
+          yourBrand: commercial?['your_brand'] == true,
+          brandedContent: commercial?['branded_content'] == true,
         ),
       ),
       [

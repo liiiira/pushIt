@@ -31,6 +31,18 @@ class TikTokSerializer(serializers.Serializer):
     allow_duet = serializers.BooleanField()
     allow_stitch = serializers.BooleanField()
     is_commercial = serializers.BooleanField()
+    # Optional: apps before 0.4.0 send neither.
+    your_brand = serializers.BooleanField(default=False)
+    branded_content = serializers.BooleanField(default=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        # TikTok refuses branded content that only the creator can see. A kind
+        # left from before the toggle went off does not count.
+        branded = attrs["is_commercial"] and attrs["branded_content"]
+        if branded and attrs["privacy"] == TikTokPrivacy.ONLY_ME:
+            message = "Branded content cannot be Only me."
+            raise serializers.ValidationError(message, code="branded_content_private")
+        return attrs
 
 
 class ScheduleSerializer(serializers.Serializer):
