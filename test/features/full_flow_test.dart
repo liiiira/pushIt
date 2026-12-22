@@ -91,7 +91,7 @@ void main() {
     );
 
     // Assisted delete on Instagram, then back to the result.
-    await tap('Open Instagram');
+    await tap('Open');
     expect(find.text('Remove QA flow edited from Instagram'), findsOneWidget);
     await tap('I deleted it');
     expect(find.text('Removed from every platform.'), findsOneWidget);

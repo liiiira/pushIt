@@ -7,6 +7,7 @@ import 'package:pushit/app/app.dart';
 import 'package:pushit/app/router/app_redirect.dart';
 import 'package:pushit/app/router/app_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
+import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 
 import '../../helpers/helpers.dart';
@@ -27,6 +28,11 @@ Future<GoRouter> _pumpApp(WidgetTester tester) async {
   return router;
 }
 
+/// F7's Open button in [platform]'s row.
+Finder _openIn(String platform) => find.descendant(
+  of: find.widgetWithText(AppListRow, platform),
+  matching: find.text('Open'),
+);
 void main() {
   testWidgets('G2: I posted it publishes the assisted platform', (
     tester,
@@ -55,14 +61,14 @@ void main() {
     router.go(RoutePaths.libraryPostDeleteResultFor(FixtureIds.morningBroll));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Open TikTok'));
+    await tester.tap(_openIn('TikTok'));
     await tester.pumpAndSettle();
     expect(find.text('Remove Morning b-roll from TikTok'), findsOneWidget);
 
     await tester.tap(find.text('I deleted it'));
     await tester.pumpAndSettle();
-    expect(find.text('Open TikTok'), findsNothing);
-    expect(find.text('Open Instagram'), findsOneWidget);
+    expect(_openIn('TikTok'), findsNothing);
+    expect(_openIn('Instagram'), findsOneWidget);
   });
 
   testWidgets('G2 opened on its own (from the notification) leaves to home', (
