@@ -32,7 +32,7 @@ GalleryItem(id, uri, fileName, duration?, sizeBytes, width?, height?)  // uri: t
 VideoAsset(id, fileName, duration, sizeBytes, width, height, frames = [])  // frames: the stills the server cut (cover choices of D6), in time order; none in the fake scenarios
 VideoFrame(at, url)                                  // a JPEG link, signed for 7 days (docs/API.md §4.5)
 TikTokSettings(privacy?, allowComments = false, allowDuet = false, allowStitch = false, isCommercial = false, yourBrand = false, brandedContent = false)  // the kinds count only while isCommercial
-TikTokCreator(username, nickname, privacyOptions, maxDuration, commentsOff = false, duetOff = false, stitchOff = false)
+TikTokCreator(username, nickname, privacyOptions, maxDuration?, commentsOff = false, duetOff = false, stitchOff = false)
 PlatformCopy(platform, title?, text)                 // per-platform text override; title: only on posts saved before 0.3.6, when YouTube's title lived there
 PostStats(views, likes, comments, refreshedAt)
 PostTarget(platform, accountId?, scheduledAt?, status, url?, stats?, failureReason?)

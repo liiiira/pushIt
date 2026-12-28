@@ -37,6 +37,9 @@ extension JsonRead on JsonMap {
   /// A `…_ms` integer as a [Duration].
   Duration milliseconds(String key) => Duration(milliseconds: integer(key));
 
+  Duration? millisecondsOrNull(String key) =>
+      integerOrNull(key) == null ? null : milliseconds(key);
+
   /// The enum value whose Dart name is the string at [key].
   T named<T extends Enum>(String key, List<T> values) {
     final name = string(key);

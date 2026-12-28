@@ -534,18 +534,68 @@ void main() {
       expect(find.text('Turned off in your TikTok settings'), findsOneWidget);
     });
 
-    testWidgets('every choice waits while TikTok answers', (tester) async {
+    for (final (name, status) in [
+      ('while TikTok answers', ViewStatus.loading),
+      ("when TikTok's options couldn't be read", ViewStatus.failure),
+    ]) {
+      testWidgets('every choice waits $name', (tester) async {
+        Future<void> scrollTo(Finder row) async {
+          await tester.scrollUntilVisible(row, 100);
+          await tester.ensureVisible(row);
+          await tester.pump();
+        }
+
+        await pump(
+          tester,
+          const TikTokSettingsView(),
+          _studioTour.copyWith(
+            tiktokCreatorStatus: status,
+            draft: _studioTour.draft.copyWith(
+              tiktok: const TikTokSettings(isCommercial: true),
+            ),
+          ),
+        );
+
+        final radios = tester.widgetList<AppRadio<TikTokPrivacy>>(
+          find.byType(AppRadio<TikTokPrivacy>),
+        );
+        expect(radios, hasLength(4));
+        expect(radios.map((radio) => radio.onChanged), everyElement(isNull));
+        for (final title in [
+          'Comments',
+          'Duet',
+          'Stitch',
+          'Promotes a brand or product',
+        ]) {
+          await scrollTo(find.text(title));
+          expect(_switchOf(title).onChanged, isNull, reason: title);
+          await tester.tap(find.text(title));
+        }
+        for (final kind in ['Your brand', 'Branded content']) {
+          await scrollTo(find.text(kind));
+          await tester.tap(find.text(kind));
+        }
+        verifyNever(() => composer.tiktokChanged(any()));
+      });
+    }
+
+    testWidgets('an account without a name is not named', (tester) async {
       await pump(
         tester,
         const TikTokSettingsView(),
-        _studioTour.copyWith(tiktokCreatorStatus: ViewStatus.loading),
+        _studioTour.copyWith(
+          tiktokCreator: () => const TikTokCreator(
+            username: '',
+            nickname: '',
+            privacyOptions: TikTokPrivacy.values,
+            maxDuration: null,
+          ),
+          tiktokCreatorStatus: ViewStatus.ready,
+        ),
       );
 
-      final radios = tester.widgetList<AppRadio<TikTokPrivacy>>(
-        find.byType(AppRadio<TikTokPrivacy>),
-      );
-      expect(radios, hasLength(4));
-      expect(radios.every((radio) => radio.onChanged == null), isTrue);
+      expect(find.textContaining('Posting as'), findsNothing);
+      expect(find.textContaining('posts videos of up to'), findsNothing);
     });
 
     testWidgets('a failure to read them can be retried', (tester) async {

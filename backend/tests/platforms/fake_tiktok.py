@@ -84,7 +84,8 @@ class FakeTikTok(Failures):
     comment_disabled: bool = False
     duet_disabled: bool = False
     stitch_disabled: bool = True
-    max_duration_s: int = 600
+    max_duration_s: int | None = 600  # None: TikTok leaves it out
+    nickname: str = NICKNAME
     # A code the creator-info call answers instead, such as
     # spam_risk_too_many_posts; it comes with HTTP 200.
     cannot_post: str = ""
@@ -180,18 +181,18 @@ class FakeTikTok(Failures):
             return refused
         if self.cannot_post:
             return api_error(200, self.cannot_post, "The creator can't post now.")
-        return api(
-            {
-                "creator_avatar_url": "https://example.com/avatar.jpeg",
-                "creator_username": USERNAME,
-                "creator_nickname": NICKNAME,
-                "privacy_level_options": self.privacy_options,
-                "comment_disabled": self.comment_disabled,
-                "duet_disabled": self.duet_disabled,
-                "stitch_disabled": self.stitch_disabled,
-                "max_video_post_duration_sec": self.max_duration_s,
-            }
-        )
+        info = {
+            "creator_avatar_url": "https://example.com/avatar.jpeg",
+            "creator_username": USERNAME,
+            "creator_nickname": self.nickname,
+            "privacy_level_options": self.privacy_options,
+            "comment_disabled": self.comment_disabled,
+            "duet_disabled": self.duet_disabled,
+            "stitch_disabled": self.stitch_disabled,
+        }
+        if self.max_duration_s is not None:
+            info["max_video_post_duration_sec"] = self.max_duration_s
+        return api(info)
 
     def _init(self, kwargs: dict) -> requests.Response:
         if (refused := self._signed_out(kwargs)) is not None:

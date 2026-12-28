@@ -21,8 +21,8 @@ final class TikTokCreator extends Equatable {
   /// audits pushIt.
   final List<TikTokPrivacy> privacyOptions;
 
-  /// The account's own longest video.
-  final Duration maxDuration;
+  /// The account's own longest video; `null` when TikTok names none.
+  final Duration? maxDuration;
 
   /// Turned off in the creator's TikTok settings: D7 greys them out.
   final bool commentsOff;

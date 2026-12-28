@@ -279,6 +279,16 @@ class _TikTokSettingsCard extends StatelessWidget {
             title: l10n.composerTikTokCommercial,
             value: onOff(settings.isCommercial),
           ),
+          if (settings.isCommercial) ...[
+            AppListRow(
+              title: l10n.composerTikTokYourBrand,
+              value: onOff(settings.yourBrand),
+            ),
+            AppListRow(
+              title: l10n.composerTikTokBrandedContent,
+              value: onOff(settings.brandedContent),
+            ),
+          ],
         ],
       ),
     );

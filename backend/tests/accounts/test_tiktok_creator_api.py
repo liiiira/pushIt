@@ -1,5 +1,6 @@
 """docs/API.md §4.2: what a TikTok account may post now, for D7."""
 
+import dataclasses
 import datetime as dt
 
 import pytest
@@ -7,7 +8,7 @@ from rest_framework.test import APIClient
 
 from pushit.accounts.models import ConnectedAccount
 from pushit.core.choices import AccountMode, Platform
-from pushit.platforms.sandbox import FAILURES_VARIABLE
+from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
 from tests.contract import assert_shape
 from tests.users.factories import UserFactory
 
@@ -44,6 +45,22 @@ def test_gives_what_the_account_may_post(client: APIClient, user) -> None:
         "followers",
         "onlyMe",
     ], "the sandbox offers every choice"
+
+
+def test_no_longest_video_is_null_not_zero(
+    client: APIClient, user, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The app would take 0 as "every video is too long"."""
+    read = SandboxAdapter.creator
+    monkeypatch.setattr(
+        SandboxAdapter,
+        "creator",
+        lambda *args: dataclasses.replace(read(*args), max_duration=None),
+    )
+
+    response = options_of(client, account(user))
+
+    assert response.json()["max_duration_ms"] is None
 
 
 def test_another_user_s_account_is_not_found(client: APIClient) -> None:

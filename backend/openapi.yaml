@@ -1801,6 +1801,7 @@ components:
           type: boolean
         max_duration_ms:
           type: integer
+          nullable: true
           readOnly: true
       required:
       - comments_off

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -38,12 +40,17 @@ const _creator = TikTokCreator(
 void main() {
   late _MockAccounts accounts; // fresh for each test
   late List<ConnectedAccount> connected; // set by each test
+  late StreamController<List<ConnectedAccount>> changes; // fresh for each test
 
   setUp(() {
     accounts = _MockAccounts();
     connected = [_tiktok()];
-    when(() => accounts.watchAccounts())
-        .thenAnswer((_) => Stream.value(connected));
+    changes = StreamController();
+    addTearDown(changes.close);
+    when(() => accounts.watchAccounts()).thenAnswer((_) async* {
+      yield connected;
+      yield* changes.stream;
+    });
     when(() => accounts.tiktokCreator('acc-tiktok'))
         .thenAnswer((_) async => _creator);
   });
@@ -127,6 +134,23 @@ void main() {
       expect(cubit.state.tiktokCreator, isNull);
       expect(cubit.state.tiktokCreatorStatus, ViewStatus.failure);
     },
+  );
+
+  blocTest<ComposerCubit, ComposerState>(
+    'an account made assisted since has nothing left to wait for',
+    setUp: () =>
+        when(() => accounts.tiktokCreator('acc-tiktok'))
+            .thenThrow(const NetworkFailure()),
+    build: build,
+    act: (cubit) async {
+      await pumpEventQueue();
+      await cubit.tiktokOptionsOpened();
+      changes.add([_tiktok(mode: AccountMode.assisted)]);
+      await pumpEventQueue();
+      await cubit.tiktokOptionsOpened();
+    },
+    verify: (cubit) =>
+        expect(cubit.state.tiktokCreatorStatus, ViewStatus.initial),
   );
 
   for (final (name, account) in [

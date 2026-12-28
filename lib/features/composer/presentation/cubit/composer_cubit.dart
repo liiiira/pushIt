@@ -228,7 +228,15 @@ class ComposerCubit extends Cubit<ComposerState>
               a.mode == AccountMode.automatic,
         )
         .firstOrNull;
-    if (account == null) return;
+    if (account == null) {
+      emit(
+        state.copyWith(
+          tiktokCreator: () => null,
+          tiktokCreatorStatus: ViewStatus.initial,
+        ),
+      );
+      return;
+    }
     emit(state.copyWith(tiktokCreatorStatus: ViewStatus.loading));
     try {
       final creator = await _accounts.tiktokCreator(account.id);

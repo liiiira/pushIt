@@ -179,15 +179,18 @@ class TikTokAdapter:
         ]
         if not settings.TIKTOK_AUDITED:
             offered = [p for p in offered if p == TikTokPrivacy.ONLY_ME]
+        username = str(data.get("creator_username", ""))
         return TikTokCreator(
-            username=str(data.get("creator_username", "")),
-            nickname=str(data.get("creator_nickname", "")),
+            username=username,
+            nickname=str(data.get("creator_nickname", "")) or username,
             privacy_options=tuple(offered),
             comments_off=bool(data.get("comment_disabled")),
             duet_off=bool(data.get("duet_disabled")),
             stitch_off=bool(data.get("stitch_disabled")),
-            max_duration=dt.timedelta(
-                seconds=seconds if isinstance(seconds, int) else 0
+            max_duration=(
+                dt.timedelta(seconds=seconds)
+                if isinstance(seconds, int) and seconds > 0
+                else None
             ),
         )
 

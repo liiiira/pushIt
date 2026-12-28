@@ -55,5 +55,7 @@ class TikTokCreatorSerializer(serializers.Serializer):
     stitch_off = serializers.BooleanField()
     max_duration_ms = serializers.SerializerMethodField()
 
-    def get_max_duration_ms(self, creator: TikTokCreator) -> int:
+    def get_max_duration_ms(self, creator: TikTokCreator) -> int | None:
+        if creator.max_duration is None:
+            return None
         return creator.max_duration // dt.timedelta(milliseconds=1)

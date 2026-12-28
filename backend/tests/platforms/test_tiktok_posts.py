@@ -223,6 +223,16 @@ def test_a_video_longer_than_the_account_may_post_is_refused(
     assert tiktok.publishes == {}
 
 
+def test_without_a_longest_video_from_tiktok_a_long_one_is_sent(
+    adapter: TikTokAdapter, tiktok: FakeTikTok, credentials: Credentials
+) -> None:
+    tiktok.max_duration_s = None
+
+    adapter.publish(credentials, request(duration=dt.timedelta(minutes=9)))
+
+    assert len(tiktok.publishes) == 1
+
+
 def test_a_creator_who_may_not_post_now_is_refused(
     adapter: TikTokAdapter, tiktok: FakeTikTok, credentials: Credentials
 ) -> None:

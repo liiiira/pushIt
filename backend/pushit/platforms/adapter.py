@@ -62,7 +62,8 @@ class TikTokCreator:
     comments_off: bool
     duet_off: bool
     stitch_off: bool
-    max_duration: dt.timedelta
+    # None when the platform names no longest video.
+    max_duration: dt.timedelta | None
 
 
 @dataclass(frozen=True)

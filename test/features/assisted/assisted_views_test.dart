@@ -179,6 +179,42 @@ void main() {
         reason: setting,
       );
     }
+    expect(find.text('Your brand'), findsNothing);
+    expect(find.text('Branded content'), findsNothing);
+  });
+
+  testWidgets('G2 on TikTok says which kind of commercial content', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      AssistedState(
+        status: ViewStatus.ready,
+        post: _fixture(FixtureIds.studioTour).copyWith(
+          tiktok: () => const TikTokSettings(
+            privacy: TikTokPrivacy.everyone,
+            isCommercial: true,
+            brandedContent: true,
+          ),
+        ),
+      ),
+      platform: PlatformId.tiktok,
+      mode: AssistedMode.post,
+    );
+
+    for (final (setting, value) in [
+      ('Commercial content', 'On'),
+      ('Your brand', 'Off'),
+      ('Branded content', 'On'),
+    ]) {
+      final row = find.widgetWithText(AppListRow, setting);
+      await tester.scrollUntilVisible(row, 100);
+      expect(
+        find.descendant(of: row, matching: find.text(value)),
+        findsOneWidget,
+        reason: setting,
+      );
+    }
   });
 
   testWidgets('the TikTok card lines its heading up with its rows', (

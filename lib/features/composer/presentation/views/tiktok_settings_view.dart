@@ -46,19 +46,19 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
     final colors = context.colors;
     final styles = context.textStyles;
     final cubit = context.read<ComposerCubit>();
-    final (settings, creator, status, video) = context
+    final (settings, creator, status, isWaiting, video) = context
         .select<
           ComposerCubit,
-          (TikTokSettings, TikTokCreator?, ViewStatus, VideoAsset?)
+          (TikTokSettings, TikTokCreator?, ViewStatus, bool, VideoAsset?)
         >(
           (cubit) => (
             cubit.state.draft.tiktok,
             cubit.state.tiktokCreator,
             cubit.state.tiktokCreatorStatus,
+            cubit.state.awaitsTikTokOptions,
             cubit.state.draft.video,
           ),
         );
-    final isWaiting = status == ViewStatus.loading;
     final offered = creator?.privacyOptions ?? TikTokPrivacy.values;
     final privacies = TikTokPrivacy.values.where(offered.contains);
     final isOnlyMeForNow =
@@ -99,7 +99,7 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
                 AppSpacing.xl,
               ),
               children: [
-                if (creator != null)
+                if (creator != null && creator.nickname.isNotEmpty)
                   note(l10n.composerTikTokPostingAs(creator.nickname)),
                 if (status == ViewStatus.failure) ...[
                   note(l10n.composerTikTokOptionsFailed, color: colors.text),
@@ -141,6 +141,7 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
                   title: l10n.composerTikTokComments,
                   value: settings.allowComments,
                   isTurnedOff: creator?.commentsOff ?? false,
+                  isWaiting: isWaiting,
                   onChanged: (value) =>
                       update(settings.copyWith(allowComments: value)),
                 ),
@@ -148,6 +149,7 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
                   title: l10n.composerTikTokDuet,
                   value: settings.allowDuet,
                   isTurnedOff: creator?.duetOff ?? false,
+                  isWaiting: isWaiting,
                   onChanged: (value) =>
                       update(settings.copyWith(allowDuet: value)),
                 ),
@@ -155,6 +157,7 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
                   title: l10n.composerTikTokStitch,
                   value: settings.allowStitch,
                   isTurnedOff: creator?.stitchOff ?? false,
+                  isWaiting: isWaiting,
                   onChanged: (value) =>
                       update(settings.copyWith(allowStitch: value)),
                 ),
@@ -163,6 +166,7 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
                   title: l10n.composerTikTokPromotes,
                   subtitle: l10n.composerTikTokPromotesHint,
                   value: settings.isCommercial,
+                  isWaiting: isWaiting,
                   onChanged: (value) =>
                       update(settings.copyWith(isCommercial: value)),
                 ),
@@ -170,14 +174,17 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
                   AppCheckbox(
                     value: settings.yourBrand,
                     label: l10n.composerTikTokYourBrand,
-                    onChanged: (value) =>
-                        update(settings.copyWith(yourBrand: value)),
+                    onChanged: isWaiting
+                        ? null
+                        : (value) =>
+                              update(settings.copyWith(yourBrand: value)),
                   ),
                   AppCheckbox(
                     value: settings.brandedContent,
                     label: l10n.composerTikTokBrandedContent,
                     // One already chosen can still be undone.
-                    onChanged: mayBeBranded || settings.brandedContent
+                    onChanged:
+                        !isWaiting && (mayBeBranded || settings.brandedContent)
                         ? (value) =>
                               update(settings.copyWith(brandedContent: value))
                         : null,
@@ -214,7 +221,8 @@ class _TikTokSettingsViewState extends State<TikTokSettingsView> {
   }
 }
 
-/// A switch row. One the account turned off in TikTok stays off and greyed.
+/// A switch row. One the account turned off in TikTok stays off and greyed;
+/// one that is waiting keeps its value.
 class _Toggle extends StatelessWidget {
   const new({
     required this.title,
@@ -222,23 +230,28 @@ class _Toggle extends StatelessWidget {
     required this.onChanged,
     this.subtitle,
     this.isTurnedOff = false,
+    this.isWaiting = false,
   });
 
   final String title;
   final String? subtitle;
   final bool value;
   final bool isTurnedOff;
+  final bool isWaiting;
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => AppListRow(
-    title: title,
-    subtitle: isTurnedOff ? context.l10n.composerTikTokTurnedOff : subtitle,
-    padding: EdgeInsets.zero,
-    trailing: AppSwitch(
-      value: value && !isTurnedOff,
-      onChanged: isTurnedOff ? null : onChanged,
-    ),
-    onTap: isTurnedOff ? null : () => onChanged(!value),
-  );
+  Widget build(BuildContext context) {
+    final isEnabled = !isTurnedOff && !isWaiting;
+    return AppListRow(
+      title: title,
+      subtitle: isTurnedOff ? context.l10n.composerTikTokTurnedOff : subtitle,
+      padding: EdgeInsets.zero,
+      trailing: AppSwitch(
+        value: value && !isTurnedOff,
+        onChanged: isEnabled ? onChanged : null,
+      ),
+      onTap: isEnabled ? () => onChanged(!value) : null,
+    );
+  }
 }

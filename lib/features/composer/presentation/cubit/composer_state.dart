@@ -61,6 +61,12 @@ final class ComposerState extends Equatable {
   /// with an assisted TikTok account.
   final ViewStatus tiktokCreatorStatus;
 
+  /// Whether D7's choices wait: what the account allows isn't known until
+  /// TikTok answers, or answers a retry.
+  bool get awaitsTikTokOptions =>
+      tiktokCreatorStatus == ViewStatus.loading ||
+      tiktokCreatorStatus == ViewStatus.failure;
+
   /// The platform check (D8).
   List<PlatformCheckIssue> get issues =>
       const CheckPlatforms()(draft, accounts, plan);

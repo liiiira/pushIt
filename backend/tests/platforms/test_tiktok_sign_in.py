@@ -225,6 +225,22 @@ def test_reads_what_the_creator_may_post(
     )
 
 
+def test_no_longest_video_from_tiktok_is_no_limit(
+    adapter: TikTokAdapter, tiktok: FakeTikTok
+) -> None:
+    tiktok.max_duration_s = None
+
+    assert adapter.creator(signed_in(tiktok)).max_duration is None
+
+
+def test_an_account_without_a_nickname_goes_by_its_username(
+    adapter: TikTokAdapter, tiktok: FakeTikTok
+) -> None:
+    tiktok.nickname = ""
+
+    assert adapter.creator(signed_in(tiktok)).nickname == USERNAME
+
+
 def test_until_tiktok_audits_pushit_only_me_is_offered(
     adapter: TikTokAdapter, tiktok: FakeTikTok, settings: Any
 ) -> None:
