@@ -123,7 +123,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 **Known limit, to close before a public server gets a real platform's keys** (YouTube's and Instagram's are only on a developer's machine so far). Any app on the device can declare the `pushit://` scheme. One that does could read the `result`, and the user who started the attempt could then finish it. The callback must then return through a verified Android App Link (`https://` with `autoVerify`) instead. The sandbox is not affected.
 
-`health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). The server renews a sign-in before it shows as expiring. When it cannot, the activity screen gets one `reconnectNeeded` item for that account's platform, with a push (`docs/BACKEND.md`, Accounts). An `expired` account fails its automatic targets with `signInExpired`.
+`health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). The server renews a sign-in before it shows as expiring. A platform that refuses a call as signed out, before that date or with none known, has its sign-in renewed at once; if it won't renew, the sign-in ends then and `sign_in_expires_at` becomes that moment. When the server cannot renew one, the activity screen gets one `reconnectNeeded` item for that account's platform, with a push (`docs/BACKEND.md`, Accounts). An `expired` account fails its automatic targets with `signInExpired`.
 
 ### 4.3 Plans, subscription, usage, referral (A, `SubscriptionRepository`, `ReferralRepository`)
 

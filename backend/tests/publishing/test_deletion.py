@@ -6,7 +6,8 @@ from typing import Any
 import pytest
 import time_machine
 
-from pushit.accounts.services import connect
+from pushit.accounts.choices import AccountHealth
+from pushit.accounts.services import connect, health_of
 from pushit.core.choices import AccountMode, Platform
 from pushit.core.storage import ensure_bucket
 from pushit.media.models import VideoAsset
@@ -20,6 +21,7 @@ from pushit.publishing.models import DeletionStep
 from pushit.publishing.tasks import forget_finished_deletions
 from tests.clients import signed_in
 from tests.contract import assert_shape
+from tests.platforms.dead_tokens import kill
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 from tests.users.factories import UserFactory
 
@@ -275,6 +277,33 @@ class TestFailures:
 
         assert outcomes(look(post))["youtube"] == ("automatic", "failed")
         assert still_there(youtube) == 1
+
+    def test_a_sign_in_the_platform_ended_fails_the_step_and_the_account(
+        self, workers
+    ) -> None:
+        post = PostFactory()
+        youtube = on_platform(post, Platform.YOUTUBE)
+        kill("access")
+
+        start(post, workers)
+
+        assert outcomes(look(post))["youtube"] == ("automatic", "failed")
+        youtube.account.refresh_from_db()
+        assert health_of(youtube.account) == AccountHealth.EXPIRED
+
+    def test_a_stale_access_token_is_renewed_and_the_post_deleted(
+        self, workers
+    ) -> None:
+        post = PostFactory()
+        youtube = on_platform(post, Platform.YOUTUBE)
+        youtube.account.refresh_token = "refresh"
+        youtube.account.save()
+        kill("access")
+
+        start(post, workers)
+
+        assert outcomes(look(post))["youtube"] == ("automatic", "removed")
+        assert still_there(youtube) == 0
 
     @pytest.mark.parametrize("since", ["assisted", "disconnected"])
     def test_without_the_account_that_posted_it_the_creator_deletes_it(
