@@ -1272,6 +1272,20 @@
   "@composerCheckBack": {
     "description": "D8: back to the composer."
   },
+  "composerCheckCaptionTooLong": "Text too long: {actual} characters, limit is {limit}",
+  "@composerCheckCaptionTooLong": {
+    "description": "D8 row: the post's text is too long for the platform.",
+    "placeholders": {
+      "actual": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "limit": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "composerCheckContinue": "{count, plural, =0{Nothing to schedule} =1{Continue with 1 platform} other{Continue with {count} platforms}}",
   "@composerCheckContinue": {
     "description": "D8: schedules on the ready platforms only.",
@@ -1335,6 +1349,10 @@
   "composerCheckRemove": "Remove",
   "@composerCheckRemove": {
     "description": "D8 row action: drops the platform from this post."
+  },
+  "composerCheckShorten": "Shorten",
+  "@composerCheckShorten": {
+    "description": "D8 row action: opens the platform's text (D5), which is too long."
   },
   "composerCheckTitle": "Check",
   "@composerCheckTitle": {

@@ -315,7 +315,7 @@ A platform the post is not on is `not_found`.
 **Scheduling (`POST posts`)** checks, in this order:
 1. no video or no schedule → `validation`
 2. the month's video limit → `limit_reached`
-3. the platform check (D8, `cases/platform_check.json`) → `validation`
+3. the platform check (D8, `cases/platform_check.json`) → `validation`, field `platforms`, one code per issue. `captionTooLong` is a platform's text (its own copy, or the shared caption) over its limit (`cases/caption_limits.json`), counted in Unicode code points.
 4. the schedule check (`cases/schedule_check.json`) → `validation`
 
 Then:
@@ -368,7 +368,7 @@ Where the server has a language model set up, it writes the variants; otherwise,
 | Folder | Content | Read by |
 |---|---|---|
 | `examples/<endpoint>.json` | One real response per endpoint | Backend serializer tests (exact output) and Dart decoder tests |
-| `cases/<rule>.json` | Inputs and expected results for every rule both sides implement: plan limits, platform check, schedule check, post status, capabilities, video limits, cover frames | pytest and `flutter test` |
+| `cases/<rule>.json` | Inputs and expected results for every rule both sides implement: plan limits, platform check, schedule check, post status, capabilities, video limits, caption limits, cover frames | pytest and `flutter test` |
 
 A rule or JSON shape that drifts on one side fails that side's tests. Each file belongs to the owner of its domain.
 

@@ -275,6 +275,8 @@ class _CheckRow extends StatelessWidget {
             formatClipDuration(actual),
             formatClipDuration(limit),
           ),
+        CaptionTooLong(:final actual, :final limit) =>
+          l10n.composerCheckCaptionTooLong(actual, limit),
         PrivacyNotChosen() => l10n.composerCheckPrivacy,
         NotConnected() => l10n.composerCheckNotConnected,
         PaidPlanRequired() => l10n.composerCheckPaidPlan,
@@ -289,6 +291,12 @@ class _CheckRow extends StatelessWidget {
         DurationTooLong() => action(
           l10n.composerCheckRemove,
           () => cubit.platformToggled(platform),
+        ),
+        CaptionTooLong() => action(
+          l10n.composerCheckShorten,
+          () => unawaited(
+            context.push(RoutePaths.composePostCaptionsFor(platform.name)),
+          ),
         ),
         PrivacyNotChosen() => action(
           l10n.composerChoose,

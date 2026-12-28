@@ -41,6 +41,11 @@ final class PostDraft extends Equatable {
   Set<PlatformId> get platforms => UnmodifiableSetView(_platforms);
   List<PlatformCopy> get copies => UnmodifiableListView(_copies);
 
+  /// The text [platform] gets: its own, or the shared caption, as
+  /// `Post.captionFor`.
+  String captionFor(PlatformId platform) =>
+      _copies.where((c) => c.platform == platform).firstOrNull?.text ?? caption;
+
   PostDraft copyWith({
     VideoAsset? Function()? video,
     String? title,

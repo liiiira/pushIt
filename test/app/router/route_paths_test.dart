@@ -17,6 +17,10 @@ void main() {
     });
 
     test('helpers fill in path parameters', () {
+      expect(
+        RoutePaths.composePostCaptionsFor('bluesky'),
+        '/compose/post/captions?platform=bluesky',
+      );
       expect(RoutePaths.accountDetailFor('a1'), '/accounts/a1');
       expect(RoutePaths.libraryPostFor('p1'), '/library/p1');
       expect(RoutePaths.libraryPostEditFor('p1'), '/library/p1/edit');

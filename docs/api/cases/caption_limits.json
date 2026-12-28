@@ -1,0 +1,37 @@
+{
+  "description": "The longest text each platform takes, in Unicode code points. The sources are in lib/domain/rules/caption_limits.dart. One case per platform, in PlatformId order.",
+  "cases": [
+    {
+      "name": "youtube",
+      "max_caption_length": 5000
+    },
+    {
+      "name": "instagram",
+      "max_caption_length": 2200
+    },
+    {
+      "name": "tiktok",
+      "max_caption_length": 2200
+    },
+    {
+      "name": "facebook",
+      "max_caption_length": 63206
+    },
+    {
+      "name": "threads",
+      "max_caption_length": 500
+    },
+    {
+      "name": "linkedin",
+      "max_caption_length": 3000
+    },
+    {
+      "name": "bluesky",
+      "max_caption_length": 300
+    },
+    {
+      "name": "x",
+      "max_caption_length": 280
+    }
+  ]
+}

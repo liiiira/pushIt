@@ -79,6 +79,16 @@ void main() {
           .called(1);
     });
 
+    testWidgets('opens on the platform it was asked for', (tester) async {
+      await pump(tester, const CaptionsView(initial: PlatformId.tiktok));
+      expect(find.text('TikTok caption'), findsOneWidget);
+    });
+
+    testWidgets('a platform not on the post is ignored', (tester) async {
+      await pump(tester, const CaptionsView(initial: PlatformId.bluesky));
+      expect(find.text('YouTube description'), findsOneWidget);
+    });
+
     testWidgets('editing the description and resetting', (tester) async {
       await pump(tester, const CaptionsView());
       await tester.enterText(find.byType(EditableText), 'New description');

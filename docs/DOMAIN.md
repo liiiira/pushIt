@@ -39,7 +39,7 @@ Post(id, video, givenTitle = '', caption, copies, coverAt, tiktok?, targets, isD
      derived: title (givenTitle, else an older post's YouTube copy title, else the caption's first line), status, nextScheduledAt, totals (PostStats summed over targets, removed ones left out), coverFrame (video.frameAt(coverAt): the frame at the cover, else the last before it, else the first)
 PostDraft(video?, title = '', caption, platforms, copies, coverAt, tiktok, schedule?)  // title: at most maxTitleLength (100); YouTube needs one, other platforms get the caption only
 sealed ScheduleChoice: SameTime(DateTime at) | PerPlatform(Map<PlatformId, DateTime> times)
-sealed PlatformCheckIssue: DurationTooLong(platform, limit, actual) | FileTooLarge(limitBytes, actualBytes)
+sealed PlatformCheckIssue: DurationTooLong(platform, limit, actual) | CaptionTooLong(platform, limit, actual) | FileTooLarge(limitBytes, actualBytes)
                           | PrivacyNotChosen() | NotConnected(platform) | PaidPlanRequired(platform)
 sealed UploadProgress: Uploading(sentBytes, totalBytes) | Paused(sentBytes, totalBytes)
                       | UploadFailed() | Uploaded(VideoAsset)
@@ -99,6 +99,8 @@ AssistedVideoRepository: keep(videoId, filePath), has(videoId), keepOnly(videoId
 - 300,000,000 bytes maximum file size (Bluesky's limit, the strictest; v1 default in `docs/API.md` §6). Sizes are shown in decimal megabytes, so the app still says 300 MB.
 - Facebook Reels: 90 s maximum.
 - Every platform's maximum duration is in `lib/domain/rules/video_limits.dart`, each with its official source, checked on 2 Dec 2026 (#87). YouTube 3 min, Instagram 15 min, TikTok 10 min (the API's maximum; each creator's own limit comes from `creator_info`), Threads 5 min, LinkedIn 10 min, Bluesky 10 min, X 20 min.
+
+**Caption limits:** the longest text each platform takes, in Unicode code points, is in `lib/domain/rules/caption_limits.dart`, each with its source, checked on 28 Dec 2026. YouTube 5,000, Instagram and TikTok 2,200, Facebook 63,206, Threads 500, LinkedIn 3,000, Bluesky 300, X 280. D8 blocks a platform whose text (its own copy, or the shared caption) is longer.
 
 **Plans:**
 
