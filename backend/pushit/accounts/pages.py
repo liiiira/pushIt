@@ -8,6 +8,7 @@ from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods
 
 from pushit.accounts import oauth, services
@@ -42,11 +43,13 @@ def sandbox_consent(request: HttpRequest) -> HttpResponse:
 
 
 @never_cache
+@sensitive_post_parameters("password")
 @require_http_methods(["GET", "POST"])
 def password_sign_in(request: HttpRequest, platform: str) -> HttpResponse:
     """Where a platform without a consent page for pushIt signs the creator
     in: Bluesky, with their handle and an app password. Then it goes on as
-    a platform's page would, to the callback with a code."""
+    a platform's page would, to the callback with a code. The password stays
+    out of Django's error reports, which are emailed to ADMINS."""
     state = request.GET.get("state") or request.POST.get("state", "")
     attempt = oauth.peek(state)
     adapter = services.password_sign_in(platform)
