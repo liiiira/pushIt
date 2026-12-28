@@ -4,6 +4,7 @@ import 'package:pushit/domain/entities/platform_check_issue.dart';
 import 'package:pushit/domain/entities/post_draft.dart';
 import 'package:pushit/domain/enums/account_health.dart';
 import 'package:pushit/domain/enums/platform_id.dart';
+import 'package:pushit/domain/rules/caption_limits.dart';
 import 'package:pushit/domain/rules/platform_capabilities.dart';
 import 'package:pushit/domain/rules/tiktok_rules.dart';
 import 'package:pushit/domain/rules/video_limits.dart';
@@ -12,7 +13,7 @@ import 'package:pushit/domain/rules/video_limits.dart';
 ///
 /// Issues come in a stable order: the file size first, then each selected
 /// platform in [PlatformId] order (connection, TikTok privacy, duration,
-/// plan).
+/// caption, plan).
 final class CheckPlatforms {
   const new();
 
@@ -44,6 +45,13 @@ final class CheckPlatforms {
               limit: maxDurationFor(platform),
               actual: video.duration,
             ),
+          if (captionLength(draft.captionFor(platform)) >
+              maxCaptionLengthFor(platform))
+            CaptionTooLong(
+              platform: platform,
+              limit: maxCaptionLengthFor(platform),
+              actual: captionLength(draft.captionFor(platform)),
+            ),
           if (capabilityOf(platform).requiresPaidPlan && !plan.hasX)
             PaidPlanRequired(platform),
         ],
@@ -55,6 +63,7 @@ final class CheckPlatforms {
 /// ([FileTooLarge]).
 PlatformId? platformOfIssue(PlatformCheckIssue issue) => switch (issue) {
   DurationTooLong(:final platform) ||
+  CaptionTooLong(:final platform) ||
   NotConnected(:final platform) ||
   PaidPlanRequired(:final platform) => platform,
   PrivacyNotChosen() => PlatformId.tiktok,

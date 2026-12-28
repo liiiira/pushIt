@@ -7,6 +7,8 @@ from typing import Any
 import pytest
 import requests
 
+from pushit.accounts.choices import AccountHealth
+from pushit.accounts.services import health_of
 from pushit.core.choices import Platform
 from pushit.platforms import registry, youtube
 from pushit.platforms.choices import TargetFailureReason
@@ -93,10 +95,13 @@ def test_the_log_says_why_an_attempt_failed(
     )
 
 
-def test_a_sign_in_google_ended_fails_the_target(
+def test_a_sign_in_google_ended_fails_the_target_and_expires_the_account(
     target: PostTarget, google: FakeGoogle
 ) -> None:
-    google.fail("POST", TOKEN, answer(400, {"error": "invalid_grant"}))
+    """Google gave no end for it, so nothing else would ever show it."""
+    ended = answer(400, {"error": "invalid_grant"})
+    google.fail("POST", TOKEN, ended)
+    google.fail("POST", TOKEN, ended)
 
     assert pipeline.publish(target.pk) is None
 
@@ -105,3 +110,4 @@ def test_a_sign_in_google_ended_fails_the_target(
         TargetStatus.FAILED,
         TargetFailureReason.SIGN_IN_EXPIRED,
     )
+    assert health_of(target.account) == AccountHealth.EXPIRED

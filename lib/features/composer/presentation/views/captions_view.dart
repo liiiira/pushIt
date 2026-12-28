@@ -28,14 +28,17 @@ import 'package:pushit/features/composer/presentation/widgets/caption_variants_s
 /// composer. Text controllers are kept per platform so Reset can put the
 /// main caption back.
 class CaptionsView extends StatefulWidget {
-  const new({super.key});
+  const new({this.initial, super.key});
+
+  /// The platform to open on, when the draft has it; else the first one.
+  final PlatformId? initial;
 
   @override
   State<CaptionsView> createState() => _CaptionsViewState();
 }
 
 class _CaptionsViewState extends State<CaptionsView> {
-  PlatformId? _selected;
+  late PlatformId? _selected = widget.initial;
   final Map<PlatformId, TextEditingController> _texts = {};
 
   @override
@@ -49,20 +52,15 @@ class _CaptionsViewState extends State<CaptionsView> {
   TextEditingController _textOf(PostDraft draft, PlatformId platform) =>
       _texts.putIfAbsent(
         platform,
-        () => TextEditingController(
-          text: _copyOf(draft, platform)?.text ?? draft.caption,
-        ),
+        () => TextEditingController(text: draft.captionFor(platform)),
       );
-
-  PlatformCopy? _copyOf(PostDraft draft, PlatformId platform) =>
-      draft.copies.where((c) => c.platform == platform).firstOrNull;
 
   /// Brings the fields in line with the draft after a change made
   /// elsewhere (a suggestion used in D11, Reset). Typing never triggers
   /// it: the draft then holds what the field shows.
   void _syncFields(PostDraft draft) {
     for (final MapEntry(key: platform, value: field) in _texts.entries) {
-      final text = _copyOf(draft, platform)?.text ?? draft.caption;
+      final text = draft.captionFor(platform);
       if (field.text != text) field.text = text;
     }
   }
@@ -123,8 +121,7 @@ class _CaptionsViewState extends State<CaptionsView> {
                           cubit.copyChanged(selected, text: text),
                       isMultiline: true,
                     ),
-                    if ((_copyOf(draft, selected)?.text ?? draft.caption) !=
-                        draft.caption) ...[
+                    if (draft.captionFor(selected) != draft.caption) ...[
                       const SizedBox(height: AppSpacing.sm),
                       Row(
                         children: [

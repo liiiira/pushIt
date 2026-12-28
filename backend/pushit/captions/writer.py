@@ -21,6 +21,7 @@ from django.conf import settings
 
 from pushit.core.choices import Platform
 from pushit.platforms.http import Http
+from pushit.platforms.limits import max_caption_length_for
 
 logger = logging.getLogger(__name__)
 
@@ -30,42 +31,23 @@ _HTTP: Http = requests
 # slow model leaves the creator the templates, not an error.
 _TIMEOUT = (5, 20)
 
-# The longest text each platform takes, and how its posts read.
-# Instagram, TikTok, YouTube: as their adapters cut them. Threads:
-# developers.facebook.com/docs/threads/overview. LinkedIn: the commentary of
-# its Posts API. X: without Premium. Facebook: a post's limit; the style
-# keeps it short.
-_PLATFORMS: dict[Platform, tuple[int, str]] = {
-    Platform.YOUTUBE: (
-        5000,
-        "a YouTube Shorts description: one or two short sentences, then "
-        "#shorts and two or three hashtags",
-    ),
-    Platform.INSTAGRAM: (
-        2200,
-        "an Instagram reel caption: a hook, a short sentence, an invitation to "
-        "save or share, then three to five hashtags",
-    ),
-    Platform.TIKTOK: (
-        2200,
-        "a TikTok caption: casual and punchy, one line, three or four hashtags",
-    ),
-    Platform.FACEBOOK: (
-        63206,
-        "a Facebook reel: friendly, one or two sentences ending with a "
-        "question to the viewers, two hashtags at most",
-    ),
-    Platform.THREADS: (
-        500,
-        "a Threads post: conversational, one or two sentences, one hashtag at most",
-    ),
-    Platform.LINKEDIN: (
-        3000,
-        "a LinkedIn post: professional, what the viewer learns or why it "
-        "matters, two or three sentences, three hashtags at most",
-    ),
-    Platform.BLUESKY: (300, "a Bluesky post: plain and direct, two hashtags at most"),
-    Platform.X: (280, "an X post: one line, two hashtags at most"),
+# How each platform's posts read. Facebook's limit is far longer than a post
+# should be: its style keeps it short.
+_STYLES = {
+    Platform.YOUTUBE: "a YouTube Shorts description: one or two short sentences, then "
+    "#shorts and two or three hashtags",
+    Platform.INSTAGRAM: "an Instagram reel caption: a hook, a short sentence, an "
+    "invitation to save or share, then three to five hashtags",
+    Platform.TIKTOK: "a TikTok caption: casual and punchy, one line, three or four "
+    "hashtags",
+    Platform.FACEBOOK: "a Facebook reel: friendly, one or two sentences ending with a "
+    "question to the viewers, two hashtags at most",
+    Platform.THREADS: "a Threads post: conversational, one or two sentences, one "
+    "hashtag at most",
+    Platform.LINKEDIN: "a LinkedIn post: professional, what the viewer learns or why "
+    "it matters, two or three sentences, three hashtags at most",
+    Platform.BLUESKY: "a Bluesky post: plain and direct, two hashtags at most",
+    Platform.X: "an X post: one line, two hashtags at most",
 }
 
 _INSTRUCTIONS = """\
@@ -94,7 +76,9 @@ def write(caption: str, platforms: Sequence[Platform]) -> dict[Platform, str]:
     written = {}
     for platform in platforms:
         text = reply.get(platform.value)
-        if isinstance(text, str) and 0 < len(text.strip()) <= _PLATFORMS[platform][0]:
+        if not isinstance(text, str):
+            continue
+        if 0 < len(text.strip()) <= max_caption_length_for(platform):
             written[platform] = text.strip()
     return written
 
@@ -102,8 +86,8 @@ def write(caption: str, platforms: Sequence[Platform]) -> dict[Platform, str]:
 def _ask(caption: str, platforms: Sequence[Platform]) -> dict[str, Any] | None:
     """The model's answer as an object, or None. Never logs the key."""
     listed = "\n".join(
-        f"- {platform.value} (at most {_PLATFORMS[platform][0]} characters): "
-        f"{_PLATFORMS[platform][1]}"
+        f"- {platform.value} (at most {max_caption_length_for(platform)} characters): "
+        f"{_STYLES[platform]}"
         for platform in platforms
     )
     headers = {}

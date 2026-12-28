@@ -110,10 +110,10 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   3. It moves the due targets on. It locks their posts with `skip_locked`, so two ticks never take the same post.
 - A target moves through `scheduled`, `uploading`, `processing`, then `published` or `failed`. Each move touches its post (`Post.touch`), so `GET posts?updated_since` sees it.
 - **Locks:** every change locks the post, then its targets, then a deletion job, as rescheduling and cancelling do, so they never wait on each other in a circle (`publishing/locks.py`). Nothing is locked while a platform is called.
-- **A post is never published twice.** Each publish call counts as an attempt (`attempts`). From the second on, the worker first asks the adapter whether the post already exists (`exists`, by the target's id as reference). A network error is tried 3 times, a minute more apart each time; any other refusal fails at once.
+- **A post is never published twice.** Each publish call counts as an attempt (`attempts`). From the second on, the worker first asks the adapter whether the post already exists (`exists`, by the target's id as reference). A network error is tried 3 times, a minute more apart each time. So is a refused sign-in that renews, a minute later. Any other refusal fails at once.
 - **An upload is never stuck.** One taken up again after its 3 attempts only asks the platform: a post found goes on to `processing`; otherwise the target fails with `unknown`.
 - A `processing` target whose platform answers "still processing" is left as it is, so the app doesn't fetch the post again every minute.
-- A missing account, or a sign-in that has ended, fails the target with `signInExpired`.
+- A missing account, or a sign-in that has ended and won't renew, fails the target with `signInExpired`. A `processing` target is asked about once more as soon as its sign-in is renewed.
 - **Activity and pushes:**
   - Each failed target records a `failed` item with its platform.
   - A `published` item is recorded once nothing due is still on its way. Its `platform_count` counts the platforms published since the post's last `published` item, so a post with a time per platform gets one item per time.
@@ -158,7 +158,8 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Automatic steps** run in Celery (`delete_on_platform`):
   - A target still `uploading` is looked at again every minute until it settles.
   - A target with no post on the platform, or one already `removed` there, needs no call.
-  - Network errors are tried 3 times; a refusal or an ended sign-in fails the step.
+  - Network errors, and a refused sign-in that renews, are tried 3 times; any other refusal, or an ended sign-in, fails the step.
+  - A post whose account is disconnected or assisted now waits for the creator: no sign-in will come back to it.
 - **Assisted steps** wait for the creator's confirm, which during a deletion confirms the step, not the post.
 - Starting the job again restarts the failed steps (F7's Retry) and leaves the others.
 - **Finishing:** when every step is `removed`, the post goes, with its stored video unless another post or draft uses it. Nothing is given back to the month.
@@ -189,6 +190,10 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - Where the access token ends before the sign-in and the adapter calls with the stored one (Bluesky's 2 hours), the account keeps its end (`access_expires_at`), and `fresh_credentials_for` renews it 15 minutes ahead. The hourly task leaves those to the calls.
   - When a platform sends no new refresh token, the old one is kept.
   - An outage (`network`, `unknown`) waits for the next run. Any other refusal ends the sign-in at once.
+- **A refused call** (`check_refused_sign_in`): when a publish, status, numbers, edit or delete call answers `signInExpired`, the server doesn't wait for the known end, which some platforms never give.
+  - With a refresh token, it renews the sign-in at once. If that works, only the access token had ended, and the call is made again. If the platform refuses, the sign-in ends: the account is `expired`, and the reminder follows.
+  - Without one (Instagram), the sign-in ends at once.
+  - Credentials replaced since the call began (a renewal, a reconnection) are left alone.
 - **Reminders:** a sign-in that ends within 7 days, or has ended, gets one `reconnectNeeded` activity item with a push. A new sign-in brings a new expiry and re-arms the reminder.
 - **v1 default:** one account per platform. Connecting a platform that is already connected reconnects it.
 
@@ -219,7 +224,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Sign-in:** Google's access tokens last an hour, so each adapter call asks for a new one with the refresh token. `sign_in_expires_at` is the end of the refresh token when Google gives one, else `null`; never the access token's hour, which would show every account as expiring and remind the creator every hour.
   - The creator can untick YouTube on Google's page, or have no channel: the connection is refused (`rejected`).
   - Revoking one token ends every token the Google project has for that account. So a reconnect doesn't revoke the old one (`revoking_ends_every_sign_in`); disconnecting, or going assisted, does.
-  - **Known gap:** a sign-in with no known end that the creator withdraws at Google still shows as connected. The next call fails with `signInExpired`.
+  - A sign-in with no known end that the creator withdraws at Google shows as connected until the next call to YouTube, which ends it (Accounts, a refused call).
 - **Upload:** one resumable session, streamed from storage in 8 MiB chunks. `YOUTUBE_PRIVACY` says who sees the video: `private` unless set, as YouTube's own default is public.
 - **Never twice:** YouTube lists a video from the moment a session opens, even if nothing arrives, so a second session is a second video. The session's address is therefore kept in the cache for 7 days, by the target's id, before the first byte leaves.
   - `exists` asks that session: one that finished gives its answer again, so a lost answer is found.
@@ -264,7 +269,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Never twice:** the post's record key is chosen before the first byte leaves, and kept in the cache for a day, by the target's id, with the video's job. Bluesky refuses a second post with the same key, and knows a video sent again by its bytes, so a lost answer never makes a second post.
   - A retry after an edit sends the new text, as long as the post isn't made yet.
 - **Deletion** is real. A post deleted while its video is prepared is dropped from the cache and never goes up. One the creator deletes on Bluesky stays deleted.
-- **Text:** cut at 300 characters (Bluesky's limit is 300 graphemes). Hashtags and links are marked (facets), or Bluesky shows them as plain text. Mentions are not.
+- **Text:** D8 and the server stop one over 300 characters (`caption_limits.json`; Bluesky's limit is 300 graphemes), and the adapter cuts what still is. Hashtags and links are marked (facets), or Bluesky shows them as plain text. Mentions are not.
 - **Edits:** none. Seen on 22 December 2026: Bluesky allows edits for five minutes after a post, in beta, which is too soon for pushIt's.
 - **Numbers:** likes and replies. Bluesky counts no views: they stay 0 on the wire, and the app shows none.
 - **Errors:** an outage or too many calls is `network`; an ended or refused token, `signInExpired`; anything else, `rejectedByPlatform`. An account whose e-mail isn't confirmed may not post videos: `rejectedByPlatform`, with Bluesky's words.
