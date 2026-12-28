@@ -12,8 +12,13 @@ import uuid
 from django.db import transaction
 from django.utils import timezone
 
+from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
-from pushit.accounts.services import EXPIRING_SOON_WITHIN, credentials_for
+from pushit.accounts.services import (
+    EXPIRING_SOON_WITHIN,
+    credentials_for,
+    health_of,
+)
 from pushit.activity.choices import ActivityKind
 from pushit.activity.services import record_and_notify
 from pushit.core.choices import AccountMode, Platform
@@ -38,6 +43,26 @@ def fresh_credentials_for(account_id: uuid.UUID) -> Credentials:
         account = ConnectedAccount.objects.select_for_update().get(pk=account_id)
         _renew_if_due(account)
         return credentials_for(account)
+
+
+def check_refused_sign_in(account_id: uuid.UUID, refused: Credentials) -> bool:
+    """Called when a platform refuses these credentials as signed out. Renews
+    the sign-in, or ends it here too, whatever its known end. True when it may
+    still work: renewed now, replaced since that call began, or not known, as
+    the platform could not be asked."""
+    with transaction.atomic():
+        account = (
+            ConnectedAccount.objects.select_for_update().filter(pk=account_id).first()
+        )
+        if account is None or not account.access_token:
+            return False
+        if account.access_token != refused.access_token:
+            return True
+        if account.refresh_token:
+            _renew(account)
+        else:
+            _end_sign_in(account)
+        return health_of(account) != AccountHealth.EXPIRED
 
 
 def renew_due_sign_ins() -> None:
@@ -90,16 +115,20 @@ def remind_to_reconnect() -> None:
 def _renew_if_due(account: ConnectedAccount) -> None:
     """Called with the row locked. Due-ness is read again here: another
     holder of the lock may have renewed it meanwhile."""
-    now = timezone.now()
     expires_at = account.sign_in_expires_at
     if (
         account.mode != AccountMode.AUTOMATIC
         or not account.access_token
         or not account.refresh_token
         or expires_at is None
-        or expires_at >= now + RENEW_AHEAD
+        or expires_at >= timezone.now() + RENEW_AHEAD
     ):
         return
+    _renew(account)
+
+
+def _renew(account: ConnectedAccount) -> None:
+    """Called with the row locked, on an account with a refresh token."""
     try:
         renewed = adapter_for(Platform(account.platform)).refresh(
             credentials_for(account)
@@ -111,12 +140,19 @@ def _renew_if_due(account: ConnectedAccount) -> None:
         logger.info(
             "%s refused to renew account %s: %s", account.platform, account.pk, error
         )
-        account.refresh_token = None
-        account.sign_in_expires_at = min(expires_at, now)
-        account.save(update_fields=["refresh_token", "sign_in_expires_at"])
+        _end_sign_in(account)
         return
     account.access_token = renewed.access_token
     # Some platforms keep the refresh token and send none back.
     account.refresh_token = renewed.refresh_token or account.refresh_token
     account.sign_in_expires_at = renewed.expires_at
     account.save(update_fields=["access_token", "refresh_token", "sign_in_expires_at"])
+
+
+def _end_sign_in(account: ConnectedAccount) -> None:
+    """The account shows as expired from now on, and remind_to_reconnect
+    tells the creator."""
+    now = timezone.now()
+    account.refresh_token = None
+    account.sign_in_expires_at = min(account.sign_in_expires_at or now, now)
+    account.save(update_fields=["refresh_token", "sign_in_expires_at"])

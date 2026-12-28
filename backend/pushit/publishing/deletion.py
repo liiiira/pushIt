@@ -24,7 +24,7 @@ from pushit.posts.models import Post, PostTarget
 from pushit.posts.selectors import found
 from pushit.posts.services import delete_post
 from pushit.publishing import locks
-from pushit.publishing.calls import Retry, credentials_of, retry_on_network
+from pushit.publishing.calls import Retry, after_refusal, credentials_of
 from pushit.publishing.choices import DeletionOutcome
 from pushit.publishing.models import DeletionJob, DeletionStep
 from pushit.users.models import User
@@ -127,7 +127,8 @@ def _delete_on_platform(
     except NotPermittedError:
         return DeletionOutcome.AWAITING_USER
     except PlatformError as error:
-        return retry_on_network(error, step.attempts) or DeletionOutcome.FAILED
+        retry = after_refusal(target, credentials, error, step.attempts)
+        return retry or DeletionOutcome.FAILED
     return DeletionOutcome.REMOVED
 
 

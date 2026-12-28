@@ -1,4 +1,5 @@
 import datetime as dt
+import uuid
 from typing import Any
 
 import pytest
@@ -6,7 +7,11 @@ from django.conf import settings
 
 from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
-from pushit.accounts.renewal import RENEW_AHEAD, fresh_credentials_for
+from pushit.accounts.renewal import (
+    RENEW_AHEAD,
+    check_refused_sign_in,
+    fresh_credentials_for,
+)
 from pushit.accounts.services import credentials_for, health_of
 from pushit.accounts.tasks import keep_sign_ins_fresh
 from pushit.activity.choices import ActivityKind
@@ -186,6 +191,88 @@ class TestFreshCredentials:
     def test_an_assisted_account_has_none(self) -> None:
         with pytest.raises(ValidationFailed):
             fresh_credentials_for(assisted().id)
+
+
+class TestRefusedSignIn:
+    """A platform refused a call as signed out, long before the sign-in's
+    known end, or with no known end at all."""
+
+    def test_a_stale_access_token_is_renewed(self, renewals) -> None:
+        refused = account()
+
+        assert check_refused_sign_in(refused.id, credentials_for(refused)) is True
+
+        assert renewals == ["1//refresh"]
+        refused.refresh_from_db()
+        assert refused.access_token.startswith("sandbox-access-")
+        assert health_of(refused) == AccountHealth.CONNECTED
+
+    @pytest.mark.parametrize("ends", [None, NOW + dt.timedelta(days=60)])
+    def test_one_the_platform_will_not_renew_ends_and_reminds_once(
+        self, monkeypatch: pytest.MonkeyPatch, ends: dt.datetime | None
+    ) -> None:
+        monkeypatch.setenv("PUSHIT_SANDBOX_FAILURES", "youtube:refresh:signInExpired")
+        refused = account(sign_in_expires_at=ends)
+
+        for _ in range(2):
+            assert check_refused_sign_in(refused.id, credentials_for(refused)) is False
+            refused.refresh_from_db()
+            run()
+
+        assert (refused.refresh_token, refused.sign_in_expires_at) == (None, NOW)
+        assert health_of(refused) == AccountHealth.EXPIRED
+        assert ActivityItem.objects.get().kind == ActivityKind.RECONNECT_NEEDED
+
+    def test_one_with_nothing_to_renew_with_ends_at_once(self, renewals) -> None:
+        refused = account(platform=Platform.INSTAGRAM, refresh_token=None)
+
+        assert check_refused_sign_in(refused.id, credentials_for(refused)) is False
+
+        assert renewals == []
+        refused.refresh_from_db()
+        assert health_of(refused) == AccountHealth.EXPIRED
+
+    def test_one_that_had_ended_keeps_its_end(self) -> None:
+        ended = NOW - dt.timedelta(days=1)
+        refused = account(refresh_token=None, sign_in_expires_at=ended)
+
+        assert check_refused_sign_in(refused.id, credentials_for(refused)) is False
+
+        refused.refresh_from_db()
+        assert refused.sign_in_expires_at == ended
+
+    def test_an_outage_ends_nothing(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("PUSHIT_SANDBOX_FAILURES", "youtube:refresh:network")
+        refused = account(sign_in_expires_at=None)
+
+        assert check_refused_sign_in(refused.id, credentials_for(refused)) is True
+
+        refused.refresh_from_db()
+        assert (refused.refresh_token, refused.sign_in_expires_at) == (
+            "1//refresh",
+            None,
+        )
+
+    def test_a_sign_in_made_since_is_left_alone(self, renewals) -> None:
+        """The creator reconnected while the call with the old one ran."""
+        reconnected = account(platform=Platform.INSTAGRAM, refresh_token=None)
+        old = Credentials(access_token="old", refresh_token=None, expires_at=None)
+
+        assert check_refused_sign_in(reconnected.id, old) is True
+
+        assert renewals == []
+        reconnected.refresh_from_db()
+        assert health_of(reconnected) == AccountHealth.CONNECTED
+
+    def test_an_account_assisted_or_gone_since_has_no_sign_in(self) -> None:
+        old = Credentials(access_token="old", refresh_token=None, expires_at=None)
+        since = assisted()
+
+        assert check_refused_sign_in(since.id, old) is False
+        assert check_refused_sign_in(uuid.uuid4(), old) is False
+
+        since.refresh_from_db()
+        assert since.sign_in_expires_at is None
 
 
 class TestReminders:
