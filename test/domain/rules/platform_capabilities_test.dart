@@ -2,6 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/domain/domain.dart';
 
 void main() {
+  test('givesViews: not on TikTok, which gives no numbers, nor Bluesky', () {
+    expect(PlatformId.values.where((p) => !givesViews(p)), [
+      PlatformId.tiktok,
+      PlatformId.bluesky,
+    ]);
+  });
+
   group('capabilityOf', () {
     test('matches the spec table for every platform', () {
       const expected = {

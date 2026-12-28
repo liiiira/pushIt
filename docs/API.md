@@ -272,7 +272,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
  is_draft, created_at, updated_at}
 ```
 
-Every key is always present. `?` means the value can be `null`. `tiktok` is `null` when TikTok is not a target. Targets are in `PlatformId` order. A copy's `title` is always `null`: titles are the post's (until 0.3.6, YouTube's copy held it; migration `posts.0003` moved them).
+Every key is always present. `?` means the value can be `null`. `tiktok` is `null` when TikTok is not a target. Targets are in `PlatformId` order. `stats.views` is 0 for a platform that counts none (Bluesky): the app shows no views for it (`givesViews`). A copy's `title` is always `null`: titles are the post's (until 0.3.6, YouTube's copy held it; migration `posts.0003` moved them).
 
 **Draft,** as sent by the app:
 

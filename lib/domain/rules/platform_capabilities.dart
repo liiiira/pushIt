@@ -92,3 +92,8 @@ PlatformCapability capabilityOf(PlatformId platform) => switch (platform) {
 /// Whether the platform's API gives a post's views, likes and comments.
 /// Twin of `gives_numbers` in backend/pushit/platforms/capabilities.py.
 bool givesNumbers(PlatformId platform) => platform != PlatformId.tiktok;
+
+/// Whether [platform] says how often a post was viewed. Bluesky counts no
+/// views, among the numbers it gives; the wire has 0 for them.
+bool givesViews(PlatformId platform) =>
+    givesNumbers(platform) && platform != PlatformId.bluesky;

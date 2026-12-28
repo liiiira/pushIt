@@ -86,6 +86,39 @@ void main() {
     expect(find.text('Failed on TikTok'), findsNothing);
   });
 
+  testAcrossLayouts('F3: Bluesky counts no views, so none are shown', (
+    tester,
+    layout,
+  ) async {
+    await pump(
+      tester,
+      layout,
+      PostDetailState(
+        status: ViewStatus.ready,
+        post: _fixture(FixtureIds.morningBroll).copyWith(
+          targets: [
+            PostTarget(
+              platform: PlatformId.bluesky,
+              scheduledAt: testNow,
+              status: TargetStatus.published,
+              stats: PostStats(
+                views: null,
+                likes: 12,
+                comments: 4,
+                refreshedAt: testNow,
+              ),
+            ),
+          ],
+        ),
+        showsStatistics: true,
+      ),
+    );
+
+    expect(find.text('Views'), findsNothing);
+    expect(find.text('Likes'), findsOneWidget);
+    expect(find.text('Published · 12 likes'), findsOneWidget);
+  });
+
   testAcrossLayouts('F3: a scheduled post can change its time', (
     tester,
     layout,

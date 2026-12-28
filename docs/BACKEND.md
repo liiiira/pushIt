@@ -266,7 +266,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
 - **Deletion** is real. A post deleted while its video is prepared is dropped from the cache and never goes up. One the creator deletes on Bluesky stays deleted.
 - **Text:** cut at 300 characters (Bluesky's limit is 300 graphemes). Hashtags and links are marked (facets), or Bluesky shows them as plain text. Mentions are not.
 - **Edits:** none. Seen on 22 December 2026: Bluesky allows edits for five minutes after a post, in beta, which is too soon for pushIt's.
-- **Numbers:** likes and replies. Bluesky counts no views, so views stay 0.
+- **Numbers:** likes and replies. Bluesky counts no views: they stay 0 on the wire, and the app shows none.
 - **Errors:** an outage or too many calls is `network`; an ended or refused token, `signInExpired`; anything else, `rejectedByPlatform`. An account whose e-mail isn't confirmed may not post videos: `rejectedByPlatform`, with Bluesky's words.
 - **Limits:** a video of 300 MB and 10 minutes at most (`docs/api/cases/video_limits.json`), and a number of videos per day that Bluesky doesn't publish.
 

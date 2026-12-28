@@ -1,10 +1,14 @@
 """Connecting Bluesky itself: the creator types their handle and an app
 password on pushIt's page, then the app finishes as for any platform."""
 
+import sys
 from typing import Any
 
 import pytest
+from django.core.signals import got_request_exception
+from django.http import HttpRequest
 from django.test import Client
+from django.views.debug import ExceptionReporter
 from rest_framework.test import APIClient
 
 from pushit.accounts.models import ConnectedAccount
@@ -123,6 +127,32 @@ def test_an_outage_says_to_try_again(page: str, bluesky: FakeBluesky) -> None:
 
     assert typed.status_code == 400
     assert "try again" in typed.content.decode().lower()
+
+
+def test_an_error_report_never_tells_the_password(
+    page: str, bluesky: FakeBluesky
+) -> None:
+    """Django's error email lists the form's fields and, as HTML, what each
+    function held. Here Bluesky's answer lacks the tokens."""
+    bluesky.fail("POST", f"{PDS}/com.atproto.server.createSession", answer(200, {}))
+    reports: list[str] = []
+
+    def report(request: HttpRequest, **_: Any) -> None:
+        reporter = ExceptionReporter(request, *sys.exc_info())
+        reports.extend([reporter.get_traceback_text(), reporter.get_traceback_html()])
+
+    got_request_exception.connect(report)
+    try:
+        with pytest.raises(KeyError):
+            type_in(page)
+    finally:
+        got_request_exception.disconnect(report)
+
+    text, html = reports
+    assert HANDLE in text
+    assert APP_PASSWORD not in text
+    assert "sign_in" in html
+    assert APP_PASSWORD not in html
 
 
 def test_an_unknown_attempt_is_an_invalid_link(bluesky: FakeBluesky) -> None:

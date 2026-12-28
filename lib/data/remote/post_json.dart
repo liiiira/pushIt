@@ -44,21 +44,24 @@ Post postFromJson(JsonMap json) => Post(
 
 PostTarget _targetFromJson(JsonMap json) {
   final url = json.stringOrNull('url');
+  final platform = json.named('platform', PlatformId.values);
   return PostTarget(
-    platform: json.named('platform', PlatformId.values),
+    platform: platform,
     accountId: json.stringOrNull('account_id'),
     scheduledAt: json.timeOrNull('scheduled_at'),
     status: json.named('status', TargetStatus.values),
     url: url == null ? null : Uri.parse(url),
-    stats: json['stats'] == null ? null : _statsFromJson(json.object('stats')),
+    stats: json['stats'] == null
+        ? null
+        : _statsFromJson(json.object('stats'), platform),
     failureReason: json['failure_reason'] == null
         ? null
         : json.named('failure_reason', TargetFailureReason.values),
   );
 }
 
-PostStats _statsFromJson(JsonMap json) => PostStats(
-  views: json.integer('views'),
+PostStats _statsFromJson(JsonMap json, PlatformId platform) => PostStats(
+  views: givesViews(platform) ? json.integer('views') : null,
   likes: json.integer('likes'),
   comments: json.integer('comments'),
   refreshedAt: json.time('refreshed_at'),

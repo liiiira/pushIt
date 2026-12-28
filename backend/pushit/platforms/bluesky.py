@@ -33,6 +33,7 @@ from urllib.parse import urlencode
 import requests
 from django.core.cache import cache
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 
 from pushit.core.choices import Platform
 from pushit.platforms.adapter import (
@@ -114,6 +115,7 @@ class BlueskyAdapter:
         page = redirect_uri.removesuffix("/callback") + "/sign-in"
         return f"{page}?{urlencode({'state': state})}"
 
+    @sensitive_variables("password")
     def sign_in(self, *, identifier: str, password: str) -> str:
         """Signs in with an app password; returns a code for exchange_code,
         which takes it once. The password is used here and never kept."""

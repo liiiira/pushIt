@@ -5,7 +5,7 @@ import 'package:pushit/core/l10n/l10n.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/library/presentation/widgets/post_labels.dart';
 
-/// Total views, likes and comments (F3).
+/// Total views, where a platform counts them, likes and comments (F3).
 class PostStatsRow extends StatelessWidget {
   const new({required this.totals, super.key});
 
@@ -18,10 +18,11 @@ class PostStatsRow extends StatelessWidget {
       spacing: AppSpacing.xxxl,
       runSpacing: AppSpacing.md,
       children: [
-        StatTile(
-          value: context.countLabel(totals.views),
-          label: l10n.libraryDetailViews,
-        ),
+        if (totals.views case final views?)
+          StatTile(
+            value: context.countLabel(views),
+            label: l10n.libraryDetailViews,
+          ),
         StatTile(
           value: context.countLabel(totals.likes),
           label: l10n.libraryDetailLikes,

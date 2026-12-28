@@ -208,7 +208,7 @@ void main() {
         comments: 3,
         refreshedAt: _at,
       );
-      expect(stats.copyWith(views: 9).views, 9);
+      expect(stats.copyWith(views: () => 9).views, 9);
       expect(stats.copyWith(), stats);
     });
 

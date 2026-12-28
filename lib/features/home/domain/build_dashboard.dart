@@ -172,13 +172,8 @@ final class BuildDashboard {
           at.isAfter(now)) {
         continue;
       }
-      total = PostStats(
-        views: total.views + stats.views,
-        likes: total.likes + stats.likes,
-        comments: total.comments + stats.comments,
-        refreshedAt: now,
-      );
+      total += stats;
     }
-    return total;
+    return total.copyWith(refreshedAt: now);
   }
 }
