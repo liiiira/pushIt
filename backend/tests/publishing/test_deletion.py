@@ -7,8 +7,8 @@ import pytest
 import time_machine
 
 from pushit.accounts.choices import AccountHealth
-from pushit.accounts.services import health_of
-from pushit.core.choices import Platform
+from pushit.accounts.services import connect, health_of
+from pushit.core.choices import AccountMode, Platform
 from pushit.core.storage import ensure_bucket
 from pushit.media.models import VideoAsset
 from pushit.platforms.adapter import Credentials, NotPermittedError, PublishRequest
@@ -304,6 +304,27 @@ class TestFailures:
 
         assert outcomes(look(post))["youtube"] == ("automatic", "removed")
         assert still_there(youtube) == 0
+
+    @pytest.mark.parametrize("since", ["assisted", "disconnected"])
+    def test_without_the_account_that_posted_it_the_creator_deletes_it(
+        self, workers, since: str
+    ) -> None:
+        """No sign-in will ever come back to this post, so trying again never
+        helps: it waits for the creator instead of failing."""
+        post = PostFactory()
+        youtube = on_platform(post, Platform.YOUTUBE)
+        if since == "assisted":
+            connect(post.user, Platform.YOUTUBE, AccountMode.ASSISTED)
+        else:
+            youtube.account.delete()
+
+        start(post, workers)
+
+        assert outcomes(look(post))["youtube"] == ("assisted", "awaitingUser")
+        assert still_there(youtube) == 1
+
+        assert confirm(youtube, workers).status_code == 204
+        assert not Post.objects.filter(pk=post.pk).exists()
 
 
 class TestWhilePublishing:
