@@ -44,7 +44,7 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 36 | F2 | Library, empty | `/library, empty` | B | F8 | Empty state; New post | 36 / 90 |
 | 37 | F3 | Post detail | `/library/:postId` | B | F6, F8, F12 | Totals; per-platform status, stats, link; Change time while every platform is still scheduled (When, saved at once, as E4's Reschedule; not in the design) | 37 / 91 |
 | 38 | F4 | Post, failed | `/library/:postId, failed` | B | F6, F9 | Reconnect and retry (showReconnectDialog) | 38 / 92 |
-| 39 | F5 | Edit everywhere | `/library/:postId/edit` | B | F11 | Title and Description on every post (YouTube keeps a title); editable vs not editable per platform; where no platform takes the edit, Save keeps it in pushIt | 39 / 93 |
+| 39 | F5 | Edit everywhere | `/library/:postId/edit` | B | F11 | Title and Description on every post (YouTube keeps a title); editable vs not editable per platform; where no platform takes the edit, Save keeps it in pushIt. A description too long for a platform says so on its row, and Apply waits | 39 / 93 |
 | 40 | F6 | Delete everywhere | `/library/:postId/delete` | B | F8 | Per-platform method; confirm | 40 / 94 |
 | 41 | F7 | Delete result | `/library/:postId/delete/result` | B | F8 | Removed, waiting for user, failed + retry | 41 / 95 |
 | 42 | G1 | Assisted notification | Local notification (or dev-menu simulate) | B | F7 | Open app; remind in 30 min | 42 / 96 |

@@ -12,8 +12,12 @@ from pushit.billing.plans import Plan
 from pushit.core.choices import Platform, in_platform_order
 from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.platforms.capabilities import capability_of
-from pushit.platforms.choices import TikTokPrivacy
-from pushit.platforms.limits import max_caption_length_for, max_duration_for
+from pushit.platforms.choices import EditableField, TikTokPrivacy
+from pushit.platforms.limits import (
+    caption_length,
+    max_caption_length_for,
+    max_duration_for,
+)
 from pushit.posts.choices import PostStatus, ScheduleProblem, TargetStatus
 from pushit.posts.content import Copy
 
@@ -23,6 +27,8 @@ _IN_PROGRESS = {
     TargetStatus.AWAITING_USER,
 }
 _DONE = {TargetStatus.PUBLISHED, TargetStatus.REMOVED}
+# The platform has the post: an edit must go to it.
+ON_PLATFORM = frozenset({TargetStatus.PUBLISHED, TargetStatus.PROCESSING})
 
 
 @dataclass(frozen=True)
@@ -75,14 +81,44 @@ def check_platforms(
         if duration is not None and duration > limit:
             times = {"limit_ms": _ms(limit), "actual_ms": _ms(duration)}
             issues.append(PlatformIssue("durationTooLong", platform, times))
-        length = len(caption_for(caption, copies, platform))
-        max_length = max_caption_length_for(platform)
-        if length > max_length:
-            lengths = {"limit": max_length, "actual": length}
-            issues.append(PlatformIssue("captionTooLong", platform, lengths))
+        issues.extend(_too_long(caption_for(caption, copies, platform), platform))
         if capability_of(platform).requires_paid_plan and not plan.has_x:
             issues.append(PlatformIssue("paidPlanRequired", platform))
     return issues
+
+
+def check_edited_caption(
+    caption: str, *, copies: Sequence[Copy], targets: Mapping[Platform, TargetStatus]
+) -> list[PlatformIssue]:
+    """F5, Edit everywhere: the platforms the post's new caption is too long
+    for, in Platform order. The others don't take it: removed, published where
+    a caption cannot be edited, or with their own text. YouTube's own text is
+    replaced (publishing.editing)."""
+    issues = []
+    for platform in in_platform_order(targets):
+        status = targets[platform]
+        copy = copy_for(copies, platform)
+        has_own_text = copy is not None and copy.text is not None
+        if (
+            status == TargetStatus.REMOVED
+            or (status in ON_PLATFORM and not _takes_caption_edits(platform))
+            or (has_own_text and platform != Platform.YOUTUBE)
+        ):
+            continue
+        issues.extend(_too_long(caption, platform))
+    return issues
+
+
+def _takes_caption_edits(platform: Platform) -> bool:
+    return EditableField.CAPTION in capability_of(platform).editable_fields
+
+
+def _too_long(text: str, platform: Platform) -> list[PlatformIssue]:
+    length, limit = caption_length(text, platform), max_caption_length_for(platform)
+    if length <= limit:
+        return []
+    lengths = {"limit": limit, "actual": length}
+    return [PlatformIssue("captionTooLong", platform, lengths)]
 
 
 def check_schedule(

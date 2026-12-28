@@ -188,6 +188,49 @@ void main() {
     );
   });
 
+  test('a description too long for a platform that takes it waits', () {
+    final scheduled = ready.copyWith(
+      post: () => _post.copyWith(
+        targets: const [
+          PostTarget(
+            platform: PlatformId.youtube,
+            status: TargetStatus.published,
+          ),
+          PostTarget(
+            platform: PlatformId.bluesky,
+            status: TargetStatus.scheduled,
+          ),
+        ],
+      ),
+    );
+    final tooLong = scheduled.copyWith(caption: 'a' * 301);
+    expect(tooLong.canApply, isFalse);
+    expect(tooLong.captionIssues.single.platform, PlatformId.bluesky);
+
+    // The edit is sent without the spaces around it.
+    final fits = scheduled.copyWith(caption: '${'a' * 300}  ');
+    expect(fits.captionIssues, isEmpty);
+    expect(fits.canApply, isTrue);
+  });
+
+  test('a description too long already does not stop a new title', () {
+    final before = ready.copyWith(
+      post: () => _post.copyWith(
+        caption: 'a' * 301,
+        targets: const [
+          PostTarget(
+            platform: PlatformId.bluesky,
+            status: TargetStatus.scheduled,
+          ),
+        ],
+      ),
+      title: 'Morning light',
+      caption: 'a' * 301,
+    );
+    expect(before.captionIssues, isEmpty);
+    expect(before.canApply, isTrue);
+  });
+
   test('a post scheduled without a description can still be edited', () {
     final noDescription = EditEverywhereState(
       status: ViewStatus.ready,

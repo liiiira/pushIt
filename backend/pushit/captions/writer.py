@@ -21,7 +21,7 @@ from django.conf import settings
 
 from pushit.core.choices import Platform
 from pushit.platforms.http import Http
-from pushit.platforms.limits import max_caption_length_for
+from pushit.platforms.limits import caption_length, max_caption_length_for
 
 logger = logging.getLogger(__name__)
 
@@ -78,8 +78,9 @@ def write(caption: str, platforms: Sequence[Platform]) -> dict[Platform, str]:
         text = reply.get(platform.value)
         if not isinstance(text, str):
             continue
-        if 0 < len(text.strip()) <= max_caption_length_for(platform):
-            written[platform] = text.strip()
+        text = text.strip()
+        if 0 < caption_length(text, platform) <= max_caption_length_for(platform):
+            written[platform] = text
     return written
 
 

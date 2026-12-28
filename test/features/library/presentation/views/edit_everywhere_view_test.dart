@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:pushit/core/design_system/widgets/app_list_row.dart';
 import 'package:pushit/core/design_system/widgets/primary_button.dart';
 import 'package:pushit/core/view_status.dart';
 import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
@@ -115,6 +116,47 @@ void main() {
     expect(applyButton(tester).onPressed, isNotNull);
     await tester.tap(find.text('Save'));
     verify(() => cubit.applyTapped()).called(1);
+  });
+
+  testAcrossLayouts('a description too long says where, and by how much', (
+    tester,
+    layout,
+  ) async {
+    final scheduled = _broll.copyWith(
+      targets: [
+        _broll.targetFor(PlatformId.youtube)!,
+        const PostTarget(
+          platform: PlatformId.bluesky,
+          status: TargetStatus.scheduled,
+        ),
+      ],
+    );
+    await pump(
+      tester,
+      _ready.copyWith(post: () => scheduled, caption: 'a' * 301),
+      layout: layout,
+    );
+
+    final bluesky = find.widgetWithText(AppListRow, 'Bluesky');
+    await tester.scrollUntilVisible(
+      bluesky,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.descendant(
+        of: bluesky,
+        matching: find.text('Text too long: 301 characters, limit is 300'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: bluesky, matching: find.byType(Icon)),
+      findsNothing,
+      reason: 'no check mark',
+    );
+    expect(find.text('Title and description'), findsOneWidget);
+    expect(applyButton(tester).onPressed, isNull);
   });
 
   testWidgets('the title holds at most what YouTube takes', (tester) async {

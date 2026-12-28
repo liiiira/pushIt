@@ -54,5 +54,12 @@ _MAX_CAPTION_LENGTHS = {
 
 
 def max_caption_length_for(platform: Platform) -> int:
-    """The longest text the platform takes with a video, in code points (len)."""
+    """The longest text the platform takes with a video, by caption_length."""
     return _MAX_CAPTION_LENGTHS[platform]
+
+
+def caption_length(text: str, platform: Platform) -> int:
+    """In code points; in UTF-16 units for TikTok, where an emoji is two."""
+    if platform == Platform.TIKTOK:
+        return len(text.encode("utf-16-le", "surrogatepass")) // 2
+    return len(text)

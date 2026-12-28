@@ -18,13 +18,11 @@ from pushit.platforms.choices import EditableField
 from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
+from pushit.posts.rules import ON_PLATFORM, check_edited_caption
 from pushit.posts.selectors import found
 from pushit.publishing.calls import check_sign_in, credentials_of
 from pushit.publishing.choices import EditOutcome
 from pushit.users.models import User
-
-# The platform has the post: an edit must go to it.
-_ON_PLATFORM = (TargetStatus.PUBLISHED, TargetStatus.PROCESSING)
 
 
 @dataclass(frozen=True)
@@ -54,12 +52,14 @@ def edit_everywhere(
         if post.is_draft:
             raise refused("id", "draft")
         targets = list(post.targets.exclude(status=TargetStatus.REMOVED))
+        if caption is not None:
+            _refuse_too_long(caption, post, targets)
         _write(post, title=title, caption=caption, targets=targets)
     results = {}
     for target in targets:
         platform = Platform(target.platform)
         editable = capability_of(platform).editable_fields & sent
-        if target.status not in _ON_PLATFORM:
+        if target.status not in ON_PLATFORM:
             results[platform] = EditOutcome.APPLIED
         elif not editable:
             results[platform] = EditOutcome.NOT_SUPPORTED
@@ -73,6 +73,18 @@ def edit_everywhere(
         EditResult(platform, results[platform])
         for platform in in_platform_order(results)
     ]
+
+
+def _refuse_too_long(caption: str, post: Post, targets: list[PostTarget]) -> None:
+    issues = check_edited_caption(
+        caption,
+        copies=post.copies,
+        targets={
+            Platform(target.platform): TargetStatus(target.status) for target in targets
+        },
+    )
+    if issues:
+        raise refused("caption", "captionTooLong")
 
 
 def _ask(target: PostTarget, *, title: str | None, caption: str | None) -> EditOutcome:

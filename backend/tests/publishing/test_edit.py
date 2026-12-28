@@ -258,3 +258,31 @@ def test_a_post_of_someone_else_is_not_found() -> None:
     assert response.status_code == 404
     post.refresh_from_db()
     assert post.caption != "New caption"
+
+
+def test_a_caption_too_long_for_a_platform_changes_nothing(edits) -> None:
+    """Bluesky would post it cut, with no word about it."""
+    post = PostFactory()
+    on_platform(post, Platform.YOUTUBE)
+    TargetFactory(
+        post=post, platform=Platform.BLUESKY, scheduled_at=NOW + dt.timedelta(days=1)
+    )
+
+    response = edit(post, {"title": "New title", "caption": "a" * 301})
+
+    assert response.status_code == 400
+    assert response.json()["error"]["fields"] == {"caption": ["captionTooLong"]}
+    assert edits == []
+    before = (post.title, post.caption)
+    post.refresh_from_db()
+    assert (post.title, post.caption) == before
+
+
+def test_a_new_title_alone_leaves_a_long_caption_be(edits) -> None:
+    """A post scheduled before pushIt checked lengths can still be renamed."""
+    post = PostFactory(caption="a" * 301)
+    TargetFactory(
+        post=post, platform=Platform.BLUESKY, scheduled_at=NOW + dt.timedelta(days=1)
+    )
+
+    assert edit(post, {"title": "New title"}).status_code == 200
