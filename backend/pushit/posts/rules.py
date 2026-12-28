@@ -4,7 +4,7 @@ Twins of lib/domain/rules. Both sides run the cases in docs/api/cases/.
 """
 
 import datetime as dt
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from pushit.accounts.choices import AccountHealth
@@ -13,7 +13,7 @@ from pushit.core.choices import Platform, in_platform_order
 from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import TikTokPrivacy
-from pushit.platforms.limits import max_duration_for
+from pushit.platforms.limits import max_caption_length_for, max_duration_for
 from pushit.posts.choices import PostStatus, ScheduleProblem, TargetStatus
 from pushit.posts.content import Copy
 
@@ -48,6 +48,8 @@ class PlatformIssue:
 def check_platforms(
     platforms: Iterable[Platform],
     *,
+    caption: str,
+    copies: Sequence[Copy],
     size_bytes: int | None,
     duration: dt.timedelta | None,
     tiktok_privacy: TikTokPrivacy | None,
@@ -57,7 +59,7 @@ def check_platforms(
     """The platform check (D8). An empty list means ready.
 
     Issues come in a stable order: the file size, then each selected platform in
-    Platform order (connection, TikTok privacy, duration, plan).
+    Platform order (connection, TikTok privacy, duration, caption, plan).
     """
     issues = []
     if size_bytes is not None and size_bytes > MAX_VIDEO_SIZE_BYTES:
@@ -73,6 +75,11 @@ def check_platforms(
         if duration is not None and duration > limit:
             times = {"limit_ms": _ms(limit), "actual_ms": _ms(duration)}
             issues.append(PlatformIssue("durationTooLong", platform, times))
+        length = len(caption_for(caption, copies, platform))
+        max_length = max_caption_length_for(platform)
+        if length > max_length:
+            lengths = {"limit": max_length, "actual": length}
+            issues.append(PlatformIssue("captionTooLong", platform, lengths))
         if capability_of(platform).requires_paid_plan and not plan.has_x:
             issues.append(PlatformIssue("paidPlanRequired", platform))
     return issues

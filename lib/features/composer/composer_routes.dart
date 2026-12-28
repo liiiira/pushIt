@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:pushit/app/router/route_paths.dart';
+import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/presentation/pages/composer_shell.dart';
 import 'package:pushit/features/composer/presentation/pages/drafts_page.dart';
 import 'package:pushit/features/composer/presentation/pages/pick_video_page.dart';
@@ -10,6 +11,12 @@ import 'package:pushit/features/composer/presentation/views/cover_view.dart';
 import 'package:pushit/features/composer/presentation/views/scheduled_view.dart';
 import 'package:pushit/features/composer/presentation/views/tiktok_settings_view.dart';
 import 'package:pushit/features/composer/presentation/views/upload_view.dart';
+
+/// D5, on the platform its address names (from D8), if any.
+CaptionsView _captions(GoRouterState state) {
+  final platform = state.uri.queryParameters[RouteSegments.platform];
+  return CaptionsView(initial: PlatformId.values.asNameMap()[platform]);
+}
 
 /// D1–D13, full screen on the root navigator. D9–D11 are sheets.
 ///
@@ -32,7 +39,7 @@ List<RouteBase> composerRoutes() => [
             routes: [
               GoRoute(
                 path: RouteSegments.captions,
-                builder: (_, _) => const CaptionsView(),
+                builder: (_, state) => _captions(state),
               ),
               GoRoute(
                 path: RouteSegments.cover,

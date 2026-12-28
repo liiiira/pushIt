@@ -377,6 +377,19 @@ class TestSchedule:
 
         assert response.json()["error"]["fields"] == {"platforms": ["notConnected"]}
 
+    def test_a_text_too_long_for_a_platform_is_refused(
+        self, client, user, video
+    ) -> None:
+        AccountFactory(user=user, platform=Platform.BLUESKY)
+        draft = draft_of(video, platforms=["bluesky"], schedule=at(TOMORROW))
+        draft["caption"] = "a" * 301
+
+        refused = schedule(client, draft)
+        assert refused.json()["error"]["fields"] == {"platforms": ["captionTooLong"]}
+
+        draft["copies"] = [{"platform": "bluesky", "title": None, "text": "Short"}]
+        assert schedule(client, draft).status_code == 201
+
     def test_x_needs_a_paid_plan(self, client, user, video) -> None:
         AccountFactory(user=user, platform=Platform.X)
         draft = draft_of(video, platforms=["x"], schedule=at(TOMORROW))

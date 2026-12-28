@@ -1,8 +1,9 @@
-"""Video limits, each checked on 2 Dec 2026 against the source above it.
+"""What each platform takes: the longest video and the longest text.
 
-Twin of lib/domain/rules/video_limits.dart. Both sides run
-docs/api/cases/video_limits.json. The size limit is in core.limits, as media
-needs it too.
+Twin of lib/domain/rules/video_limits.dart (checked on 2 Dec 2026) and
+caption_limits.dart (28 Dec 2026), which give each caption limit's source.
+Both sides run docs/api/cases/video_limits.json and caption_limits.json. The
+size limit is in core.limits, as media needs it too.
 """
 
 import datetime as dt
@@ -38,3 +39,20 @@ _MAX_DURATIONS = {
 def max_duration_for(platform: Platform) -> dt.timedelta:
     """The longest video the platform accepts as a short."""
     return _MAX_DURATIONS[platform]
+
+
+_MAX_CAPTION_LENGTHS = {
+    Platform.YOUTUBE: 5000,
+    Platform.INSTAGRAM: 2200,
+    Platform.TIKTOK: 2200,
+    Platform.FACEBOOK: 63206,
+    Platform.THREADS: 500,
+    Platform.LINKEDIN: 3000,
+    Platform.BLUESKY: 300,
+    Platform.X: 280,
+}
+
+
+def max_caption_length_for(platform: Platform) -> int:
+    """The longest text the platform takes with a video, in code points (len)."""
+    return _MAX_CAPTION_LENGTHS[platform]

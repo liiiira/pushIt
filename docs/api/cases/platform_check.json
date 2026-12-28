@@ -1,5 +1,5 @@
 {
-  "description": "D8. Issues come in order: file size, then each selected platform in PlatformId order (connection, TikTok privacy, duration, plan). An empty list means ready. Owner: Agent B.",
+  "description": "D8. Issues come in order: file size, then each selected platform in PlatformId order (connection, TikTok privacy, duration, caption, plan). `caption` and `copies` are left out where the text plays no part: it is then empty. Lengths count Unicode code points. An empty list means ready. Owner: Agent B.",
   "cases": [
     {
       "name": "every platform ready",
@@ -759,6 +759,154 @@
       "issues": []
     },
     {
+      "name": "a caption of exactly the limit is accepted, an emoji counting as one",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "bluesky"
+      ],
+      "caption": "é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀",
+      "tiktok_privacy": null,
+      "accounts": [
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        }
+      ],
+      "plan": "free",
+      "issues": []
+    },
+    {
+      "name": "one character over is too long",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "bluesky"
+      ],
+      "caption": "é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀é😀!",
+      "tiktok_privacy": null,
+      "accounts": [
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        }
+      ],
+      "plan": "free",
+      "issues": [
+        {
+          "type": "captionTooLong",
+          "platform": "bluesky",
+          "limit": 300,
+          "actual": 301
+        }
+      ]
+    },
+    {
+      "name": "too long for Bluesky only",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube",
+        "bluesky"
+      ],
+      "caption": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tiktok_privacy": null,
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        }
+      ],
+      "plan": "free",
+      "issues": [
+        {
+          "type": "captionTooLong",
+          "platform": "bluesky",
+          "limit": 300,
+          "actual": 301
+        }
+      ]
+    },
+    {
+      "name": "a platform's own shorter text is the one that counts",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube",
+        "bluesky"
+      ],
+      "caption": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "copies": [
+        {
+          "platform": "bluesky",
+          "text": "Short"
+        }
+      ],
+      "tiktok_privacy": null,
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        }
+      ],
+      "plan": "free",
+      "issues": []
+    },
+    {
+      "name": "a platform's own text can be the one too long",
+      "video": {
+        "duration_ms": 60000,
+        "size_bytes": 50000000
+      },
+      "platforms": [
+        "youtube",
+        "bluesky"
+      ],
+      "caption": "Short",
+      "copies": [
+        {
+          "platform": "bluesky",
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "tiktok_privacy": null,
+      "accounts": [
+        {
+          "platform": "youtube",
+          "health": "connected"
+        },
+        {
+          "platform": "bluesky",
+          "health": "connected"
+        }
+      ],
+      "plan": "free",
+      "issues": [
+        {
+          "type": "captionTooLong",
+          "platform": "bluesky",
+          "limit": 300,
+          "actual": 301
+        }
+      ]
+    },
+    {
       "name": "every kind of issue, in order",
       "video": {
         "duration_ms": 1260000,
@@ -769,6 +917,7 @@
         "facebook",
         "x"
       ],
+      "caption": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "tiktok_privacy": null,
       "accounts": [
         {
@@ -811,6 +960,12 @@
           "platform": "x",
           "limit_ms": 1200000,
           "actual_ms": 1260000
+        },
+        {
+          "type": "captionTooLong",
+          "platform": "x",
+          "limit": 280,
+          "actual": 281
         },
         {
           "type": "paidPlanRequired",
