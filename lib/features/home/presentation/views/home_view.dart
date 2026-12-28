@@ -213,7 +213,7 @@ class _LastSevenDays extends StatelessWidget {
           runSpacing: AppSpacing.md,
           children: [
             StatTile(
-              value: context.groupedNumber(stats.views),
+              value: context.groupedNumber(stats.views ?? 0),
               label: l10n.homeViews,
             ),
             StatTile(

@@ -17,6 +17,7 @@ from pushit.activity.models import ActivityItem
 from pushit.core.choices import Platform
 from pushit.platforms import registry
 from pushit.platforms.adapter import PlatformError
+from pushit.platforms.bluesky import BlueskyAdapter
 from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.instagram import InstagramAdapter
 from pushit.platforms.sandbox import SandboxAdapter
@@ -81,6 +82,19 @@ def test_with_its_keys_instagram_is_real() -> None:
     assert isinstance(registry.adapter_for(Platform.INSTAGRAM), InstagramAdapter)
     assert not registry.has_our_consent_page(Platform.INSTAGRAM)
     assert isinstance(registry.adapter_for(Platform.YOUTUBE), SandboxAdapter)
+
+
+def test_once_turned_on_bluesky_is_real(settings: Any) -> None:
+    """It needs no keys of pushIt's: each creator brings an app password."""
+    settings.BLUESKY_ENABLED = True
+
+    assert isinstance(registry.adapter_for(Platform.BLUESKY), BlueskyAdapter)
+    assert not registry.has_our_consent_page(Platform.BLUESKY)
+    assert isinstance(registry.adapter_for(Platform.YOUTUBE), SandboxAdapter)
+
+
+def test_bluesky_stays_sandboxed_until_turned_on() -> None:
+    assert isinstance(registry.adapter_for(Platform.BLUESKY), SandboxAdapter)
 
 
 @pytest.mark.usefixtures("youtube_keys", "no_sandbox")

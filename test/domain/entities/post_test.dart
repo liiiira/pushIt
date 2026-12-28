@@ -152,6 +152,39 @@ void main() {
       );
     });
 
+    test('totals count the views of the platforms that give some', () {
+      PostTarget published(PlatformId platform, PostStats stats) => PostTarget(
+        platform: platform,
+        status: TargetStatus.published,
+        stats: stats,
+      );
+      final noViews = PostStats(
+        views: null,
+        likes: 3,
+        comments: 1,
+        refreshedAt: _seven,
+      );
+
+      expect(
+        _post(
+          targets: [
+            published(PlatformId.youtube, _stats(8000, _seven)),
+            published(PlatformId.bluesky, noViews),
+          ],
+        ).totals,
+        PostStats(views: 8000, likes: 803, comments: 81, refreshedAt: _seven),
+      );
+      expect(
+        _post(
+          targets: [
+            published(PlatformId.bluesky, noViews),
+            published(PlatformId.bluesky, noViews),
+          ],
+        ).totals,
+        PostStats(views: null, likes: 6, comments: 2, refreshedAt: _seven),
+      );
+    });
+
     test('totals leave out a target the platform no longer has (M7)', () {
       final post = _post(
         targets: [

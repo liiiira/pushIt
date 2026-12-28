@@ -40,6 +40,14 @@ def test_credentials_of_an_automatic_account() -> None:
     assert credentials.access_token == "ya29.access"
     assert credentials.refresh_token == "1//refresh"
     assert credentials.expires_at == NOW + dt.timedelta(days=60)
+    assert credentials.access_expires_at is None
+
+
+@pytest.mark.django_db
+def test_credentials_carry_when_the_access_token_ends() -> None:
+    ends = NOW + dt.timedelta(hours=2)
+
+    assert credentials_for(account(access_expires_at=ends)).access_expires_at == ends
 
 
 @pytest.mark.django_db

@@ -31,6 +31,9 @@ logger = logging.getLogger(__name__)
 # Before the app shows a sign-in as expiring soon (7 days), so a sign-in that
 # renews never does.
 RENEW_AHEAD = dt.timedelta(days=8)
+# Before a call, an access token that ends first is renewed this long ahead:
+# a call takes minutes at most, the upload of a large video.
+ACCESS_RENEWED_AHEAD = dt.timedelta(minutes=15)
 
 # Worth another try at the next run; any other refusal ends the sign-in.
 _TRANSIENT = frozenset({TargetFailureReason.NETWORK, TargetFailureReason.UNKNOWN})
@@ -41,7 +44,7 @@ def fresh_credentials_for(account_id: uuid.UUID) -> Credentials:
     already running. Raises ValidationFailed for an account without sign-in."""
     with transaction.atomic():
         account = ConnectedAccount.objects.select_for_update().get(pk=account_id)
-        _renew_if_due(account)
+        _renew_if_due(account, for_a_call=True)
         return credentials_for(account)
 
 
@@ -112,19 +115,25 @@ def remind_to_reconnect() -> None:
             account.save(update_fields=["reminded_expiry"])
 
 
-def _renew_if_due(account: ConnectedAccount) -> None:
+def _renew_if_due(account: ConnectedAccount, *, for_a_call: bool = False) -> None:
     """Called with the row locked. Due-ness is read again here: another
-    holder of the lock may have renewed it meanwhile."""
-    expires_at = account.sign_in_expires_at
+    holder of the lock may have renewed it meanwhile. Before a call, an
+    access token that ends before the sign-in is renewed too (Bluesky's)."""
     if (
         account.mode != AccountMode.AUTOMATIC
         or not account.access_token
         or not account.refresh_token
-        or expires_at is None
-        or expires_at >= timezone.now() + RENEW_AHEAD
+        or account.sign_in_expires_at is None
     ):
         return
-    _renew(account)
+    now = timezone.now()
+    access_ends = account.access_expires_at
+    if account.sign_in_expires_at < now + RENEW_AHEAD or (
+        for_a_call
+        and access_ends is not None
+        and access_ends < now + ACCESS_RENEWED_AHEAD
+    ):
+        _renew(account)
 
 
 def _renew(account: ConnectedAccount) -> None:
@@ -146,7 +155,15 @@ def _renew(account: ConnectedAccount) -> None:
     # Some platforms keep the refresh token and send none back.
     account.refresh_token = renewed.refresh_token or account.refresh_token
     account.sign_in_expires_at = renewed.expires_at
-    account.save(update_fields=["access_token", "refresh_token", "sign_in_expires_at"])
+    account.access_expires_at = renewed.access_expires_at
+    account.save(
+        update_fields=[
+            "access_token",
+            "refresh_token",
+            "sign_in_expires_at",
+            "access_expires_at",
+        ]
+    )
 
 
 def _end_sign_in(account: ConnectedAccount) -> None:

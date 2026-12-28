@@ -188,6 +188,49 @@ class TestFreshCredentials:
         assert fresh_credentials_for(later.id).access_token == "ya29.access"
         assert renewals == []
 
+    @pytest.mark.parametrize(
+        ("left", "renewed"),
+        [
+            (dt.timedelta(minutes=-5), True),
+            (dt.timedelta(minutes=14), True),
+            (dt.timedelta(minutes=16), False),
+        ],
+    )
+    def test_renews_first_an_access_token_that_ends_before_the_sign_in(
+        self, renewals, left: dt.timedelta, renewed: bool
+    ) -> None:
+        """Bluesky's lasts 2 hours and its sign-in 90 days; a call takes
+        minutes at most."""
+        later = account(access_expires_at=NOW + left)
+
+        fresh_credentials_for(later.id)
+
+        assert renewals == (["1//refresh"] if renewed else [])
+
+    def test_keeps_the_renewed_access_token_s_end(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        ends = NOW + dt.timedelta(hours=2)
+        monkeypatch.setattr(
+            SandboxAdapter,
+            "refresh",
+            lambda *_: Credentials("new", "new-refresh", DUE, access_expires_at=ends),
+        )
+        later = account(access_expires_at=NOW)
+
+        credentials = fresh_credentials_for(later.id)
+
+        later.refresh_from_db()
+        assert later.access_expires_at == credentials.access_expires_at == ends
+        assert fresh_credentials_for(later.id) == credentials, "renewed once"
+
+    def test_the_beat_leaves_access_tokens_to_publishing(self, renewals) -> None:
+        account(access_expires_at=NOW)
+
+        run()
+
+        assert renewals == []
+
     def test_an_assisted_account_has_none(self) -> None:
         with pytest.raises(ValidationFailed):
             fresh_credentials_for(assisted().id)
@@ -206,6 +249,23 @@ class TestRefusedSignIn:
         refused.refresh_from_db()
         assert refused.access_token.startswith("sandbox-access-")
         assert health_of(refused) == AccountHealth.CONNECTED
+
+    def test_the_renewed_access_token_keeps_its_own_end(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """With the old end, the next call would renew it once more."""
+        ends = NOW + dt.timedelta(hours=2)
+        monkeypatch.setattr(
+            SandboxAdapter,
+            "refresh",
+            lambda *_: Credentials("new", "new-refresh", DUE, access_expires_at=ends),
+        )
+        refused = account(access_expires_at=NOW + dt.timedelta(hours=1))
+
+        assert check_refused_sign_in(refused.id, credentials_for(refused)) is True
+
+        refused.refresh_from_db()
+        assert refused.access_expires_at == ends
 
     @pytest.mark.parametrize("ends", [None, NOW + dt.timedelta(days=60)])
     def test_one_the_platform_will_not_renew_ends_and_reminds_once(

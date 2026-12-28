@@ -8,14 +8,20 @@ final class PostStats extends Equatable {
     required this.refreshedAt,
   });
 
-  final int views;
+  /// `null` where the platform counts none (`givesViews`).
+  final int? views;
   final int likes;
   final int comments;
   final DateTime refreshedAt;
 
-  /// The sum of both, refreshed at the later of the two times.
+  /// The sum of both, refreshed at the later of the two times. Views stay
+  /// `null` when neither has any.
   PostStats operator +(PostStats other) => PostStats(
-    views: views + other.views,
+    views: switch ((views, other.views)) {
+      (null, final other) => other,
+      (final own, null) => own,
+      (final own?, final other?) => own + other,
+    },
     likes: likes + other.likes,
     comments: comments + other.comments,
     refreshedAt: refreshedAt.isAfter(other.refreshedAt)
@@ -24,12 +30,12 @@ final class PostStats extends Equatable {
   );
 
   PostStats copyWith({
-    int? views,
+    int? Function()? views,
     int? likes,
     int? comments,
     DateTime? refreshedAt,
   }) => PostStats(
-    views: views ?? this.views,
+    views: views != null ? views() : this.views,
     likes: likes ?? this.likes,
     comments: comments ?? this.comments,
     refreshedAt: refreshedAt ?? this.refreshedAt,

@@ -57,7 +57,8 @@ extension PostLabels on BuildContext {
   }
 
   /// One platform's line in the post detail, e.g.
-  /// "Published · 5,120 views · 702 likes" or "Failed · session expired".
+  /// "Published · 5,120 views · 702 likes" ("Published · 702 likes" where
+  /// the platform counts no views) or "Failed · session expired".
   String targetLabel(
     PostTarget target, {
     required bool showsStatistics,
@@ -69,10 +70,7 @@ extension PostLabels on BuildContext {
       TargetStatus.published when showsStatistics && stats != null =>
         l10n.libraryRowWithTime(
           l10n.libraryTargetPublished,
-          l10n.libraryRowWithTime(
-            l10n.libraryTargetViews(stats.views, countLabel(stats.views)),
-            l10n.libraryTargetLikes(stats.likes, countLabel(stats.likes)),
-          ),
+          _numbersLabel(stats),
         ),
       TargetStatus.published =>
         at == null
@@ -95,6 +93,17 @@ extension PostLabels on BuildContext {
       TargetStatus.failed => l10n.libraryRowWithTime(
         l10n.libraryTargetFailed,
         failureReasonLabel(target.failureReason),
+      ),
+    };
+  }
+
+  String _numbersLabel(PostStats stats) {
+    final likes = l10n.libraryTargetLikes(stats.likes, countLabel(stats.likes));
+    return switch (stats.views) {
+      null => likes,
+      final views => l10n.libraryRowWithTime(
+        l10n.libraryTargetViews(views, countLabel(views)),
+        likes,
       ),
     };
   }

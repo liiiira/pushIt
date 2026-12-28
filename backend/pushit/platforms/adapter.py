@@ -6,7 +6,7 @@ that talks to the platform raises PlatformError when it fails.
 
 import datetime as dt
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from pushit.platforms.capabilities import PlatformCapability
 from pushit.platforms.choices import RemoteStatus, TargetFailureReason, TikTokPrivacy
@@ -18,7 +18,12 @@ class Credentials:
 
     access_token: str
     refresh_token: str | None
+    # When the sign-in ends: the refresh token's end, where there is one.
     expires_at: dt.datetime | None
+    # When the access token ends, where it ends first and the adapter calls
+    # with it (Bluesky's 2 hours): it is renewed before a call. None where
+    # the adapter gets its own, or the token is the sign-in.
+    access_expires_at: dt.datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -51,6 +56,9 @@ class PublishRequest:
     title: str | None = None
     cover_at: dt.timedelta = dt.timedelta()
     tiktok: TikTokOptions | None = None
+    # The video's size in pixels, for platforms that lay it out before playing.
+    width: int | None = None
+    height: int | None = None
 
 
 @dataclass(frozen=True)
@@ -133,3 +141,14 @@ class PlatformAdapter(Protocol):
         ...
 
     def stats(self, credentials: Credentials, post_id: str) -> RemoteStats: ...
+
+
+@runtime_checkable
+class PasswordSignIn(Protocol):
+    """A platform whose creators sign in on pushIt's own page instead of the
+    platform's consent page: Bluesky, with an app password."""
+
+    def sign_in(self, *, identifier: str, password: str) -> str:
+        """Signs in; returns the code exchange_code takes once. The password
+        is never kept."""
+        ...

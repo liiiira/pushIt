@@ -30,6 +30,9 @@ class ConnectedAccount(BaseModel):
     access_token = EncryptedTextField(null=True, blank=True)
     refresh_token = EncryptedTextField(null=True, blank=True)
     sign_in_expires_at = models.DateTimeField(null=True, blank=True)
+    # Where the access token ends before the sign-in (Bluesky's): renewed
+    # before a call (accounts.renewal).
+    access_expires_at = models.DateTimeField(null=True, blank=True)
     # The sign_in_expires_at the creator was last reminded about: one reminder
     # per sign-in; a new sign-in brings a new expiry and re-arms it.
     reminded_expiry = models.DateTimeField(null=True, blank=True)
