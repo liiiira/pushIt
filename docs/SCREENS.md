@@ -27,10 +27,10 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 19 | D2 | Uploading | `/compose/upload, uploading` | B | F3 | Progress, Pause, Cancel; "Uploading your video", not the file name (Android's photo picker hides it) | 19 / 73 |
 | 20 | D3 | Upload paused | `/compose/upload, paused` | B | F3 | No connection: Retry now, and it resumes by itself once back online; paused by the creator (D2's Pause): Resume, never by itself (not in the design) | 20 / 74 |
 | 21 | D4 | Composer | `/compose/post` | B | F4, F5 | Title, the post's name in pushIt and YouTube's title (always shown; with YouTube selected Schedule waits for it, otherwise optional); Description, the text every platform gets; platform logos; rows; Schedule | 21 / 75 |
-| 22 | D5 | Text per platform | `/compose/post/captions` | B | F4, F16 | Text per platform (the title is on D4); Reset; Suggest variants | 22 / 76 |
+| 22 | D5 | Text per platform | `/compose/post/captions` | B | F4, F16 | Text per platform (the title is on D4); Reset; Suggest variants. `?platform=<name>` opens it on that platform (from D8) | 22 / 76 |
 | 23 | D6 | Cover frame | `/compose/post/cover` | B | F4 | Frame strip; selection | 23 / 77 |
 | 24 | D7 | TikTok settings | `/compose/post/tiktok` | B | F4 | Privacy required (no default); switches off by default. An automatic account: its name, only its privacy choices, greyed switches it turned off, its longest video, the music agreement. Every choice is greyed until TikTok has given its options, and after a failure until "Try again" works | 24 / 78 |
-| 25 | D8 | Platform check | `/compose/post/check` | B | F4 | Issues per platform; continue with N | 25 / 79 |
+| 25 | D8 | Platform check | `/compose/post/check` | B | F4 | Issues per platform; continue with N. A text too long for a platform has "Shorten", which opens it on D5 (not in the design) | 25 / 79 |
 | 26 | D9 | Schedule, one time | Bottom sheet on D4 | B | F5 | Week strip; hour and minute wheels (00–23, 00–59), scrolled a minute at a time, each going round on its own; Set checks the time again | 26 / 80 |
 | 27 | D10 | Schedule, per platform | Bottom sheet on D4 | B | F5 | Time per platform; the wheels show the platform being edited | 27 / 81 |
 | 28 | D11 | Caption variants | Bottom sheet on D5 | B | F16 (Could, Pro) | Use per platform | 28 / 82 |

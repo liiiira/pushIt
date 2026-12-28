@@ -47,6 +47,7 @@ from pushit.platforms.adapter import (
 from pushit.platforms.capabilities import PlatformCapability, capability_of
 from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.http import Http, VideoBody, is_outage, json_of, open_video, send
+from pushit.platforms.limits import max_caption_length_for
 
 logger = logging.getLogger(__name__)
 
@@ -70,9 +71,6 @@ _PDS_KEPT = dt.timedelta(days=1)
 _UPLOADS_KEPT = dt.timedelta(days=1)
 _POSTING_LASTS = dt.timedelta(minutes=1)
 
-# The text's limit is 300 graphemes. Each grapheme is one character or more,
-# so 300 characters are always within it.
-_MAX_TEXT = 300
 _COMPLETED = "JOB_STATE_COMPLETED"
 _FAILED = "JOB_STATE_FAILED"
 # A hashtag's limit; one longer is left as text.
@@ -506,7 +504,9 @@ def _tid() -> str:
 
 
 def _text_of(caption: str) -> str:
-    return caption[:_MAX_TEXT]
+    """Bluesky counts graphemes. Each is one character or more, so a text
+    within the limit in characters always fits."""
+    return caption[: max_caption_length_for(Platform.BLUESKY)]
 
 
 def _facets(text: str) -> list[dict[str, Any]]:

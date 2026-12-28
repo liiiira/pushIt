@@ -16,7 +16,7 @@ from pushit.platforms.registry import adapter_for, is_available
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget
 from pushit.publishing import locks
-from pushit.publishing.calls import credentials_of
+from pushit.publishing.calls import check_sign_in, credentials_of
 
 # Every few hours in the first week, then daily.
 FIRST_WEEK = dt.timedelta(days=7)
@@ -93,7 +93,10 @@ def refresh_stats(target_id: uuid.UUID) -> None:
             if remote.status == RemoteStatus.REMOVED
             else adapter.stats(credentials, target.remote_id)
         )
-    except PlatformError:
+    except PlatformError as error:
+        # Renews a refused sign-in for next time, or ends it: then this
+        # account's posts are asked about no more.
+        check_sign_in(target, credentials, error)
         return
     with transaction.atomic():
         post, target = locks.by_target_id(target_id)

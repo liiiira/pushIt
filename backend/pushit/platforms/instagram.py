@@ -33,6 +33,7 @@ from pushit.platforms.adapter import (
 from pushit.platforms.capabilities import PlatformCapability, capability_of
 from pushit.platforms.choices import RemoteStatus, TargetFailureReason
 from pushit.platforms.http import Http, VideoBody, json_of, open_video, send
+from pushit.platforms.limits import max_caption_length_for
 from pushit.platforms.meta_graph import MetaApp, refusal
 
 logger = logging.getLogger(__name__)
@@ -41,7 +42,6 @@ logger = logging.getLogger(__name__)
 _NEEDED = ("instagram_basic", "instagram_content_publish")
 
 # https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media
-_MAX_CAPTION = 2200
 
 # A post still in its container is known by the container's id, so marked.
 _CONTAINER = "container:"
@@ -369,7 +369,7 @@ def _app() -> MetaApp:
 
 def _content(request: PublishRequest) -> tuple[str, int]:
     cover_at_ms = request.cover_at // dt.timedelta(milliseconds=1)
-    return request.caption[:_MAX_CAPTION], cover_at_ms
+    return request.caption[: max_caption_length_for(Platform.INSTAGRAM)], cover_at_ms
 
 
 def _container_key(reference: str) -> str:

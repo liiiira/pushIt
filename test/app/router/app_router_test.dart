@@ -19,6 +19,7 @@ import 'package:pushit/data/fake/scenario.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/assisted/assisted.dart';
 import 'package:pushit/features/assisted/presentation/pages/assisted_page.dart';
+import 'package:pushit/features/composer/presentation/views/captions_view.dart';
 import 'package:pushit/features/dev/presentation/pages/components_page.dart';
 
 import '../../helpers/helpers.dart';
@@ -203,6 +204,15 @@ void main() {
     final page = tester.widget<AssistedPage>(find.byType(AssistedPage));
     expect(page.entry.isFromReminder, isTrue);
     expect(page.postId, 'p1');
+  });
+
+  testWidgets('D5 opens on the platform its address names', (tester) async {
+    final router = await _pumpRouter(tester, access: ValueNotifier(_signedIn));
+    router.go(RoutePaths.composePostCaptionsFor('bluesky'));
+    await tester.pumpAndSettle();
+
+    final view = tester.widget<CaptionsView>(find.byType(CaptionsView));
+    expect(view.initial, PlatformId.bluesky);
   });
 
   testWidgets('the tabs fade through each other, and keep their place', (

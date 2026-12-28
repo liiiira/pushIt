@@ -222,6 +222,16 @@ void main() {
       platformOfIssue(const NotConnected(PlatformId.youtube)),
       PlatformId.youtube,
     );
+    expect(
+      platformOfIssue(
+        const CaptionTooLong(
+          platform: PlatformId.bluesky,
+          limit: 300,
+          actual: 301,
+        ),
+      ),
+      PlatformId.bluesky,
+    );
     expect(platformOfIssue(const PaidPlanRequired(PlatformId.x)), PlatformId.x);
     expect(platformOfIssue(const PrivacyNotChosen()), PlatformId.tiktok);
     expect(platformOfIssue(const CommercialKindNotChosen()), PlatformId.tiktok);

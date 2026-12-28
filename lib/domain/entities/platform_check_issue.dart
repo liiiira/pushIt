@@ -34,6 +34,22 @@ final class FileTooLarge extends PlatformCheckIssue {
   List<Object?> get props => [limitBytes, actualBytes];
 }
 
+/// The text [platform] gets is longer than it takes, in characters.
+final class CaptionTooLong extends PlatformCheckIssue {
+  const new({
+    required this.platform,
+    required this.limit,
+    required this.actual,
+  });
+
+  final PlatformId platform;
+  final int limit;
+  final int actual;
+
+  @override
+  List<Object?> get props => [platform, limit, actual];
+}
+
 /// TikTok is selected and no privacy is chosen.
 final class PrivacyNotChosen extends PlatformCheckIssue {
   const new();

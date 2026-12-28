@@ -96,7 +96,7 @@ The tables below are the proposal from the backend plan. Each owner finalises it
 | `POST accounts/connect` | `{platform, mode}` → `200 {authorization_url}` (automatic) or `201` the account (assisted) | Checks below. In v1 a platform has one account: connecting it again replaces it. | `accounts_connect`, `accounts_connect_assisted` |
 | `POST accounts/{id}/reconnect` | → `200 {authorization_url}` | An assisted account has no sign-in to renew → `validation`, field `id`, code `assisted`. A platform with no adapter on this server → `validation`, field `platform`, as for `connect`. | `accounts_connect` |
 | `POST accounts/oauth/complete` | `{result}` → `200` the account | Ends the browser round trip below. | `accounts_oauth_complete` |
-| `GET accounts/{id}/tiktok` | → `200 {username, nickname, privacy_options, comments_off, duet_off, stitch_off, max_duration_ms}` | What a TikTok account may post now, read from TikTok each time (D7). Not TikTok → `validation`, field `id`, code `not_tiktok`. Assisted → field `account`, code `no_sign_in`. TikTok's refusal → field `account`, its reason (`signInExpired`, `network`, `rejectedByPlatform`, `unknown`). Until TikTok audits pushIt, `privacy_options` is `["onlyMe"]`. `max_duration_ms` is `null` when TikTok names no longest video; `nickname` is the username when the account has none. | `accounts_tiktok` |
+| `GET accounts/{id}/tiktok` | → `200 {username, nickname, privacy_options, comments_off, duet_off, stitch_off, max_duration_ms}` | What a TikTok account may post now, read from TikTok each time (D7). Not TikTok → `validation`, field `id`, code `not_tiktok`. Assisted → field `account`, code `no_sign_in`. TikTok's refusal → field `account`, its reason (`signInExpired`, `network`, `rejectedByPlatform`, `unknown`); on `signInExpired` the account now shows as expired, unless its sign-in could be renewed. Until TikTok audits pushIt, `privacy_options` is `["onlyMe"]`. `max_duration_ms` is `null` when TikTok names no longest video; `nickname` is the username when the account has none. | `accounts_tiktok` |
 | `DELETE accounts/{id}` | → `204` | Revokes the tokens after the delete; a platform outage never blocks it. | — |
 
 Another user's account is `not_found`.
@@ -124,7 +124,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 **Known limit, to close before a public server gets a real platform's keys** (YouTube's and Instagram's are only on a developer's machine so far). Any app on the device can declare the `pushit://` scheme. One that does could read the `result`, and the user who started the attempt could then finish it. The callback must then return through a verified Android App Link (`https://` with `autoVerify`) instead. The sandbox is not affected.
 
-`health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). The server renews a sign-in before it shows as expiring. When it cannot, the activity screen gets one `reconnectNeeded` item for that account's platform, with a push (`docs/BACKEND.md`, Accounts). An `expired` account fails its automatic targets with `signInExpired`.
+`health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). The server renews a sign-in before it shows as expiring. A platform that refuses a call as signed out, before that date or with none known, has its sign-in renewed at once; if it won't renew, the sign-in ends then and `sign_in_expires_at` becomes that moment. When the server cannot renew one, the activity screen gets one `reconnectNeeded` item for that account's platform, with a push (`docs/BACKEND.md`, Accounts). An `expired` account fails its automatic targets with `signInExpired`.
 
 ### 4.3 Plans, subscription, usage, referral (A, `SubscriptionRepository`, `ReferralRepository`)
 
@@ -318,7 +318,7 @@ A platform the post is not on is `not_found`.
 **Scheduling (`POST posts`)** checks, in this order:
 1. no video or no schedule → `validation`
 2. the month's video limit → `limit_reached`
-3. the platform check (D8, `cases/platform_check.json`) → `validation`
+3. the platform check (D8, `cases/platform_check.json`) → `validation`, field `platforms`, one code per issue. `captionTooLong` is a platform's text (its own copy, or the shared caption) over its limit (`cases/caption_limits.json`), counted in Unicode code points.
 4. the schedule check (`cases/schedule_check.json`) → `validation`
 
 Then:
@@ -337,7 +337,8 @@ Then:
 **Deletion**
 - There is one step per platform the post is still on. `method` comes from `cases/capabilities.json`, except for a post the creator published themselves (confirmed): pushIt has no id to delete it with, so its step is `assisted`.
 - Automatic steps start `pending`, then become `removed` or `failed`. Assisted steps become `awaitingUser`.
-- An automatic step becomes `assisted` and `awaitingUser` when the platform says pushIt may not delete there: only the creator can.
+- An automatic step becomes `assisted` and `awaitingUser` when only the creator can delete the post: the platform says pushIt may not, or the account that posted it is disconnected or assisted now. A sign-in that has only ended makes the step `failed`: reconnecting, then starting again, deletes it.
+- Before anything starts, the app previews this per target (F6, `deleteMethodOf`): nothing posted yet is `automatic`, and so is a post pushIt made with an account that can still delete it. A `published` target with no `url` is the creator's own, so it is `assisted`.
 - A target with nothing posted is `removed` at once, whatever its method: still `scheduled`, `awaitingUser` (the creator has not posted it), or `failed` with no post.
 - A target still `uploading` stays `pending` until the upload settles, then is deleted.
 - `POST` again starts the `failed` steps again and leaves the others as they are.
@@ -370,7 +371,7 @@ Where the server has a language model set up, it writes the variants; otherwise,
 | Folder | Content | Read by |
 |---|---|---|
 | `examples/<endpoint>.json` | One real response per endpoint | Backend serializer tests (exact output) and Dart decoder tests |
-| `cases/<rule>.json` | Inputs and expected results for every rule both sides implement: plan limits, platform check, schedule check, post status, capabilities, video limits, cover frames | pytest and `flutter test` |
+| `cases/<rule>.json` | Inputs and expected results for every rule both sides implement: plan limits, platform check, schedule check, post status, capabilities, video limits, caption limits, cover frames | pytest and `flutter test` |
 
 A rule or JSON shape that drifts on one side fails that side's tests. Each file belongs to the owner of its domain.
 

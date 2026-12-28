@@ -92,11 +92,13 @@ void main() {
     Widget child,
     ComposerState state, {
     TestLayout? layout,
+    MockGoRouter? router,
   }) {
     when(() => composer.state).thenReturn(state);
     return tester.pumpApp(
       BlocProvider<ComposerCubit>.value(value: composer, child: child),
       layout: layout,
+      router: router,
       repositories: [
         RepositoryProvider<Clock>.value(value: FixedClock(testNow)),
       ],
@@ -158,6 +160,37 @@ void main() {
     );
     expect(find.text('Choose what the video promotes'), findsOneWidget);
     expect(find.text('Choose'), findsOneWidget);
+  });
+
+  testAcrossLayouts("D8: a text too long opens that platform's own", (
+    tester,
+    layout,
+  ) async {
+    final router = MockGoRouter();
+    when(() => router.push<Object?>(any())).thenAnswer((_) async => null);
+    await pump(
+      tester,
+      const CheckView(),
+      _checking.copyWith(
+        draft: PostDraft(
+          video: _video,
+          caption: 'a' * 2201,
+          platforms: const {PlatformId.youtube, PlatformId.instagram},
+        ),
+      ),
+      layout: layout,
+      router: router,
+    );
+    expect(
+      find.text('Text too long: 2,201 characters, limit is 2,200'),
+      findsOneWidget,
+    );
+    expect(find.text('Continue with 1 platform'), findsOneWidget);
+
+    await tester.tap(find.text('Shorten'));
+    verify(
+      () => router.push<Object?>('/compose/post/captions?platform=instagram'),
+    ).called(1);
   });
 
   testAcrossLayouts('D13: when, where, and the assisted reminder', (

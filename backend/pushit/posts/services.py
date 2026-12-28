@@ -182,6 +182,8 @@ def _accounts_of(user: User) -> dict[Platform, ConnectedAccount]:
 def _check_platforms(user: User, draft: Draft, video: VideoAsset) -> None:
     issues = check_platforms(
         draft.platforms,
+        caption=draft.caption,
+        copies=draft.copies,
         size_bytes=video.size_bytes,
         duration=dt.timedelta(milliseconds=video.duration_ms),
         tiktok=draft.tiktok,

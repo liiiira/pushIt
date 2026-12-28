@@ -8,7 +8,9 @@ import pytest
 import time_machine
 from django.conf import settings as django_settings
 
+from pushit.accounts.choices import AccountHealth
 from pushit.accounts.models import ConnectedAccount
+from pushit.accounts.services import health_of
 from pushit.core.choices import Platform
 from pushit.platforms.adapter import Credentials, PublishRequest
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
@@ -16,6 +18,7 @@ from pushit.posts.choices import TargetStatus
 from pushit.posts.models import PostTarget
 from pushit.publishing import stats
 from pushit.publishing.tasks import refresh_all_stats
+from tests.platforms.dead_tokens import kill
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("frozen")]
@@ -186,6 +189,36 @@ def test_a_platform_that_cannot_answer_is_asked_next_time(
         TargetStatus.PUBLISHED,
         None,
     )
+
+
+def on_an_account(**fields: Any) -> PostTarget:
+    account = AccountFactory(sign_in_expires_at=None, **fields)
+    return published(
+        published_ago=dt.timedelta(days=1), post__user=account.user, account=account
+    )
+
+
+def test_a_sign_in_the_platform_ended_is_never_asked_again() -> None:
+    target = on_an_account(refresh_token="refresh")
+    kill("access", "refresh")
+
+    refresh_all_stats()
+
+    kept = fresh(target)
+    assert (kept.status, kept.stats_refreshed_at) == (TargetStatus.PUBLISHED, None)
+    assert health_of(kept.account) == AccountHealth.EXPIRED
+    assert stats.stats_due() == []
+
+
+def test_a_sign_in_that_renews_gives_its_numbers_next_time() -> None:
+    target = on_an_account(refresh_token="refresh")
+    kill("access")
+
+    refresh_all_stats()
+    assert not refreshed(target)
+
+    refresh_all_stats()
+    assert refreshed(target)
 
 
 def test_an_expired_account_is_skipped() -> None:

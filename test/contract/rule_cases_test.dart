@@ -76,6 +76,12 @@ _Json _issueJson(PlatformCheckIssue issue) => switch (issue) {
     'limit_ms': limit.inMilliseconds,
     'actual_ms': actual.inMilliseconds,
   },
+  CaptionTooLong(:final platform, :final limit, :final actual) => {
+    'type': 'captionTooLong',
+    'platform': platform.name,
+    'limit': limit,
+    'actual': actual,
+  },
   PaidPlanRequired(:final platform) => {
     'type': 'paidPlanRequired',
     'platform': platform.name,
@@ -89,6 +95,15 @@ void main() {
     final issues = const CheckPlatforms()(
       PostDraft(
         video: _video(json['video'] as _Json?),
+        caption: json['caption'] as String? ?? '',
+        copies: [
+          for (final copy
+              in (json['copies'] as List<dynamic>? ?? const []).cast<_Json>())
+            PlatformCopy(
+              platform: _platform(copy['platform']),
+              text: copy['text'] as String,
+            ),
+        ],
         platforms: _platforms(json['platforms']),
         tiktok: TikTokSettings(
           privacy: privacy == null
@@ -169,6 +184,13 @@ void main() {
     );
   });
 
+  _forEachCase('caption_limits', (json) {
+    expect(
+      maxCaptionLengthFor(_platform(json['name'])),
+      json['max_caption_length'],
+    );
+  });
+
   _forEachCase('cover_frames', (json) {
     expect(
       coverFrames(Duration(milliseconds: json['duration_ms'] as int))
@@ -177,9 +199,10 @@ void main() {
     );
   });
 
-  test('capabilities and video limits cover every platform, in order', () {
+  test('capabilities and limits cover every platform, in order', () {
     final names = PlatformId.values.map((p) => p.name);
     expect(_cases('capabilities').map((c) => c['name']), names);
     expect(_cases('video_limits').map((c) => c['name']), names);
+    expect(_cases('caption_limits').map((c) => c['name']), names);
   });
 }

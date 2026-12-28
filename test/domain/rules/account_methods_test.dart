@@ -69,4 +69,80 @@ void main() {
       );
     });
   });
+
+  group('deleteMethodOf', () {
+    PostTarget target(
+      TargetStatus status, {
+      PlatformId platform = PlatformId.instagram,
+      String? accountId = 'acc',
+      bool hasLink = false,
+    }) => PostTarget(
+      platform: platform,
+      status: status,
+      accountId: accountId,
+      url: hasLink ? Uri.parse('https://example.com/p') : null,
+    );
+
+    test('nothing posted yet: pushIt only takes it off the post', () {
+      for (final status in [
+        TargetStatus.scheduled,
+        TargetStatus.awaitingUser,
+        TargetStatus.failed,
+      ]) {
+        expect(
+          deleteMethodOf(target(status), _notSignedIn),
+          DeleteMethod.automatic,
+          reason: status.name,
+        );
+      }
+    });
+
+    test('posted by the creator: they delete it, whatever the account now', () {
+      expect(
+        deleteMethodOf(target(TargetStatus.published), _signedIn),
+        DeleteMethod.assisted,
+      );
+    });
+
+    test('posted by pushIt: as the account allows now', () {
+      final posted = target(TargetStatus.published, hasLink: true);
+      expect(deleteMethodOf(posted, _signedIn), DeleteMethod.automatic);
+      expect(deleteMethodOf(posted, _notSignedIn), DeleteMethod.assisted);
+    });
+
+    test('still on its way: as the account allows now', () {
+      for (final status in [TargetStatus.uploading, TargetStatus.processing]) {
+        expect(
+          deleteMethodOf(target(status), _signedIn),
+          DeleteMethod.automatic,
+          reason: status.name,
+        );
+      }
+    });
+
+    test('its account disconnected since: the creator deletes it', () {
+      expect(
+        deleteMethodOf(
+          target(TargetStatus.published, accountId: null, hasLink: true),
+          // Connected again, but not the account that posted it.
+          _signedIn,
+        ),
+        DeleteMethod.assisted,
+      );
+    });
+
+    test('a platform that cannot delete never does', () {
+      expect(
+        deleteMethodOf(
+          target(
+            TargetStatus.published,
+            platform: PlatformId.tiktok,
+            hasLink: true,
+          ),
+          [_account(PlatformId.tiktok, AccountMode.automatic)],
+        ),
+        DeleteMethod.assisted,
+      );
+    });
+  });
 }

@@ -33,6 +33,7 @@ from pushit.platforms.adapter import (
 from pushit.platforms.capabilities import PlatformCapability, capability_of
 from pushit.platforms.choices import RemoteStatus, TargetFailureReason, TikTokPrivacy
 from pushit.platforms.http import Http, VideoBody, is_outage, json_of, open_video, send
+from pushit.platforms.limits import max_caption_length_for
 
 _AUTHORIZE = "https://www.tiktok.com/v2/auth/authorize/"
 _API = "https://open.tiktokapis.com/v2"
@@ -48,8 +49,6 @@ _JSON = "application/json; charset=UTF-8"
 # Bytes in each part of an upload: TikTok takes parts of 5 to 64 MB, and a
 # last part of up to 128 MB, which takes the rest.
 _PART = 10_000_000
-# A caption's limit, in UTF-16 code units.
-_MAX_TITLE = 2200
 # An attempt whose answer was lost finds its upload for this long.
 _UPLOADS_KEPT = dt.timedelta(days=1)
 
@@ -401,10 +400,11 @@ def _post_info(
 
 def _title_of(caption: str) -> str:
     """Cut to TikTok's limit, which counts UTF-16 code units: an emoji is two."""
+    limit = 2 * max_caption_length_for(Platform.TIKTOK)
     units = caption.encode("utf-16-le")
-    if len(units) <= 2 * _MAX_TITLE:
+    if len(units) <= limit:
         return caption
-    return units[: 2 * _MAX_TITLE].decode("utf-16-le", errors="ignore")
+    return units[:limit].decode("utf-16-le", errors="ignore")
 
 
 def _length(limit: dt.timedelta) -> str:

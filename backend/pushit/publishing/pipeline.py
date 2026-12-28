@@ -34,8 +34,9 @@ from pushit.publishing import locks
 from pushit.publishing.calls import (
     MAX_ATTEMPTS,
     Retry,
+    after_refusal,
+    check_sign_in,
     credentials_of,
-    retry_on_network,
 )
 from pushit.publishing.notices import tell
 
@@ -147,7 +148,7 @@ def publish(target_id: uuid.UUID) -> Retry | None:
             error.reason,
             error,
         )
-        if retry := retry_on_network(error, attempts):
+        if retry := after_refusal(target, credentials, error, attempts):
             return retry
         _finish(target_id, failure=TargetFailureReason(error.reason))
         return None
@@ -155,8 +156,9 @@ def publish(target_id: uuid.UUID) -> Retry | None:
     return None
 
 
-def refresh_status(target_id: uuid.UUID) -> None:
-    """Asks the platform how a processing post is doing."""
+def refresh_status(target_id: uuid.UUID, *, asked_again: bool = False) -> None:
+    """Asks the platform how a processing post is doing; once more at once
+    when only the access token had ended."""
     target = PostTarget.objects.filter(
         pk=target_id, status=TargetStatus.PROCESSING
     ).first()
@@ -171,8 +173,12 @@ def refresh_status(target_id: uuid.UUID) -> None:
             credentials, target.remote_id
         )
     except PlatformError as error:
-        if error.reason != TargetFailureReason.NETWORK:
-            _finish(target_id, failure=TargetFailureReason(error.reason))
+        if error.reason == TargetFailureReason.NETWORK:
+            return
+        if check_sign_in(target, credentials, error) and not asked_again:
+            refresh_status(target_id, asked_again=True)
+            return
+        _finish(target_id, failure=TargetFailureReason(error.reason))
         return
     _finish(target_id, remote=remote)
 

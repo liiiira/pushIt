@@ -54,6 +54,7 @@ export 'repositories/push_token_repository.dart';
 export 'repositories/referral_repository.dart';
 export 'repositories/subscription_repository.dart';
 export 'rules/account_methods.dart';
+export 'rules/caption_limits.dart';
 export 'rules/check_platforms.dart';
 export 'rules/draft_from_post.dart';
 export 'rules/elapsed.dart';

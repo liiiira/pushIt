@@ -5,6 +5,9 @@ import pytest
 from django.conf import settings as django_settings
 from django.utils import timezone
 
+from pushit.accounts.choices import AccountHealth
+from pushit.accounts.services import health_of
+from pushit.accounts.tasks import keep_sign_ins_fresh
 from pushit.activity.choices import ActivityKind
 from pushit.activity.models import ActivityItem
 from pushit.activity.services import register_device
@@ -24,6 +27,7 @@ from pushit.publishing import pipeline, tasks
 from pushit.publishing.calls import MAX_ATTEMPTS
 from pushit.publishing.tasks import publish_target, tick
 from tests.activity.recording_sender import RecordingSender
+from tests.platforms.dead_tokens import kill
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 
 pytestmark = pytest.mark.django_db
@@ -264,6 +268,78 @@ class TestFailures:
             MAX_ATTEMPTS,
         )
         assert activity_of(target) == [(ActivityKind.FAILED, "youtube", None)]
+
+
+class TestSignedOut:
+    """The platform refuses the account's tokens before their known end."""
+
+    @staticmethod
+    def due(**account_fields: Any) -> PostTarget:
+        account = AccountFactory(**{"refresh_token": "refresh"} | account_fields)
+        return TargetFactory(post__user=account.user, account=account)
+
+    @staticmethod
+    def health(target: PostTarget) -> AccountHealth:
+        return health_of(fresh(target).account)
+
+    def test_a_stale_access_token_is_renewed_and_the_post_made(self, run) -> None:
+        target = self.due()
+        kill("access")
+
+        run()
+
+        assert fresh(target).status == TargetStatus.PROCESSING
+        assert len(remote_posts_for(target)) == 1
+        assert self.health(target) == AccountHealth.CONNECTED
+
+    @pytest.mark.parametrize("refresh_token", ["refresh", None])
+    def test_an_ended_sign_in_expires_the_account_and_reminds_once(
+        self, run, refresh_token: str | None
+    ) -> None:
+        target = self.due(refresh_token=refresh_token)
+        kill("access", "refresh")
+
+        run()
+        keep_sign_ins_fresh()
+        keep_sign_ins_fresh()
+
+        assert fresh(target).failure_reason == TargetFailureReason.SIGN_IN_EXPIRED
+        assert self.health(target) == AccountHealth.EXPIRED
+        assert activity_of(target) == [
+            (ActivityKind.FAILED, "youtube", None),
+            (ActivityKind.RECONNECT_NEEDED, "youtube", None),
+        ]
+
+    def test_a_processing_post_is_asked_about_again_once_renewed(self, run) -> None:
+        target = self.due()
+        run()
+        kill(fresh(target).account.access_token)
+
+        run()
+
+        assert fresh(target).status == TargetStatus.PUBLISHED
+
+    def test_a_processing_post_fails_when_the_sign_in_ended(self, run) -> None:
+        target = self.due()
+        run()
+        kill("access", "refresh")
+
+        run()
+
+        assert fresh(target).failure_reason == TargetFailureReason.SIGN_IN_EXPIRED
+        assert self.health(target) == AccountHealth.EXPIRED
+
+    def test_a_platform_that_still_refuses_after_a_renewal_is_not_asked_forever(
+        self, run, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        target = self.due()
+        run()
+        monkeypatch.setenv(FAILURES_VARIABLE, "youtube:status:signInExpired")
+
+        run()
+
+        assert fresh(target).failure_reason == TargetFailureReason.SIGN_IN_EXPIRED
+        assert self.health(target) == AccountHealth.CONNECTED
 
 
 class TestNeverTwice:

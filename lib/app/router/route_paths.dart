@@ -101,6 +101,10 @@ abstract final class RoutePaths {
   /// The four tabs' own screens.
   static const Set<String> tabRoots = {home, calendar, library, accounts};
 
+  /// D5 on one platform's text. [platform] is the `PlatformId` name.
+  static String composePostCaptionsFor(String platform) =>
+      '$composePostCaptions?${RouteSegments.platform}=${_encode(platform)}';
+
   static String accountDetailFor(String accountId) =>
       '$accounts/${_encode(accountId)}';
 
