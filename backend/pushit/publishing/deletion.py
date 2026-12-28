@@ -13,7 +13,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from pushit.core.choices import Platform, in_platform_order
+from pushit.core.choices import AccountMode, Platform, in_platform_order
 from pushit.core.errors import NotFound, refused
 from pushit.platforms.adapter import NotPermittedError, PlatformError
 from pushit.platforms.capabilities import capability_of
@@ -24,7 +24,7 @@ from pushit.posts.models import Post, PostTarget
 from pushit.posts.selectors import found
 from pushit.posts.services import delete_post
 from pushit.publishing import locks
-from pushit.publishing.calls import Retry, credentials_of, retry_on_network
+from pushit.publishing.calls import Retry, after_refusal, credentials_of
 from pushit.publishing.choices import DeletionOutcome
 from pushit.publishing.models import DeletionJob, DeletionStep
 from pushit.users.models import User
@@ -119,6 +119,10 @@ def _delete_on_platform(
         return DeletionOutcome.REMOVED
     credentials = credentials_of(target)
     if credentials is None:
+        account = target.account
+        if account is None or account.mode == AccountMode.ASSISTED:
+            # No sign-in will come back to it: only the creator can delete it.
+            return DeletionOutcome.AWAITING_USER
         return DeletionOutcome.FAILED
     step.attempts += 1
     step.save(update_fields=["attempts"])
@@ -127,7 +131,8 @@ def _delete_on_platform(
     except NotPermittedError:
         return DeletionOutcome.AWAITING_USER
     except PlatformError as error:
-        return retry_on_network(error, step.attempts) or DeletionOutcome.FAILED
+        retry = after_refusal(target, credentials, error, step.attempts)
+        return retry or DeletionOutcome.FAILED
     return DeletionOutcome.REMOVED
 
 

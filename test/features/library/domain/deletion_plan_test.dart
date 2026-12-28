@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pushit/data/fake/fixtures/fixture_accounts.dart';
+import 'package:pushit/data/fake/fixtures/fixture_ids.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/library/domain/deletion_plan.dart';
 
@@ -20,6 +21,13 @@ Post _post(List<PostTarget> targets) => Post(
   updatedAt: DateTime(2026),
 );
 
+PostTarget _posted(PlatformId platform, String accountId) => PostTarget(
+  platform: platform,
+  accountId: accountId,
+  status: TargetStatus.published,
+  url: Uri.parse('https://example.com/${platform.name}'),
+);
+
 DeletionStep _step(PlatformId platform, DeletionOutcome outcome) =>
     DeletionStep(
       platform: platform,
@@ -32,16 +40,10 @@ void main() {
     test('each platform the post is on, with how it is deleted', () {
       expect(
         deletionPlanFor(
-          _post(const [
-            PostTarget(
-              platform: PlatformId.youtube,
-              status: TargetStatus.published,
-            ),
-            PostTarget(
-              platform: PlatformId.instagram,
-              status: TargetStatus.published,
-            ),
-            PostTarget(
+          _post([
+            _posted(PlatformId.youtube, FixtureIds.youtubeAccount),
+            _posted(PlatformId.instagram, FixtureIds.instagramAccount),
+            const PostTarget(
               platform: PlatformId.facebook,
               status: TargetStatus.removed,
             ),
@@ -53,6 +55,22 @@ void main() {
           // Added without signing in.
           (platform: PlatformId.instagram, method: DeleteMethod.assisted),
         ],
+      );
+    });
+
+    test('what is not posted yet asks nothing of the creator', () {
+      expect(
+        deletionPlanFor(
+          _post(const [
+            PostTarget(
+              platform: PlatformId.tiktok,
+              accountId: FixtureIds.tiktokAccount,
+              status: TargetStatus.scheduled,
+            ),
+          ]),
+          fixtureAccounts(DateTime(2026)),
+        ),
+        [(platform: PlatformId.tiktok, method: DeleteMethod.automatic)],
       );
     });
   });

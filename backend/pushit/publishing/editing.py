@@ -19,7 +19,7 @@ from pushit.platforms.registry import adapter_for
 from pushit.posts.choices import TargetStatus
 from pushit.posts.models import Post, PostTarget
 from pushit.posts.selectors import found
-from pushit.publishing.calls import credentials_of
+from pushit.publishing.calls import check_sign_in, credentials_of
 from pushit.publishing.choices import EditOutcome
 from pushit.users.models import User
 
@@ -84,7 +84,9 @@ def _ask(target: PostTarget, *, title: str | None, caption: str | None) -> EditO
         adapter_for(Platform(target.platform)).edit(
             credentials, target.remote_id, title=title, caption=caption
         )
-    except PlatformError:
+    except PlatformError as error:
+        # Renews a refused sign-in for the creator's next try, or ends it.
+        check_sign_in(target, credentials, error)
         return EditOutcome.FAILED
     return EditOutcome.APPLIED
 

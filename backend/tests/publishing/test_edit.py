@@ -6,6 +6,8 @@ from typing import Any
 import pytest
 import time_machine
 
+from pushit.accounts.choices import AccountHealth
+from pushit.accounts.services import health_of
 from pushit.core.choices import Platform
 from pushit.platforms.adapter import Credentials, PublishRequest
 from pushit.platforms.sandbox import FAILURES_VARIABLE, SandboxAdapter
@@ -15,6 +17,7 @@ from pushit.posts.models import Post, PostTarget
 from pushit.publishing import editing
 from tests.clients import signed_in
 from tests.contract import assert_shape
+from tests.platforms.dead_tokens import kill
 from tests.posts.factories import AccountFactory, PostFactory, TargetFactory
 from tests.users.factories import UserFactory
 
@@ -142,6 +145,18 @@ def test_an_expired_account_fails(edits) -> None:
 
     assert outcomes(response) == {"youtube": "failed"}
     assert edits == []
+
+
+def test_a_sign_in_the_platform_ended_fails_and_expires_the_account(edits) -> None:
+    post = PostFactory()
+    target = on_platform(post, Platform.YOUTUBE)
+    kill("access")
+
+    response = edit(post, {"caption": "New caption"})
+
+    assert outcomes(response) == {"youtube": "failed"}
+    target.account.refresh_from_db()
+    assert health_of(target.account) == AccountHealth.EXPIRED
 
 
 def test_removed_platforms_are_not_listed(edits) -> None:

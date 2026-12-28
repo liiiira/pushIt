@@ -9,10 +9,7 @@ List<DeletionPlanRow> deletionPlanFor(
 ) => List.unmodifiable([
   for (final target in post.targets)
     if (target.status != TargetStatus.removed)
-      (
-        platform: target.platform,
-        method: deleteMethodOn(target.platform, accounts),
-      ),
+      (platform: target.platform, method: deleteMethodOf(target, accounts)),
 ]);
 
 /// Where a "delete everywhere" stands (F7).

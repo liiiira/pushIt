@@ -418,6 +418,19 @@ void main() {
             }
           },
         );
+
+        test('a post not published yet never waits for the creator', () async {
+          final steps = await repository
+              .deleteEverywhere(FixtureIds.studioTour)
+              .take(2)
+              .last;
+
+          expect(steps, hasLength(3));
+          expect(
+            steps.map((s) => s.outcome),
+            isNot(contains(DeletionOutcome.awaitingUser)),
+          );
+        });
       });
 
       group('assisted posting', () {

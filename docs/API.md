@@ -123,7 +123,7 @@ The server keeps the PKCE verifier and the exact `redirect_uri` (`OAUTH_REDIRECT
 
 **Known limit, to close before a public server gets a real platform's keys** (YouTube's and Instagram's are only on a developer's machine so far). Any app on the device can declare the `pushit://` scheme. One that does could read the `result`, and the user who started the attempt could then finish it. The callback must then return through a verified Android App Link (`https://` with `autoVerify`) instead. The sandbox is not affected.
 
-`health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). The server renews a sign-in before it shows as expiring. When it cannot, the activity screen gets one `reconnectNeeded` item for that account's platform, with a push (`docs/BACKEND.md`, Accounts). An `expired` account fails its automatic targets with `signInExpired`.
+`health` is computed by the server: `expired` once `sign_in_expires_at` has passed, `expiringSoon` within 7 days of it, else `connected` (no expiry counts as connected). The server renews a sign-in before it shows as expiring. A platform that refuses a call as signed out, before that date or with none known, has its sign-in renewed at once; if it won't renew, the sign-in ends then and `sign_in_expires_at` becomes that moment. When the server cannot renew one, the activity screen gets one `reconnectNeeded` item for that account's platform, with a push (`docs/BACKEND.md`, Accounts). An `expired` account fails its automatic targets with `signInExpired`.
 
 ### 4.3 Plans, subscription, usage, referral (A, `SubscriptionRepository`, `ReferralRepository`)
 
@@ -334,7 +334,8 @@ Then:
 **Deletion**
 - There is one step per platform the post is still on. `method` comes from `cases/capabilities.json`, except for a post the creator published themselves (confirmed): pushIt has no id to delete it with, so its step is `assisted`.
 - Automatic steps start `pending`, then become `removed` or `failed`. Assisted steps become `awaitingUser`.
-- An automatic step becomes `assisted` and `awaitingUser` when the platform says pushIt may not delete there: only the creator can.
+- An automatic step becomes `assisted` and `awaitingUser` when only the creator can delete the post: the platform says pushIt may not, or the account that posted it is disconnected or assisted now. A sign-in that has only ended makes the step `failed`: reconnecting, then starting again, deletes it.
+- Before anything starts, the app previews this per target (F6, `deleteMethodOf`): nothing posted yet is `automatic`, and so is a post pushIt made with an account that can still delete it. A `published` target with no `url` is the creator's own, so it is `assisted`.
 - A target with nothing posted is `removed` at once, whatever its method: still `scheduled`, `awaitingUser` (the creator has not posted it), or `failed` with no post.
 - A target still `uploading` stays `pending` until the upload settles, then is deleted.
 - `POST` again starts the `failed` steps again and leaves the others as they are.
