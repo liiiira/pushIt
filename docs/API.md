@@ -334,7 +334,8 @@ Then:
 **Deletion**
 - There is one step per platform the post is still on. `method` comes from `cases/capabilities.json`, except for a post the creator published themselves (confirmed): pushIt has no id to delete it with, so its step is `assisted`.
 - Automatic steps start `pending`, then become `removed` or `failed`. Assisted steps become `awaitingUser`.
-- An automatic step becomes `assisted` and `awaitingUser` when the platform says pushIt may not delete there: only the creator can.
+- An automatic step becomes `assisted` and `awaitingUser` when only the creator can delete the post: the platform says pushIt may not, or the account that posted it is disconnected or assisted now. A sign-in that has only ended makes the step `failed`: reconnecting, then starting again, deletes it.
+- Before anything starts, the app previews this per target (F6, `deleteMethodOf`): nothing posted yet is `automatic`, and so is a post pushIt made with an account that can still delete it. A `published` target with no `url` is the creator's own, so it is `assisted`.
 - A target with nothing posted is `removed` at once, whatever its method: still `scheduled`, `awaitingUser` (the creator has not posted it), or `failed` with no post.
 - A target still `uploading` stays `pending` until the upload settles, then is deleted.
 - `POST` again starts the `failed` steps again and leaves the others as they are.

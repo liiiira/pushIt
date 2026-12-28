@@ -82,18 +82,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('QA flow edited'), findsWidgets);
 
-    // Delete everywhere: YouTube goes, Instagram waits for the creator.
+    // Delete everywhere, before anything was posted: nothing to wait for.
     await tap('Delete everywhere');
     await tap('Delete from 2 platforms');
-    expect(
-      find.text('1 of 2 removed. 1 needs your attention.'),
-      findsOneWidget,
-    );
-
-    // Assisted delete on Instagram, then back to the result.
-    await tap('Open');
-    expect(find.text('Remove QA flow edited from Instagram'), findsOneWidget);
-    await tap('I deleted it');
     expect(find.text('Removed from every platform.'), findsOneWidget);
 
     // The post is gone from the library.
@@ -103,5 +94,20 @@ void main() {
     expect(find.text('Library'), findsWidgets);
     expect(find.text('Morning b-roll'), findsOneWidget);
     expect(find.text('QA flow edited'), findsNothing);
+
+    // A published post: YouTube goes, the other two wait for the creator.
+    await tap('Morning b-roll');
+    await tap('Delete everywhere');
+    await tap('Delete from 3 platforms');
+    expect(find.text('1 of 3 removed. 2 need your attention.'), findsOneWidget);
+
+    // Assisted delete on TikTok, then back to the result.
+    await tap('Open');
+    expect(find.text('Remove Morning b-roll from TikTok'), findsOneWidget);
+    await tap('I deleted it');
+    expect(
+      find.text('2 of 3 removed. 1 needs your attention.'),
+      findsOneWidget,
+    );
   });
 }

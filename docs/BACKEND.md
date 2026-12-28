@@ -159,6 +159,7 @@ core < users < {platforms, billing, activity, media} < accounts < posts < {publi
   - A target still `uploading` is looked at again every minute until it settles.
   - A target with no post on the platform, or one already `removed` there, needs no call.
   - Network errors are tried 3 times; a refusal or an ended sign-in fails the step.
+  - A post whose account is disconnected or assisted now waits for the creator: no sign-in will come back to it.
 - **Assisted steps** wait for the creator's confirm, which during a deletion confirms the step, not the post.
 - Starting the job again restarts the failed steps (F7's Retry) and leaves the others.
 - **Finishing:** when every step is `removed`, the post goes, with its stored video unless another post or draft uses it. Nothing is given back to the month.

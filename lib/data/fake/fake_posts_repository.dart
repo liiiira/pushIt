@@ -226,7 +226,7 @@ final class FakePostsRepository implements PostsRepository {
         if (target.status != TargetStatus.removed)
           DeletionStep(
             platform: target.platform,
-            method: deleteMethodOn(target.platform, _database.accounts.value),
+            method: deleteMethodOf(target, _database.accounts.value),
             outcome: DeletionOutcome.pending,
           ),
     ]);
