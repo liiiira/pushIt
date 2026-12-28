@@ -79,8 +79,9 @@ def schedule(client: APIClient, draft: dict, *, key: str | None = None, **body: 
     )
 
 
-def save(client: APIClient, draft: dict):
-    return client.post("/api/v1/drafts", draft, format="json")
+def save(client: APIClient, draft: dict, *, key: str | None = None):
+    headers = {} if key is None else {"Idempotency-Key": key}
+    return client.post("/api/v1/drafts", draft, format="json", headers=headers)
 
 
 def scheduled_post(client: APIClient, video: VideoAsset) -> str:
@@ -430,6 +431,54 @@ class TestIdempotency:
         assert (second.status_code, second.json()) == (201, first.json())
         assert Post.objects.count() == 1
         assert posts_this_month(user) == 10_000
+
+    def test_the_same_key_deletes_a_draft_saved_since(
+        self, client, video, youtube
+    ) -> None:
+        """The first answer was lost, and the app saved the draft before it
+        tried again."""
+        draft = draft_of(video, schedule=at(TOMORROW))
+        first = schedule(client, draft, key="k1").json()
+        draft_id = save(client, draft).json()["id"]
+
+        second = schedule(client, draft, key="k1", draft_id=draft_id)
+
+        assert second.json()["id"] == first["id"]
+        assert [str(post.pk) for post in Post.objects.all()] == [first["id"]]
+
+    def test_the_same_key_saves_into_the_same_draft(self, client, video) -> None:
+        """The answer to the first save was lost, and the text changed since."""
+        first = save(client, draft_of(video), key="d1").json()
+
+        second = save(client, draft_of(video, caption="Later."), key="d1")
+
+        assert (second.status_code, second.json()["id"]) == (201, first["id"])
+        assert Post.objects.get().caption == "Later."
+
+    def test_drafts_without_a_key_or_with_another_are_new(self, client, video) -> None:
+        """Without one, as the 0.3.11 app sends it."""
+        for key in (None, None, "", "d1", "d2"):
+            assert save(client, draft_of(video), key=key).status_code == 201
+
+        assert Post.objects.count() == 5
+
+    def test_a_draft_s_key_stays_with_its_user(self, client, video) -> None:
+        save(client, draft_of(video), key="d1")
+        other = UserFactory()
+
+        response = save(
+            signed_in(other), draft_of(VideoAssetFactory(user=other)), key="d1"
+        )
+
+        assert response.status_code == 201
+        assert Post.objects.count() == 2
+
+    def test_a_draft_s_key_is_short(self, client, video) -> None:
+        response = save(client, draft_of(video), key="k" * 256)
+
+        assert code_of(response) == (400, "validation")
+        fields = response.json()["error"]["fields"]
+        assert fields == {"Idempotency-Key": ["max_length"]}
 
     def test_a_refused_request_is_not_remembered(self, client, user, video) -> None:
         draft = draft_of(video, schedule=at(TOMORROW))

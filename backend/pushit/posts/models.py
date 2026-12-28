@@ -37,7 +37,7 @@ class Post(BaseModel):
     # {privacy, allow_comments, ...}; null when TikTok is not a target.
     tiktok = TikTokSettingsField(null=True, blank=True)
     is_draft = models.BooleanField()
-    # The Idempotency-Key that scheduled it.
+    # The Idempotency-Key that scheduled it, or first saved it as a draft.
     idempotency_key = models.CharField(max_length=255, blank=True, default="")
 
     class Meta:

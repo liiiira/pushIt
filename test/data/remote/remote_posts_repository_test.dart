@@ -403,6 +403,22 @@ void main() {
       expect(keys.first, keys.last);
     });
 
+    test('so does one whose draft was saved in between', () async {
+      server.handle = (request) => throw noConnection(request);
+      for (final draftId in [null, _draftId]) {
+        await expectLater(
+          repository.schedule(_draft(), draftId: draftId),
+          throwsA(isA<NetworkFailure>()),
+        );
+      }
+      final keys = [
+        for (final request in server.to('posts'))
+          request.headers['Idempotency-Key'],
+      ];
+      expect(keys, hasLength(2));
+      expect(keys.toSet(), hasLength(1));
+    });
+
     test(
       'a changed draft, or one the server refused, gets a new key',
       () async {
@@ -465,6 +481,27 @@ void main() {
         reply,
       );
       expect((updated.method, updated.path), ('PUT', 'drafts/$_draftId'));
+    });
+
+    test('a first save whose answer was lost keeps its key', () async {
+      Future<Object?> keyOf(PostDraft draft, FakeReply? reply) async {
+        server.requests.clear();
+        server.handle = listOr(
+          (request) => reply ?? (throw noConnection(request)),
+        );
+        await repository.saveDraft(draft).then<void>((_) {}, onError: (_) {});
+        return server.to('drafts').single.headers['Idempotency-Key'];
+      }
+
+      final lost = await keyOf(_draft(), null);
+      expect(lost, isNotEmpty);
+      final saved = (201, _object('drafts_save'));
+      expect(
+        await keyOf(_draft(caption: 'Later'), saved),
+        lost,
+        reason: 'the same post, written further',
+      );
+      expect(await keyOf(_draft(), saved), isNot(lost), reason: 'a new draft');
     });
 
     test('discardDraft and cancel', () async {

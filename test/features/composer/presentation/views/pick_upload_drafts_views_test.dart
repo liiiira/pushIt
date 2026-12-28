@@ -49,9 +49,10 @@ void main() {
     when(() => composer.pauseTapped()).thenAnswer((_) async {});
     when(() => composer.resumeTapped()).thenAnswer((_) async {});
     when(() => composer.cancelUploadTapped()).thenAnswer((_) async {});
+    when(() => composer.draftDiscarded(any())).thenReturn(false);
     when(() => drafts.state)
         .thenReturn(DraftsState(status: ViewStatus.ready, drafts: _drafts));
-    when(() => drafts.discardTapped(any())).thenAnswer((_) async {});
+    when(() => drafts.discardTapped(any())).thenAnswer((_) async => true);
   });
 
   Future<void> pump(
@@ -290,12 +291,28 @@ void main() {
     });
 
     testWidgets('the menu discards a draft', (tester) async {
-      await pump(tester, const DraftsView());
+      final router = MockGoRouter();
+      await pump(tester, const DraftsView(), router: router);
       await tester.tap(find.byTooltip('Draft actions').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Discard'));
       await tester.pumpAndSettle();
       verify(() => drafts.discardTapped(_drafts.first.id)).called(1);
+      verify(() => composer.draftDiscarded(_drafts.first.id)).called(1);
+      verifyNever(() => router.go(any()));
+    });
+
+    testWidgets('the composer keeps a draft that could not be discarded', (
+      tester,
+    ) async {
+      final router = MockGoRouter();
+      when(() => drafts.discardTapped(any())).thenAnswer((_) async => false);
+      await pump(tester, const DraftsView(), router: router);
+      await tester.tap(find.byTooltip('Draft actions').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      verifyNever(() => composer.draftDiscarded(any()));
     });
 
     testWidgets('a discard that failed says so, once', (tester) async {

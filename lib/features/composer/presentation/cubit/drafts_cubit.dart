@@ -41,14 +41,17 @@ class DraftsCubit extends Cubit<DraftsState>
     ]);
   }
 
-  /// Discards a draft. One that fails (offline, say) stays, and
-  /// [DraftsState.actionFailure] says so.
-  Future<void> discardTapped(String draftId) async {
+  /// Discards a draft, and resolves to whether it is gone. One that fails
+  /// (offline, say) stays, and [DraftsState.actionFailure] says so.
+  Future<bool> discardTapped(String draftId) async {
     try {
       await _posts.discardDraft(draftId);
+      return true;
     } on Object catch (error) {
-      if (isClosed) return;
-      emit(state.copyWith(actionFailure: () => AppFailure.from(error)));
+      if (!isClosed) {
+        emit(state.copyWith(actionFailure: () => AppFailure.from(error)));
+      }
+      return false;
     }
   }
 

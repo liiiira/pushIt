@@ -128,6 +128,7 @@ The backend, its ownership and its phases are in `docs/BACKEND.md`, `docs/API.md
 - `lib/data/remote/<name>_repository.dart` (`RemoteXRepository`), each owned like its feature (`docs/PLAN.md`).
 - A `watch…` stream is a cache that refreshes on the first listen, after each change, and on `RefreshBus` signals.
 - `watchUser` never emits an error.
+- `RemotePostsRepository` sends an `Idempotency-Key` with each request that creates a post or a draft, and keeps the key until an answer comes: trying again after a lost answer never makes a second one.
 
 **On the device only**
 - `ConnectivityRepository`: `DeviceConnectivityRepository` on `connectivity_plus`. Any network counts as online, and so does a state the device can't read: a lost API shows as a `NetworkFailure`.

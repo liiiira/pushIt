@@ -307,6 +307,11 @@ paths:
   /api/v1/drafts:
     post:
       operationId: drafts_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
       tags:
       - drafts
       requestBody:

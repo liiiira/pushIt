@@ -174,8 +174,8 @@ void main() {
     tester,
   ) async {
     final dependencies = testDependencies();
-    final router = await _toCheck(tester, dependencies: dependencies);
     final draftsBefore = await _drafts(tester, dependencies);
+    final router = await _toCheck(tester, dependencies: dependencies);
     await tester.tap(find.text('Continue with 2 platforms'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Set time'));
@@ -196,9 +196,8 @@ void main() {
     tester,
   ) async {
     final dependencies = testDependencies();
-    final router = await _toPost(tester, dependencies: dependencies);
     final draftsBefore = await _drafts(tester, dependencies);
-    expect(draftsBefore, isNot(contains('Studio')));
+    final router = await _toPost(tester, dependencies: dependencies);
 
     await _backOutOfComposer(tester, router);
     expect(_inComposer(router), isFalse);

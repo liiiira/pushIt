@@ -34,7 +34,7 @@ Navigation: bottom tabs Home, Calendar, [create], Library, Accounts. Settings op
 | 26 | D9 | Schedule, one time | Bottom sheet on D4 | B | F5 | Week strip; hour and minute wheels (00–23, 00–59), scrolled a minute at a time, each going round on its own; Set checks the time again | 26 / 80 |
 | 27 | D10 | Schedule, per platform | Bottom sheet on D4 | B | F5 | Time per platform; the wheels show the platform being edited | 27 / 81 |
 | 28 | D11 | Caption variants | Bottom sheet on D5 | B | F16 (Could, Pro) | Use per platform | 28 / 82 |
-| 29 | D12 | Drafts | `/compose/drafts` | B | F19 | Resume, discard; empty | 29 / 83 |
+| 29 | D12 | Drafts | `/compose/drafts` | B | F19 | Resume, discard; empty. The post being written is one of them: it is saved 2 s after the last change, at once when the app goes to the background or the composer closes, and again after 30 s when the server can't be reached. Discarding it goes back to D1 | 29 / 83 |
 | 30 | D13 | Scheduled | `/compose/scheduled` | B | F5, F7 | Confirmation; View in calendar | 30 / 84 |
 | 31 | E1 | Calendar, day | `/calendar (tab), day` | B | F5 | Week strip with dots (today and the six days after it); timeline; failed row with retry | 31 / 85 |
 | 32 | E2 | Calendar, week | `/calendar, week` | B | F5 | Seven days from today; Nothing scheduled | 32 / 86 |

@@ -24,7 +24,7 @@
 - Lists are returned whole while they are small. Paginated lists use `?cursor=`.
 - The posts list accepts `?updated_since=` for cheap polling.
 
-**Idempotency:** `POST posts` (schedule) takes an `Idempotency-Key` header. Repeating the request with the same key returns the first result.
+**Idempotency:** `POST posts` (schedule) and `POST drafts` take an `Idempotency-Key` header. Repeating a schedule with the same key returns the first result; repeating a first save with the same key saves into the draft it created.
 
 **Time zone:** "this month" (video limit, `resets_on`) is the user's month, in the IANA time zone the app sends at registration and whenever it changes (`time_zone`, for example `Africa/Algiers`).
 
@@ -289,7 +289,7 @@ Every key is always present. `?` means the value can be `null`. `tiktok` is `nul
 |---|---|---|---|---|
 | `GET posts` | `?updated_since=` | `200` `{ids, posts, as_of}` | — | `posts_list` |
 | `GET posts/{id}` | — | `200` post | — | `posts_get` |
-| `POST drafts` | draft | `201` post | `validation`: no video | `drafts_save` |
+| `POST drafts` | draft, header `Idempotency-Key` (optional) | `201` post | `validation`: no video | `drafts_save` |
 | `PUT drafts/{id}` | draft | `200` post | `validation`: no video, or not a draft | `drafts_save` |
 | `DELETE drafts/{id}` | — | `204` | `validation`: not a draft | — |
 | `POST posts` | `{draft, draft_id?}`, header `Idempotency-Key` | `201` post | See "Scheduling" | `posts_schedule` |
@@ -320,7 +320,7 @@ A platform the post is not on is `not_found`.
 
 Then:
 - It creates a new post id and deletes the draft `draft_id`. A `draft_id` that is not one of the user's drafts is ignored.
-- `Idempotency-Key` is required, at most 255 characters (`validation`, field `Idempotency-Key`, code `required` or `max_length`). For 24 hours, the same key returns the first result, without creating or counting a second post. A refused request is not remembered.
+- `Idempotency-Key` is required, at most 255 characters (`validation`, field `Idempotency-Key`, code `required` or `max_length`). For 24 hours, the same key returns the first result, without creating or counting a second post; `draft_id` is deleted all the same, as the app may have saved the draft since. A refused request is not remembered.
 
 **Reschedule and cancel** are refused once any target has left `scheduled` (`cases/reschedule_check.json`). Cancel deletes the post and gives one video of the month back.
 
