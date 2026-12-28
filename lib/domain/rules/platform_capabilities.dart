@@ -87,3 +87,10 @@ PlatformCapability capabilityOf(PlatformId platform) => switch (platform) {
     requiresPaidPlan: true,
   ),
 };
+
+/// Whether [platform] says how often a post was viewed. Bluesky counts no
+/// views, and TikTok gives no numbers at all; the wire has 0 for them.
+bool givesViews(PlatformId platform) => switch (platform) {
+  PlatformId.tiktok || PlatformId.bluesky => false,
+  _ => true,
+};

@@ -35,7 +35,8 @@ final class SummaryPublishing extends PostSummary {
 final class SummaryPublished extends PostSummary {
   const new({this.views});
 
-  /// Total views; `null` without statistics.
+  /// Total views; `null` without statistics, or where no platform the post is
+  /// on counts them.
   final int? views;
 
   @override

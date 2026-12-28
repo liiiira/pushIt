@@ -28,6 +28,9 @@ final List<String> _ids = (_list['ids']! as List<Object?>).cast();
 final String _draftId = _ids[0];
 final String _brollId = _ids[1];
 final String _tourId = _ids[2];
+final JsonMap _brollJson = (_list['posts']! as List<Object?>)
+    .cast<JsonMap>()
+    .firstWhere((post) => post['id'] == _brollId);
 
 const _validation = {
   'error': {'code': 'validation', 'message': 'no'},
@@ -87,6 +90,27 @@ void main() {
     api.close();
     await bus.dispose();
     await users.close();
+  });
+
+  test("a platform that counts no views has none, not the wire's 0", () {
+    final json = jsonDecode(jsonEncode(_brollJson)) as JsonMap;
+    final [target as JsonMap, ...] = json['targets']! as List<Object?>;
+    json['targets'] = [
+      {
+        ...target,
+        'platform': 'bluesky',
+        'stats': {
+          'views': 0,
+          'likes': 3,
+          'comments': 1,
+          'refreshed_at': '2026-11-12T12:48:00Z',
+        },
+      },
+    ];
+
+    final stats = postFromJson(json).targets.single.stats!;
+
+    expect((stats.views, stats.likes, stats.comments), (null, 3, 1));
   });
 
   group('the local cache', () {
