@@ -1,10 +1,10 @@
 """The adapter of each platform (docs/BACKEND.md §5, Sandbox platforms).
 
 A real adapter speaks for its platform once it exists and this server has its
-keys: YouTube and Instagram so far, and Bluesky once turned on. Otherwise the
-sandbox stands in, but only where `PLATFORMS_SANDBOX` allows it: local runs,
-tests and the demo server. Production refuses to start with it on, so a
-platform with no real adapter is unavailable there.
+keys: YouTube, Instagram and TikTok so far, and Bluesky once turned on.
+Otherwise the sandbox stands in, but only where `PLATFORMS_SANDBOX` allows
+it: local runs, tests and the demo server. Production refuses to start with it
+on, so a platform with no real adapter is unavailable there.
 """
 
 from django.conf import settings
@@ -15,6 +15,7 @@ from pushit.platforms.bluesky import BlueskyAdapter
 from pushit.platforms.choices import TargetFailureReason
 from pushit.platforms.instagram import InstagramAdapter
 from pushit.platforms.sandbox import SandboxAdapter
+from pushit.platforms.tiktok import TikTokAdapter
 from pushit.platforms.youtube import YoutubeAdapter
 
 # Real whatever the settings; tests put their own here.
@@ -22,6 +23,7 @@ _REAL: dict[Platform, PlatformAdapter] = {}
 _YOUTUBE = YoutubeAdapter()
 _INSTAGRAM = InstagramAdapter()
 _BLUESKY = BlueskyAdapter()
+_TIKTOK = TikTokAdapter()
 _SANDBOX: dict[Platform, PlatformAdapter] = {
     platform: SandboxAdapter(platform) for platform in Platform
 }
@@ -66,4 +68,6 @@ def _real_adapter(platform: Platform) -> PlatformAdapter | None:
         return _INSTAGRAM
     if platform == Platform.BLUESKY and settings.BLUESKY_ENABLED:
         return _BLUESKY
+    if platform == Platform.TIKTOK and settings.TIKTOK_CLIENT_KEY:
+        return _TIKTOK
     return None

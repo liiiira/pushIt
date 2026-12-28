@@ -37,12 +37,25 @@ extension JsonRead on JsonMap {
   /// A `…_ms` integer as a [Duration].
   Duration milliseconds(String key) => Duration(milliseconds: integer(key));
 
+  Duration? millisecondsOrNull(String key) =>
+      integerOrNull(key) == null ? null : milliseconds(key);
+
   /// The enum value whose Dart name is the string at [key].
   T named<T extends Enum>(String key, List<T> values) {
     final name = string(key);
     return values.asNameMap()[name] ??
         (throw FormatException('Unknown $T "$name" at "$key"'));
   }
+
+  /// The enum values whose Dart names are the strings listed at [key].
+  List<T> namedList<T extends Enum>(String key, List<T> values) => [
+    for (final (index, name) in _value<List<Object?>>(key).indexed)
+      if (name is String)
+        values.asNameMap()[name] ??
+            (throw FormatException('Unknown $T "$name" at "$key[$index]"'))
+      else
+        throw FormatException('Expected names in "$key"'),
+  ];
 
   /// [named], or null when the value at [key] is null.
   T? namedOrNull<T extends Enum>(String key, List<T> values) =>

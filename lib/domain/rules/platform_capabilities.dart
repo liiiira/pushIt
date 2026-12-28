@@ -52,10 +52,11 @@ PlatformCapability capabilityOf(PlatformId platform) => switch (platform) {
     publishMethod: AccountMode.automatic,
     deleteMethod: DeleteMethod.automatic,
   ),
-  // Automatic publishing after TikTok's audit; the API has no delete.
+  // Until TikTok's audit, only private posts on private accounts. The API
+  // has no delete.
   PlatformId.tiktok => const PlatformCapability(
     platform: PlatformId.tiktok,
-    publishMethod: AccountMode.assisted,
+    publishMethod: AccountMode.automatic,
     deleteMethod: DeleteMethod.assisted,
   ),
   PlatformId.facebook => const PlatformCapability(
@@ -88,9 +89,11 @@ PlatformCapability capabilityOf(PlatformId platform) => switch (platform) {
   ),
 };
 
+/// Whether the platform's API gives a post's views, likes and comments.
+/// Twin of `gives_numbers` in backend/pushit/platforms/capabilities.py.
+bool givesNumbers(PlatformId platform) => platform != PlatformId.tiktok;
+
 /// Whether [platform] says how often a post was viewed. Bluesky counts no
-/// views, and TikTok gives no numbers at all; the wire has 0 for them.
-bool givesViews(PlatformId platform) => switch (platform) {
-  PlatformId.tiktok || PlatformId.bluesky => false,
-  _ => true,
-};
+/// views, among the numbers it gives; the wire has 0 for them.
+bool givesViews(PlatformId platform) =>
+    givesNumbers(platform) && platform != PlatformId.bluesky;

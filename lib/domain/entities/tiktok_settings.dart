@@ -10,6 +10,8 @@ final class TikTokSettings extends Equatable {
     this.allowDuet = false,
     this.allowStitch = false,
     this.isCommercial = false,
+    this.yourBrand = false,
+    this.brandedContent = false,
   });
 
   /// `null` until the creator chooses.
@@ -21,18 +23,28 @@ final class TikTokSettings extends Equatable {
   /// Commercial content disclosure.
   final bool isCommercial;
 
+  /// What the commercial content promotes, which TikTok asks once
+  /// [isCommercial] is on: the creator's own business, another brand, or
+  /// both. They count only while [isCommercial] is on.
+  final bool yourBrand;
+  final bool brandedContent;
+
   TikTokSettings copyWith({
     TikTokPrivacy? Function()? privacy,
     bool? allowComments,
     bool? allowDuet,
     bool? allowStitch,
     bool? isCommercial,
+    bool? yourBrand,
+    bool? brandedContent,
   }) => TikTokSettings(
     privacy: privacy != null ? privacy() : this.privacy,
     allowComments: allowComments ?? this.allowComments,
     allowDuet: allowDuet ?? this.allowDuet,
     allowStitch: allowStitch ?? this.allowStitch,
     isCommercial: isCommercial ?? this.isCommercial,
+    yourBrand: yourBrand ?? this.yourBrand,
+    brandedContent: brandedContent ?? this.brandedContent,
   );
 
   @override
@@ -42,5 +54,7 @@ final class TikTokSettings extends Equatable {
     allowDuet,
     allowStitch,
     isCommercial,
+    yourBrand,
+    brandedContent,
   ];
 }

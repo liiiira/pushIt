@@ -37,6 +37,8 @@ TIKTOK = {
     "allow_duet": False,
     "allow_stitch": False,
     "is_commercial": True,
+    "your_brand": True,
+    "branded_content": False,
 }
 
 
@@ -56,7 +58,7 @@ def test_a_post_loads_typed_and_stores_the_same_json() -> None:
 
     assert loaded.copies == [Copy(Platform.YOUTUBE, "Tour", "For YouTube")]
     assert loaded.tiktok == TikTokSettings(
-        TikTokPrivacy.FRIENDS, True, False, False, True
+        TikTokPrivacy.FRIENDS, True, False, False, True, your_brand=True
     )
     stored = Post.objects.values_list("copies", "tiktok").get(pk=post.pk)
     assert stored == (COPIES, TIKTOK)

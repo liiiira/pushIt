@@ -49,6 +49,8 @@ void main() {
       expect(settings.allowDuet, isFalse);
       expect(settings.allowStitch, isFalse);
       expect(settings.isCommercial, isFalse);
+      expect(settings.yourBrand, isFalse);
+      expect(settings.brandedContent, isFalse);
       expect(isTikTokReady(settings), isFalse);
       expect(
         isTikTokReady(settings.copyWith(privacy: () => TikTokPrivacy.onlyMe)),

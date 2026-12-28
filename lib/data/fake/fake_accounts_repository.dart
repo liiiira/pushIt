@@ -51,6 +51,16 @@ final class FakeAccountsRepository implements AccountsRepository {
     );
   });
 
+  @override
+  Future<TikTokCreator> tiktokCreator(String accountId) => _database.act(() {
+    final account = _find(accountId);
+    if (account.platform != PlatformId.tiktok ||
+        account.mode != AccountMode.automatic) {
+      throw const ValidationFailure();
+    }
+    return fixtureTikTokCreator;
+  });
+
   ConnectedAccount _find(String accountId) =>
       _database.accounts.value.where((a) => a.id == accountId).firstOrNull ??
       (throw const NotFoundFailure());

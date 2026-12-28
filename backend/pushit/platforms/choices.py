@@ -31,6 +31,8 @@ class TikTokPrivacy(models.TextChoices):
 
     EVERYONE = "everyone"
     FRIENDS = "friends"
+    # A private account's followers.
+    FOLLOWERS = "followers"
     ONLY_ME = "onlyMe"
 
 

@@ -41,4 +41,17 @@ void main() {
       startsWith('https://'),
     );
   });
+
+  test('accounts_tiktok.json decodes to what TikTok allows', () {
+    expect(
+      tiktokCreatorFromJson(contractExample('accounts_tiktok.json')),
+      const TikTokCreator(
+        username: 'lyes.makes',
+        nickname: 'Lyes makes',
+        privacyOptions: [TikTokPrivacy.followers, TikTokPrivacy.onlyMe],
+        stitchOff: true,
+        maxDuration: Duration(minutes: 10),
+      ),
+    );
+  });
 }

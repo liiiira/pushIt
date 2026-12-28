@@ -8,6 +8,7 @@ from pushit.accounts.views import (
     ConnectView,
     OAuthCompleteView,
     ReconnectView,
+    TikTokCreatorView,
     UsageView,
 )
 
@@ -23,6 +24,11 @@ urlpatterns = [
         "accounts/<uuid:account_id>/reconnect",
         ReconnectView.as_view(),
         name="accounts-reconnect",
+    ),
+    path(
+        "accounts/<uuid:account_id>/tiktok",
+        TikTokCreatorView.as_view(),
+        name="accounts-tiktok",
     ),
     path("accounts/<uuid:account_id>", AccountView.as_view(), name="account"),
     path("usage", UsageView.as_view(), name="usage"),

@@ -33,6 +33,7 @@ from pushit.platforms.adapter import (
     PublishRequest,
     RemotePost,
     RemoteStats,
+    TikTokCreator,
 )
 from pushit.platforms.capabilities import PlatformCapability, capability_of
 from pushit.platforms.choices import (
@@ -40,6 +41,7 @@ from pushit.platforms.choices import (
     EditableField,
     RemoteStatus,
     TargetFailureReason,
+    TikTokPrivacy,
 )
 from pushit.platforms.pkce import pkce_challenge
 
@@ -97,6 +99,20 @@ class SandboxAdapter:
         """Revoking a dead token again is harmless, as RFC 7009 has it."""
         self._fail_if_asked("revoke")
         _kill(credentials)
+
+    def creator(self, credentials: Credentials) -> TikTokCreator:
+        """An account that may post anything, as an audited app's would."""
+        self._fail_if_asked("creator")
+        _require_signed_in(credentials)
+        return TikTokCreator(
+            username=f"sandbox_{self._platform.value}",
+            nickname=f"Sandbox {self._platform.label}",
+            privacy_options=tuple(TikTokPrivacy),
+            comments_off=False,
+            duet_off=False,
+            stitch_off=False,
+            max_duration=dt.timedelta(minutes=10),
+        )
 
     def publish(
         self,

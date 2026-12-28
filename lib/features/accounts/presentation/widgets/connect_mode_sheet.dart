@@ -36,8 +36,6 @@ class _ConnectModeState extends State<_ConnectMode> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final platform = l10n.platformName(widget.platform);
-    final postsNow =
-        capabilityOf(widget.platform).publishMethod == AccountMode.automatic;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,8 +46,8 @@ class _ConnectModeState extends State<_ConnectMode> {
           title: l10n.accountsConnectSignIn(platform),
           body: switch (widget.platform) {
             PlatformId.instagram => l10n.accountsConnectSignInInstagram,
-            _ when postsNow => l10n.accountsConnectSignInNow,
-            _ => l10n.accountsConnectSignInPending(platform),
+            PlatformId.tiktok => l10n.accountsConnectSignInTikTok,
+            _ => l10n.accountsConnectSignInNow,
           },
           onSelected: (mode) => setState(() => _mode = mode),
         ),

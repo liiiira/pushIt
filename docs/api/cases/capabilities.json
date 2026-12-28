@@ -20,7 +20,7 @@
     },
     {
       "name": "tiktok",
-      "publish_method": "assisted",
+      "publish_method": "automatic",
       "delete_method": "assisted",
       "editable_fields": [],
       "requires_paid_plan": false

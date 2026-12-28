@@ -13,4 +13,12 @@ extension PlatformNames on AppLocalizations {
     PlatformId.bluesky => commonPlatformBluesky,
     PlatformId.x => commonPlatformX,
   };
+
+  /// Who can see a TikTok post, e.g. `Only me`.
+  String tiktokPrivacyName(TikTokPrivacy privacy) => switch (privacy) {
+    TikTokPrivacy.everyone => composerTikTokEveryone,
+    TikTokPrivacy.friends => composerTikTokFriends,
+    TikTokPrivacy.followers => composerTikTokFollowers,
+    TikTokPrivacy.onlyMe => composerTikTokOnlyMe,
+  };
 }

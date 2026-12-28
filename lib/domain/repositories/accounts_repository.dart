@@ -1,4 +1,5 @@
 import 'package:pushit/domain/entities/connected_account.dart';
+import 'package:pushit/domain/entities/tiktok_creator.dart';
 import 'package:pushit/domain/enums/account_mode.dart';
 import 'package:pushit/domain/enums/platform_id.dart';
 
@@ -12,4 +13,8 @@ abstract interface class AccountsRepository {
   Future<void> reconnect(String accountId);
 
   Future<void> disconnect(String accountId);
+
+  /// What an automatic TikTok account may post now (D7). Another account
+  /// throws `ValidationFailure`, as does TikTok's refusal.
+  Future<TikTokCreator> tiktokCreator(String accountId);
 }

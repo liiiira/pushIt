@@ -278,6 +278,7 @@ class _CheckRow extends StatelessWidget {
         CaptionTooLong(:final actual, :final limit) =>
           l10n.composerCheckCaptionTooLong(actual, limit),
         PrivacyNotChosen() => l10n.composerCheckPrivacy,
+        CommercialKindNotChosen() => l10n.composerCheckCommercialKind,
         NotConnected() => l10n.composerCheckNotConnected,
         PaidPlanRequired() => l10n.composerCheckPaidPlan,
         FileTooLarge() => l10n.composerCheckReady,
@@ -298,7 +299,7 @@ class _CheckRow extends StatelessWidget {
             context.push(RoutePaths.composePostCaptionsFor(platform.name)),
           ),
         ),
-        PrivacyNotChosen() => action(
+        PrivacyNotChosen() || CommercialKindNotChosen() => action(
           l10n.composerChoose,
           () => unawaited(context.push(RoutePaths.composePostTikTok)),
         ),

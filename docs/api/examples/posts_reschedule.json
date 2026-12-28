@@ -49,7 +49,9 @@
     "allow_comments": true,
     "allow_duet": false,
     "allow_stitch": false,
-    "is_commercial": false
+    "is_commercial": false,
+    "your_brand": false,
+    "branded_content": false
   },
   "targets": [
     {

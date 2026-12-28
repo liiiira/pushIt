@@ -12,8 +12,8 @@ import 'package:pushit/domain/rules/video_limits.dart';
 /// The platform check (D8). An empty list means the draft is ready.
 ///
 /// Issues come in a stable order: the file size first, then each selected
-/// platform in [PlatformId] order (connection, TikTok privacy, duration,
-/// caption, plan).
+/// platform in [PlatformId] order (connection, TikTok privacy, TikTok
+/// commercial kind, duration, caption, plan).
 final class CheckPlatforms {
   const new();
 
@@ -37,8 +37,11 @@ final class CheckPlatforms {
       for (final platform in PlatformId.values)
         if (draft.platforms.contains(platform)) ...[
           if (!usable.contains(platform)) NotConnected(platform),
-          if (platform == PlatformId.tiktok && !isTikTokReady(draft.tiktok))
-            const PrivacyNotChosen(),
+          if (platform == PlatformId.tiktok) ...[
+            if (!isTikTokReady(draft.tiktok)) const PrivacyNotChosen(),
+            if (!hasCommercialKind(draft.tiktok))
+              const CommercialKindNotChosen(),
+          ],
           if (video != null && video.duration > maxDurationFor(platform))
             DurationTooLong(
               platform: platform,
@@ -66,6 +69,6 @@ PlatformId? platformOfIssue(PlatformCheckIssue issue) => switch (issue) {
   CaptionTooLong(:final platform) ||
   NotConnected(:final platform) ||
   PaidPlanRequired(:final platform) => platform,
-  PrivacyNotChosen() => PlatformId.tiktok,
+  PrivacyNotChosen() || CommercialKindNotChosen() => PlatformId.tiktok,
   FileTooLarge() => null,
 };

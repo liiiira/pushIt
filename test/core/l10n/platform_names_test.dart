@@ -21,4 +21,18 @@ void main() {
       },
     );
   });
+
+  test('names every TikTok privacy', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    expect(
+      {for (final p in TikTokPrivacy.values) p: l10n.tiktokPrivacyName(p)},
+      {
+        TikTokPrivacy.everyone: 'Everyone',
+        TikTokPrivacy.friends: 'Friends',
+        TikTokPrivacy.followers: 'Followers',
+        TikTokPrivacy.onlyMe: 'Only me',
+      },
+    );
+  });
 }
