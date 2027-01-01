@@ -12,6 +12,7 @@ from pushit.posts.content import Copy
 from pushit.posts.rules import (
     Schedule,
     can_reschedule,
+    check_edited_caption,
     check_platforms,
     check_schedule,
     derive_post_status,
@@ -40,6 +41,13 @@ def schedule_of(case: dict) -> Schedule:
     )
 
 
+def copies_of(case: dict) -> list[Copy]:
+    return [
+        Copy(Platform(copy["platform"]), title=None, text=copy["text"])
+        for copy in case.get("copies", [])
+    ]
+
+
 def time_of(value: str | None) -> dt.datetime | None:
     return None if value is None else dt.datetime.fromisoformat(value)
 
@@ -55,15 +63,11 @@ def test_choices_match_the_app_enums(choices: type, dart_file: str) -> None:
 @pytest.mark.parametrize(**cases("platform_check"))
 def test_platform_check(case: dict) -> None:
     video, privacy = case["video"], case["tiktok_privacy"]
-    copies = [
-        Copy(Platform(copy["platform"]), title=None, text=copy["text"])
-        for copy in case.get("copies", [])
-    ]
 
     issues = check_platforms(
         [Platform(name) for name in case["platforms"]],
         caption=case.get("caption", ""),
-        copies=copies,
+        copies=copies_of(case),
         size_bytes=video and video["size_bytes"],
         duration=video and dt.timedelta(milliseconds=video["duration_ms"]),
         tiktok_privacy=privacy and TikTokPrivacy(privacy),
@@ -75,6 +79,23 @@ def test_platform_check(case: dict) -> None:
     )
 
     assert [issue_json(issue) for issue in issues] == case["issues"]
+
+
+@pytest.mark.parametrize(**cases("edited_caption"))
+def test_edited_caption(case: dict) -> None:
+    issues = check_edited_caption(
+        case["caption"],
+        copies=copies_of(case),
+        targets={
+            Platform(target["platform"]): TargetStatus(target["status"])
+            for target in case["targets"]
+        },
+    )
+
+    assert {issue.type for issue in issues} <= {"captionTooLong"}
+    assert [{"platform": issue.platform, **issue.details} for issue in issues] == case[
+        "issues"
+    ]
 
 
 @pytest.mark.parametrize(**cases("schedule_check"))

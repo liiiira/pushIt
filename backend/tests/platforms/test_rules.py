@@ -6,7 +6,11 @@ from pushit.core.choices import Platform
 from pushit.core.limits import MAX_VIDEO_SIZE_BYTES
 from pushit.platforms.capabilities import capability_of
 from pushit.platforms.choices import DeleteMethod, TargetFailureReason, TikTokPrivacy
-from pushit.platforms.limits import max_caption_length_for, max_duration_for
+from pushit.platforms.limits import (
+    caption_length,
+    max_caption_length_for,
+    max_duration_for,
+)
 from tests.contract import capability_json, case_file
 from tests.dart_enums import dart_enum_names
 
@@ -49,3 +53,8 @@ def test_video_limits(case: dict) -> None:
 @pytest.mark.parametrize("case", CAPTION_LIMITS, ids=lambda c: c["name"])
 def test_caption_limits(case: dict) -> None:
     assert max_caption_length_for(Platform(case["name"])) == case["max_caption_length"]
+
+
+def test_half_an_emoji_is_counted_not_an_error() -> None:
+    """A cut-off reply of the caption writer can end with one."""
+    assert caption_length("Studio \ud83d", Platform.TIKTOK) == 8

@@ -37,6 +37,14 @@ List<PostTarget> _targets(Object? statuses) => [
     ),
 ];
 
+List<PlatformCopy> _copies(Object? json) => [
+  for (final copy in (json as List<dynamic>? ?? const []).cast<_Json>())
+    PlatformCopy(
+      platform: _platform(copy['platform']),
+      text: copy['text'] as String,
+    ),
+];
+
 VideoAsset? _video(_Json? json) => json == null
     ? null
     : VideoAsset(
@@ -94,14 +102,7 @@ void main() {
       PostDraft(
         video: _video(json['video'] as _Json?),
         caption: json['caption'] as String? ?? '',
-        copies: [
-          for (final copy
-              in (json['copies'] as List<dynamic>? ?? const []).cast<_Json>())
-            PlatformCopy(
-              platform: _platform(copy['platform']),
-              text: copy['text'] as String,
-            ),
-        ],
+        copies: _copies(json['copies']),
         platforms: _platforms(json['platforms']),
         tiktok: TikTokSettings(
           privacy: privacy == null
@@ -184,6 +185,31 @@ void main() {
       maxCaptionLengthFor(_platform(json['name'])),
       json['max_caption_length'],
     );
+  });
+
+  _forEachCase('edited_caption', (json) {
+    final now = DateTime(2026);
+    final post = Post(
+      id: 'p',
+      video: _video({'duration_ms': 1000, 'size_bytes': 1})!,
+      caption: 'Before',
+      copies: _copies(json['copies']),
+      targets: [
+        for (final target in (json['targets'] as List<dynamic>).cast<_Json>())
+          PostTarget(
+            platform: _platform(target['platform']),
+            status: TargetStatus.values.byName(target['status'] as String),
+          ),
+      ],
+      isDraft: false,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final issues = editedCaptionIssues(post, json['caption'] as String);
+    expect([
+      for (final CaptionTooLong(:platform, :limit, :actual) in issues)
+        {'platform': platform.name, 'limit': limit, 'actual': actual},
+    ], json['issues']);
   });
 
   _forEachCase('cover_frames', (json) {

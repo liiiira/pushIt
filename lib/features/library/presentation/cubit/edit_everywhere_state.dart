@@ -53,6 +53,14 @@ final class EditEverywhereState extends Equatable {
         title.trim().isEmpty;
   }
 
+  /// The platforms the new description is too long for. One left as it was
+  /// is not sent, so it has none.
+  List<CaptionTooLong> get captionIssues {
+    final post = this.post;
+    if (post == null || caption == post.caption) return const [];
+    return editedCaptionIssues(post, caption.trim());
+  }
+
   /// How many platforms the edit reaches.
   int get reach => applicableCount(plan);
 
@@ -66,6 +74,7 @@ final class EditEverywhereState extends Equatable {
       return false;
     }
     if (caption.trim().isEmpty && caption != post.caption) return false;
+    if (captionIssues.isNotEmpty) return false;
     return reach > 0 || caption == post.caption;
   }
 

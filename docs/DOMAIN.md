@@ -100,7 +100,7 @@ AssistedVideoRepository: keep(videoId, filePath), has(videoId), keepOnly(videoId
 - Facebook Reels: 90 s maximum.
 - Every platform's maximum duration is in `lib/domain/rules/video_limits.dart`, each with its official source, checked on 2 Dec 2026 (#87). YouTube 3 min, Instagram 15 min, TikTok 10 min (the API's maximum; each creator's own limit comes from `creator_info`), Threads 5 min, LinkedIn 10 min, Bluesky 10 min, X 20 min.
 
-**Caption limits:** the longest text each platform takes, in Unicode code points, is in `lib/domain/rules/caption_limits.dart`, each with its source, checked on 28 Dec 2026. YouTube 5,000, Instagram and TikTok 2,200, Facebook 63,206, Threads 500, LinkedIn 3,000, Bluesky 300, X 280. D8 blocks a platform whose text (its own copy, or the shared caption) is longer.
+**Caption limits:** the longest text each platform takes, in Unicode code points (UTF-16 units for TikTok, where an emoji is two), is in `lib/domain/rules/caption_limits.dart`, each with its source, checked on 28 Dec 2026. YouTube 5,000, Instagram and TikTok 2,200, Facebook 63,206, Threads 500, LinkedIn 3,000, Bluesky 300, X 280. D8 blocks a platform whose text (its own copy, or the shared caption) is longer. F5 (Edit everywhere) blocks a new description too long for a platform that would take it (`editedCaptionIssues`).
 
 **Plans:**
 

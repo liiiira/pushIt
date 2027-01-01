@@ -86,6 +86,7 @@ class _Form extends StatelessWidget {
     final state = context.watch<EditEverywhereCubit>().state;
     final plan = state.plan;
     final reach = state.reach;
+    final issues = state.captionIssues;
     return FooterPageBody(
       footer: PrimaryButton(
         // Where no platform takes it, the edit is still pushIt's own.
@@ -118,7 +119,17 @@ class _Form extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         AppCard(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Column(children: [for (final row in plan) _PlanRow(row: row)]),
+          child: Column(
+            children: [
+              for (final row in plan)
+                _PlanRow(
+                  row: row,
+                  issue: issues
+                      .where((issue) => issue.platform == row.platform)
+                      .firstOrNull,
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -126,14 +137,18 @@ class _Form extends StatelessWidget {
 }
 
 class _PlanRow extends StatelessWidget {
-  const new({required this.row});
+  const new({required this.row, required this.issue});
 
   final EditPlanRow row;
+
+  /// Why the new description can't go there, if so.
+  final CaptionTooLong? issue;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isEditable = row.scope != EditScope.notEditable;
+    final issue = this.issue;
+    final isEditable = issue == null && row.scope != EditScope.notEditable;
     return AppListRow(
       isTitleStrong: true,
       leading: PlatformLogo(
@@ -142,12 +157,14 @@ class _PlanRow extends StatelessWidget {
         isSelected: isEditable,
       ),
       title: l10n.platformName(row.platform),
-      subtitle: switch (row.scope) {
-        EditScope.titleAndCaption => l10n.libraryEditScopeTitleAndCaption,
-        EditScope.caption => l10n.libraryEditScopeCaption,
-        EditScope.beforePosting => l10n.libraryEditScopeBeforePosting,
-        EditScope.notEditable => l10n.libraryEditScopeNone,
-      },
+      subtitle: issue != null
+          ? l10n.composerCheckCaptionTooLong(issue.actual, issue.limit)
+          : switch (row.scope) {
+              EditScope.titleAndCaption => l10n.libraryEditScopeTitleAndCaption,
+              EditScope.caption => l10n.libraryEditScopeCaption,
+              EditScope.beforePosting => l10n.libraryEditScopeBeforePosting,
+              EditScope.notEditable => l10n.libraryEditScopeNone,
+            },
       trailing: isEditable
           ? Icon(
               LucideIcons.check,

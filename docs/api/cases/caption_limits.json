@@ -1,5 +1,5 @@
 {
-  "description": "The longest text each platform takes, in Unicode code points. The sources are in lib/domain/rules/caption_limits.dart. One case per platform, in PlatformId order.",
+  "description": "The longest text each platform takes, in Unicode code points (UTF-16 units for TikTok). The sources are in lib/domain/rules/caption_limits.dart. One case per platform, in PlatformId order.",
   "cases": [
     {
       "name": "youtube",

@@ -295,7 +295,7 @@ Every key is always present. `?` means the value can be `null`. `tiktok` is `nul
 | `POST posts` | `{draft, draft_id?}`, header `Idempotency-Key` | `201` post | See "Scheduling" | `posts_schedule` |
 | `PUT posts/{id}/schedule` | Schedule | `200` post | `validation`: publishing has started, or the schedule check fails | `posts_reschedule` |
 | `POST posts/{id}/cancel` | — | `204` | `validation`: publishing has started | — |
-| `POST posts/{id}/edit` | `{title?, caption?}` | `200` `[{platform, outcome}]` (a new title is the post's whatever its platforms; only those that edit titles are asked) | `validation`: neither is given | `posts_edit` |
+| `POST posts/{id}/edit` | `{title?, caption?}` | `200` `[{platform, outcome}]` (a new title is the post's whatever its platforms; only those that edit titles are asked) | `validation`: neither is given, or the caption is too long | `posts_edit` |
 | `POST posts/{id}/deletion` | — | `202` `[{platform, method, outcome}]` | `validation`: a draft | `posts_deletion` |
 | `GET posts/{id}/deletion` | — | `200` `[{platform, method, outcome}]` | `not_found`: no deletion was started | `posts_deletion` |
 | `POST posts/{id}/targets/{platform}/retry` | — | `200` post | `validation`: the target has not failed, or its account has expired | `posts_retry` |
@@ -315,7 +315,7 @@ A platform the post is not on is `not_found`.
 **Scheduling (`POST posts`)** checks, in this order:
 1. no video or no schedule → `validation`
 2. the month's video limit → `limit_reached`
-3. the platform check (D8, `cases/platform_check.json`) → `validation`, field `platforms`, one code per issue. `captionTooLong` is a platform's text (its own copy, or the shared caption) over its limit (`cases/caption_limits.json`), counted in Unicode code points.
+3. the platform check (D8, `cases/platform_check.json`) → `validation`, field `platforms`, one code per issue. `captionTooLong` is a platform's text (its own copy, or the shared caption) over its limit (`cases/caption_limits.json`), counted in Unicode code points (UTF-16 units for TikTok, where an emoji is two).
 4. the schedule check (`cases/schedule_check.json`) → `validation`
 
 Then:
@@ -327,6 +327,7 @@ Then:
 **Retry** requeues the target: `scheduled`, at the current time. The next tick publishes it, unless it is found already published.
 
 **Edit**
+- A caption too long for a platform that would take it → `validation`, field `caption`, code `captionTooLong`; nothing is changed anywhere (`cases/edited_caption.json`). Platforms that can't be edited, or keep their own text, don't count.
 - A platform not yet published takes the whole edit: `applied`.
 - A published one follows `cases/capabilities.json`: `applied` if it allows a field that was sent, otherwise `notSupported`. If the platform refuses the change, the outcome is `failed`.
 - Removed platforms are not listed.
@@ -368,7 +369,7 @@ Where the server has a language model set up, it writes the variants; otherwise,
 | Folder | Content | Read by |
 |---|---|---|
 | `examples/<endpoint>.json` | One real response per endpoint | Backend serializer tests (exact output) and Dart decoder tests |
-| `cases/<rule>.json` | Inputs and expected results for every rule both sides implement: plan limits, platform check, schedule check, post status, capabilities, video limits, caption limits, cover frames | pytest and `flutter test` |
+| `cases/<rule>.json` | Inputs and expected results for every rule both sides implement: plan limits, platform check, schedule check, post status, capabilities, video limits, caption limits, edited caption, cover frames | pytest and `flutter test` |
 
 A rule or JSON shape that drifts on one side fails that side's tests. Each file belongs to the owner of its domain.
 

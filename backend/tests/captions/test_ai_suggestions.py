@@ -132,6 +132,14 @@ def test_a_variant_that_doesn_t_fit_is_the_template(
     }
 
 
+def test_a_variant_too_long_as_tiktok_counts_is_the_template(
+    pro, model: FakeModel
+) -> None:
+    model.variants = {"tiktok": "\N{GRINNING FACE}" * 1101}  # an emoji is two
+
+    assert suggest(pro, ["tiktok"]) == {"tiktok": TEMPLATES["tiktok"]}
+
+
 def test_a_variant_is_trimmed(pro, model: FakeModel) -> None:
     model.variants = {"x": "  Studio tour, start to finish.\n"}
 

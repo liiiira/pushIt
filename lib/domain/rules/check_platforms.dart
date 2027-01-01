@@ -45,13 +45,7 @@ final class CheckPlatforms {
               limit: maxDurationFor(platform),
               actual: video.duration,
             ),
-          if (captionLength(draft.captionFor(platform)) >
-              maxCaptionLengthFor(platform))
-            CaptionTooLong(
-              platform: platform,
-              limit: maxCaptionLengthFor(platform),
-              actual: captionLength(draft.captionFor(platform)),
-            ),
+          ?captionIssueFor(draft.captionFor(platform), platform),
           if (capabilityOf(platform).requiresPaidPlan && !plan.hasX)
             PaidPlanRequired(platform),
         ],
