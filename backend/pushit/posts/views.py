@@ -57,7 +57,7 @@ class PostsView(APIView):
         post = services.schedule_post(
             request.user,
             draft_from(data["draft"]),
-            key=_key_of(request),
+            key=_required_key_of(request),
             draft_id=data["draft_id"],
         )
         return Response(PostSerializer(post).data, status=201)
@@ -87,10 +87,17 @@ class PostCancelView(APIView):
 
 
 class DraftsView(APIView):
-    @extend_schema(request=DraftSerializer, responses={201: PostSerializer})
+    @extend_schema(
+        request=DraftSerializer,
+        responses={201: PostSerializer},
+        parameters=[
+            OpenApiParameter(_KEY_HEADER, str, location=OpenApiParameter.HEADER)
+        ],
+    )
     def post(self, request: Request) -> Response:
         data = validated(DraftSerializer, request.data)
-        post = services.save_draft(request.user, draft_from(data))
+        key = _key_of(request)
+        post = services.save_draft(request.user, draft_from(data), key=key)
         return Response(PostSerializer(post).data, status=201)
 
 
@@ -108,11 +115,17 @@ class DraftView(APIView):
         return Response(status=204)
 
 
-def _key_of(request: Request) -> str:
-    key = request.headers.get(_KEY_HEADER, "").strip()
+def _required_key_of(request: Request) -> str:
+    key = _key_of(request)
     if not key:
         message = f"The {_KEY_HEADER} header is required."
         raise ValidationFailed(message, fields={_KEY_HEADER: ["required"]})
+    return key
+
+
+def _key_of(request: Request) -> str:
+    """Empty when the app sends none."""
+    key = request.headers.get(_KEY_HEADER, "").strip()
     if len(key) > _KEY_MAX_LENGTH:
         message = f"The {_KEY_HEADER} header is over {_KEY_MAX_LENGTH} characters."
         raise ValidationFailed(message, fields={_KEY_HEADER: ["max_length"]})

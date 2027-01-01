@@ -18,6 +18,37 @@ class ComposerShell extends StatelessWidget {
       accounts: context.read<AccountsRepository>(),
       subscription: context.read<SubscriptionRepository>(),
     )..started(),
-    child: child,
+    child: _SaveWhenHidden(child: child),
   );
+}
+
+/// Tells the composer when the app goes to the background.
+class _SaveWhenHidden extends StatefulWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_SaveWhenHidden> createState() => _SaveWhenHiddenState();
+}
+
+class _SaveWhenHiddenState extends State<_SaveWhenHidden> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: context.read<ComposerCubit>().appHidden,
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

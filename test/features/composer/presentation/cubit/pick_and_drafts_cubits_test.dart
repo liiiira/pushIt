@@ -177,7 +177,7 @@ void main() {
       setUp: () =>
           when(() => posts.discardDraft('d1')).thenAnswer((_) async {}),
       build: () => DraftsCubit(posts: posts),
-      act: (cubit) => cubit.discardTapped('d1'),
+      act: (cubit) async => expect(await cubit.discardTapped('d1'), isTrue),
       verify: (_) => verify(() => posts.discardDraft('d1')).called(1),
     );
 
@@ -188,7 +188,7 @@ void main() {
               .thenThrow(const NetworkFailure()),
       build: () => DraftsCubit(posts: posts),
       act: (cubit) async {
-        await cubit.discardTapped('d1');
+        expect(await cubit.discardTapped('d1'), isFalse);
         cubit.actionFailureShown();
       },
       expect: () => [

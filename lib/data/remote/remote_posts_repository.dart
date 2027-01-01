@@ -54,9 +54,10 @@ final class RemotePostsRepository implements PostsRepository {
   Future<void>? _loading;
   Timer? _poll;
 
-  // The key of each schedule request whose answer was lost: trying the same
-  // draft again must not create a second post.
-  final Map<(PostDraft, String?), String> _scheduleKeys = {};
+  // The key of each request to create something whose answer was lost: trying
+  // again must not create a second one. A post to schedule is known by its
+  // content, a new draft by its video, as its text goes on changing.
+  final Map<Object?, String> _keys = {};
 
   Future<void> dispose() async {
     _poll?.cancel();
@@ -95,7 +96,7 @@ final class RemotePostsRepository implements PostsRepository {
     final body = draftToJson(draft);
     return _keep(
       draftId == null
-          ? await _api.post('drafts', body: body)
+          ? await _create('drafts', body: body, attempt: draft.video?.id)
           : await _api.put('drafts/$draftId', body: body),
     );
   }
@@ -108,25 +109,11 @@ final class RemotePostsRepository implements PostsRepository {
 
   @override
   Future<Post> schedule(PostDraft draft, {String? draftId}) async {
-    final attempt = (draft, draftId);
-    final key = _scheduleKeys.putIfAbsent(attempt, _newKey);
-    final Object? body;
-    try {
-      body = await _api.post(
-        'posts',
-        body: {'draft': draftToJson(draft), 'draft_id': ?draftId},
-        headers: {'Idempotency-Key': key},
-      );
-    } on NetworkFailure {
-      rethrow;
-    } on UnknownFailure {
-      rethrow;
-    } on AppFailure {
-      // The server refused it: nothing was created.
-      _scheduleKeys.remove(attempt);
-      rethrow;
-    }
-    _scheduleKeys.remove(attempt);
+    final body = await _create(
+      'posts',
+      body: {'draft': draftToJson(draft), 'draft_id': ?draftId},
+      attempt: draft,
+    );
     if (draftId != null) _posts = _without(draftId);
     return _keep(body);
   }
@@ -231,6 +218,33 @@ final class RemotePostsRepository implements PostsRepository {
   static String _targetPath(String postId, PlatformId platform) =>
       'posts/$postId/targets/${platform.name}';
 
+  /// Posts [body] with the key of the same [attempt], if its answer was lost.
+  Future<Object?> _create(
+    String path, {
+    required Object body,
+    required Object? attempt,
+  }) async {
+    final key = _keys.putIfAbsent(attempt, _newKey);
+    final Object? answer;
+    try {
+      answer = await _api.post(
+        path,
+        body: body,
+        headers: {'Idempotency-Key': key},
+      );
+    } on NetworkFailure {
+      rethrow;
+    } on UnknownFailure {
+      rethrow;
+    } on AppFailure {
+      // The server refused it: nothing was created.
+      _keys.remove(attempt);
+      rethrow;
+    }
+    _keys.remove(attempt);
+    return answer;
+  }
+
   static String _newKey() {
     final random = Random.secure();
     return [
@@ -249,7 +263,7 @@ final class RemotePostsRepository implements PostsRepository {
     _posts = null;
     _raw = {};
     _asOf = null;
-    _scheduleKeys.clear();
+    _keys.clear();
     _revision++;
     _poll?.cancel();
     if (user != null) _refreshIfWatched();

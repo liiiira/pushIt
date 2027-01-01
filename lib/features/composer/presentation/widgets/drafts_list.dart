@@ -85,6 +85,15 @@ class _DraftRow extends StatelessWidget {
     context.go(RoutePaths.composePost);
   }
 
+  Future<void> _discard(BuildContext context) async {
+    final composer = context.read<ComposerCubit>();
+    final router = GoRouter.of(context);
+    if (!await context.read<DraftsCubit>().discardTapped(draft.id)) return;
+    // The post being written: start over on D1, as a D4 left underneath would
+    // still show its fields.
+    if (composer.draftDiscarded(draft.id)) router.go(RoutePaths.compose);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -126,9 +135,7 @@ class _DraftRow extends StatelessWidget {
                   title: l10n.composerDraftDiscard,
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    unawaited(
-                      context.read<DraftsCubit>().discardTapped(draft.id),
-                    );
+                    unawaited(_discard(context));
                   },
                 ),
               ],
