@@ -47,10 +47,18 @@ class Draft:
 
 
 @transaction.atomic
-def save_draft(user: User, draft: Draft, *, draft_id: uuid.UUID | None = None) -> Post:
-    """Creates a draft, or replaces the one with draft_id."""
+def save_draft(
+    user: User, draft: Draft, *, draft_id: uuid.UUID | None = None, key: str = ""
+) -> Post:
+    """Creates a draft, or replaces the one with draft_id. The same key saves
+    into the draft it created: the app repeats a first save whose answer was
+    lost, with what the creator wrote since."""
+    if draft_id is None and key:
+        _lock_user(user)
+        created = Post.objects.filter(user=user, is_draft=True, idempotency_key=key)
+        draft_id = created.values_list("pk", flat=True).first()
     post = (
-        Post(user=user, is_draft=True)
+        Post(user=user, is_draft=True, idempotency_key=key)
         if draft_id is None
         else _locked_draft(user, draft_id)
     )
@@ -69,15 +77,16 @@ def schedule_post(
 ) -> Post:
     """Checks in the order of docs/API.md §4.6. The same key within 24 hours
     gives the first post again, even at the month's limit."""
-    # One at a time per user, so that two requests with one key make one post.
-    # no_key: rows that point to the user can still be added meanwhile.
-    User.objects.select_for_update(no_key=True).get(pk=user.pk)
+    _lock_user(user)
     earlier = Post.objects.filter(
         user=user,
+        is_draft=False,
         idempotency_key=key,
         created_at__gt=timezone.now() - KEY_REMEMBERED_FOR,
     ).first()
     if earlier is not None:
+        # The app may have saved the draft again since the first request.
+        _delete_draft(user, draft_id)
         return get_post(user, earlier.pk)
 
     if draft.schedule is None:
@@ -89,7 +98,7 @@ def schedule_post(
 
     post = Post(user=user, is_draft=False, idempotency_key=key)
     _write(post, draft, video)
-    Post.objects.filter(user=user, pk=draft_id, is_draft=True).delete()
+    _delete_draft(user, draft_id)
     return get_post(user, post.pk)
 
 
@@ -201,6 +210,16 @@ def _check_schedule(schedule: Schedule, platforms: Iterable[Platform]) -> None:
     problem = check_schedule(schedule, platforms=platforms, now=timezone.now())
     if problem is not None:
         raise refused("schedule", problem.value)
+
+
+def _lock_user(user: User) -> None:
+    """One at a time per user, so that two requests with one key make one post.
+    no_key: rows that point to the user can still be added meanwhile."""
+    User.objects.select_for_update(no_key=True).get(pk=user.pk)
+
+
+def _delete_draft(user: User, draft_id: uuid.UUID | None) -> None:
+    Post.objects.filter(user=user, pk=draft_id, is_draft=True).delete()
 
 
 def _locked_draft(user: User, draft_id: uuid.UUID) -> Post:

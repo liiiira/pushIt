@@ -6,6 +6,7 @@ import 'package:pushit/core/cubit_subscriptions.dart';
 import 'package:pushit/core/failures.dart';
 import 'package:pushit/domain/domain.dart';
 import 'package:pushit/features/composer/domain/composer_rules.dart';
+import 'package:pushit/features/composer/domain/draft_autosave.dart';
 
 part 'composer_state.dart';
 
@@ -30,6 +31,7 @@ class ComposerCubit extends Cubit<ComposerState>
   final SubscriptionRepository _subscription;
   StreamSubscription<UploadProgress>? _upload;
   bool _isFollowingConnection = false;
+  late DraftAutosave _autosave = _autosaveOf();
 
   /// Follows the connected accounts and the plan.
   void started() {
@@ -124,13 +126,18 @@ class ComposerCubit extends Cubit<ComposerState>
     );
   }
 
-  /// Continues a saved draft (D12), keeping its platforms.
+  /// Continues a saved draft (D12), keeping its platforms. The one being
+  /// written stays as it is: the saved one may be a few words behind.
   void draftResumed(Post draft) {
+    if (draft.id == state.draftId && state.draft.video != null) return;
     unawaited(_upload?.cancel());
     _upload = null;
+    unawaited(_autosave.finish());
+    final resumed = draftFromPost(draft);
+    _autosave = _autosaveOf(draftId: draft.id, saved: resumed);
     emit(
       ComposerState(
-        draft: draftFromPost(draft),
+        draft: resumed,
         draftId: draft.id,
         upload: Uploaded(draft.video),
         accounts: state.accounts,
@@ -139,6 +146,14 @@ class ComposerCubit extends Cubit<ComposerState>
         hasPlatformChoice: true,
       ),
     );
+  }
+
+  /// The creator discarded a draft (D12). Returns whether it is the post
+  /// being written, which then goes too.
+  bool draftDiscarded(String draftId) {
+    if (draftId != state.draftId) return false;
+    newPostStarted();
+    return true;
   }
 
   /// The main caption. Platform texts still equal to the old caption (a
@@ -249,11 +264,15 @@ class ComposerCubit extends Cubit<ComposerState>
   void reconnectFailureShown() =>
       emit(state.copyWith(reconnectFailure: () => null));
 
-  /// Schedules the post (D8 → D13).
+  /// Schedules the post (D8 → D13). No draft is saved meanwhile: it would
+  /// outlive the post that replaces it.
   Future<void> scheduleTapped() async {
     emit(state.copyWith(submission: Submission.submitting));
+    final autosave = _autosave;
+    await autosave.hold();
     try {
       final post = await _posts.schedule(state.draft, draftId: state.draftId);
+      autosave.forget();
       if (isClosed) return;
       emit(
         state.copyWith(
@@ -263,21 +282,31 @@ class ComposerCubit extends Cubit<ComposerState>
         ),
       );
     } on LimitReachedFailure {
-      if (isClosed) return;
-      emit(state.copyWith(submission: Submission.limitReached));
+      _notScheduled(Submission.limitReached);
     } on Object {
-      if (isClosed) return;
-      emit(state.copyWith(submission: Submission.failed));
+      _notScheduled(Submission.failed);
     }
+  }
+
+  void _notScheduled(Submission submission) {
+    if (isClosed) {
+      unawaited(_autosave.finish());
+      return;
+    }
+    _autosave.resume();
+    emit(state.copyWith(submission: submission));
   }
 
   /// The view handled a limit or failure.
   void submissionShown() => emit(state.copyWith(submission: Submission.idle));
 
-  /// D13's "New post": a fresh composer, same accounts and plan.
+  /// D13's "New post", or the draft being written discarded: a fresh
+  /// composer, same accounts and plan.
   void newPostStarted() {
     unawaited(_upload?.cancel());
     _upload = null;
+    _autosave.forget();
+    _autosave = _autosaveOf();
     emit(
       ComposerState(
         accounts: state.accounts,
@@ -287,18 +316,38 @@ class ComposerCubit extends Cubit<ComposerState>
     );
   }
 
-  /// Saves the post as a draft when it has a video ("Drafts are saved
-  /// automatically"), unless it was just scheduled. Resolves to whether a
-  /// draft was saved; closing never waits on a failure.
-  Future<bool> closeTapped() async {
-    if (state.draft.video == null || state.scheduledPost != null) return false;
-    try {
-      final saved = await _posts.saveDraft(state.draft, draftId: state.draftId);
-      if (!isClosed) emit(state.copyWith(draftId: () => saved.id));
-      return true;
-    } on Object {
-      return false;
-    }
+  /// Saves what the autosave has not yet, unless the post is scheduled or
+  /// about to be. Resolves to whether it is a saved draft; closing never waits
+  /// on a failure.
+  Future<bool> closeTapped() async => _isDraft && await _autosave.saveNow();
+
+  /// Android may stop a hidden app at any time: saves at once.
+  void appHidden() {
+    if (_isDraft) unawaited(_autosave.saveNow());
+  }
+
+  bool get _isDraft =>
+      state.submission != Submission.submitting && state.scheduledPost == null;
+
+  /// Saves the post composed from now on.
+  DraftAutosave _autosaveOf({String? draftId, PostDraft? saved}) {
+    late final DraftAutosave autosave;
+    return autosave = DraftAutosave(
+      posts: _posts,
+      draftId: draftId,
+      saved: saved,
+      onSaved: (id) {
+        if (isClosed || autosave != _autosave) return;
+        emit(state.copyWith(draftId: () => id));
+      },
+    );
+  }
+
+  @override
+  void onChange(Change<ComposerState> change) {
+    super.onChange(change);
+    final draft = change.nextState.draft;
+    if (draft != change.currentState.draft) _autosave.changed(draft);
   }
 
   /// Applies the default platforms for the current video, accounts and
@@ -325,6 +374,8 @@ class ComposerCubit extends Cubit<ComposerState>
     if (state.upload case Uploading() || Paused()) {
       unawaited(_media.cancel());
     }
+    // Left another way than ×, or its save failed.
+    if (_isDraft) unawaited(_autosave.finish());
     await _upload?.cancel();
     await super.close();
   }
